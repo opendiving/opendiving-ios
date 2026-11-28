@@ -166,8 +166,8 @@ struct AppLinkTests {
   @Test func aConnectLinkOnTheFlagshipOnAnotherServerOffersTheSwitch() {
     let connect = "https://opendiving.app/connect/abc"
     let url = URL(string: connect)!
-    let signedIn = FlagshipOffer(token: "abc", state: .signedIn(Self.server), url: url)
-    let signedOut = FlagshipOffer(token: "abc", state: .signingIn(Self.server), url: url)
+    let signedIn = FlagshipOffer(token: "abc", current: Self.server, isSignedIn: true, url: url)
+    let signedOut = FlagshipOffer(token: "abc", current: Self.server, isSignedIn: false, url: url)
     #expect(action(connect, .outside, .signedIn(Self.server)) == .offerFlagship(signedIn))
     #expect(action(connect, .outside, .signingIn(Self.server)) == .offerFlagship(signedOut))
     #expect(action(connect, .given, .signedIn(Self.server)) == .answer(.flagship(signedIn)))
@@ -181,43 +181,39 @@ struct AppLinkTests {
       signedOut.sentence
         == "This connect link is for https://opendiving.app, and the app is on"
         + " https://dive.example.org.")
-    for offer in [signedIn, signedOut] {
-      #expect(offer.title == "Switch to opendiving.app?")
-      #expect(offer.acceptButton == "Switch")
-    }
-    #expect(FlagshipOffer.switchButton == "Switch to opendiving.app")
+    #expect(FlagshipOffer.title == "Switch to opendiving.app?")
   }
 
-  @Test func aConnectLinkOnTheFlagshipWithNoServerOffersIt() {
-    let connect = "https://opendiving.app/connect/abc"
-    let offer = FlagshipOffer(token: "abc", state: .noServer, url: URL(string: connect)!)
-    #expect(action(connect, .outside, .noServer) == .offerFlagship(offer))
-    #expect(offer.screen == .connect(token: "abc"))
-    #expect(offer.title == "Use opendiving.app?")
-    #expect(offer.acceptButton == "Use")
-    #expect(
-      offer.sentence
-        == "This connect link is for https://opendiving.app, and the app is on no server.")
-  }
-
-  @Test func onlyAConnectLinkOnTheFlagshipOffersIt() {
+  @Test func onlyAConnectLinkOnTheFlagshipWithAServerChosenOffersTheSwitch() {
     let flagshipDive = "https://opendiving.app/dives/\(APIClient.wire(Self.uuid))"
     let flagshipConnect = "https://opendiving.app/connect/abc"
-    let flagshipSignIn = "https://opendiving.app/auth/verify?token=t"
     let otherConnect = "https://other.example.org/connect/abc"
     let rows: [(String, Session.State)] = [
       (flagshipDive, .signedIn(Self.server)),
-      (flagshipDive, .noServer),
-      (flagshipSignIn, .signedIn(Self.server)),
-      (flagshipSignIn, .noServer),
       (otherConnect, .signedIn(Self.server)),
       (otherConnect, .noServer),
+      ("https://opendiving.app/auth/verify?token=t", .signedIn(Self.server)),
     ]
     for (address, state) in rows {
       #expect(action(address, .outside, state) == .browser(URL(string: address)!), "\(address)")
     }
     #expect(
       action(flagshipConnect, .outside, .signedIn(Self.other)) == .open(.connect(token: "abc")))
+  }
+
+  @Test func withNoServerChosenALinkOnTheFlagshipChoosesIt() {
+    let links = [
+      "https://opendiving.app/dives/\(APIClient.wire(Self.uuid))",
+      "https://opendiving.app/connect/abc",
+      "https://opendiving.app/auth/verify?token=t",
+    ]
+    for address in links {
+      for source in [AppLinkRouter.Source.outside, .given] {
+        #expect(action(address, source, .noServer) == .chooseFlagship, "\(address)")
+      }
+    }
+    let notALink = "https://opendiving.app/dives/new"
+    #expect(action(notALink, .outside, .noServer) == .browser(URL(string: notALink)!))
   }
 
   // MARK: - The presenter
@@ -237,10 +233,9 @@ struct AppLinkTests {
     let connect = URL(string: "https://opendiving.app/connect/abc")!
     #expect(
       presenter.receive(connect, state: .signedIn(Self.server))
-        == .offerFlagship(FlagshipOffer(token: "abc", state: .signedIn(Self.server), url: connect)))
-    #expect(
-      presenter.receive(connect, state: .noServer)
-        == .offerFlagship(FlagshipOffer(token: "abc", state: .noServer, url: connect)))
+        == .offerFlagship(
+          FlagshipOffer(token: "abc", current: Self.server, isSignedIn: true, url: connect)))
+    #expect(presenter.receive(connect, state: .noServer) == .chooseFlagship)
     #expect(presenter.opened == first)
   }
 

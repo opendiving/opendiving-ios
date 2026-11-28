@@ -217,6 +217,9 @@ private struct ConnectLinkPane: View {
     case .offerFlagship(let offer):
       // Only a link from outside is asked about in an alert.
       answer = .flagship(offer)
+    case .chooseFlagship:
+      // The pane shows signed in alone, where a server is chosen.
+      break
     }
   }
 
