@@ -492,6 +492,14 @@ public final class SignInFlow {
     await readInvitation()
   }
 
+  /// With no server chosen, points the app at the flagship for a link on it, the server the app
+  /// takes by default, so that the link is routed there. Any other link, or a server chosen
+  /// already, changes nothing, and nor does a sign-out that keeps the app where it is.
+  public func chooseFlagship(for url: URL) {
+    guard session.state == .noServer, AppLink(url)?.origin.isFlagship == true else { return }
+    switchTo(.flagship)
+  }
+
   /// Switches to the flagship for a connect link on it, the diver having chosen to: its screen
   /// comes back to open where the phone is signed in there, and is held while the diver signs in
   /// where it is not. Nil too while a sign-out keeps the app where it is.

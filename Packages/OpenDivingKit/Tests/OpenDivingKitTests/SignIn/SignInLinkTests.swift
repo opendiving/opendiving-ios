@@ -303,6 +303,96 @@ struct SignInLinkTests {
     #expect(flow.takeHeldScreen(.signedIn(.flagship)) == .connect(token: "abc"))
   }
 
+  // MARK: - With no server chosen
+
+  /// No server chosen, the phone signed in on `origin` and, where asked, on the flagship.
+  private func withNoServer(signedInOnFlagship: Bool, _ routes: [String: StubTransport.Response])
+    -> (SignInFlow, Session, StubTransport)
+  {
+    var tokens = [origin.description: "refresh-here"]
+    if signedInOnFlagship { tokens[ServerOrigin.flagship.description] = "refresh-flagship" }
+    let transport = StubTransport(routes: routes)
+    let session = Session(
+      transport: transport, secrets: InMemorySecretStore(tokens),
+      activeOrigin: InMemoryActiveOriginStore(), background: NoBackgroundExecution(),
+      applicationSupport: root, userAgent: ClientHarness.userAgent)
+    return (SignInFlow(session: session), session, transport)
+  }
+
+  /// The link from outside, routed once the flagship has been chosen for it.
+  private func chosen(_ address: String, _ flow: SignInFlow) -> AppLinkRouter.Action {
+    let url = URL(string: address)!
+    flow.chooseFlagship(for: url)
+    return AppLinkRouter.action(for: url, from: .outside, state: flow.session.state)
+  }
+
+  @Test func withNoServerAConnectLinkOnTheFlagshipIsHeldThere() async throws {
+    let (flow, session, transport) = withNoServer(
+      signedInOnFlagship: false,
+      ["GET connect-link/abc": .json(try KitFixture.text("connect-link-owner-signed-out"))])
+    #expect(flow.step == .server)
+    #expect(chosen("https://opendiving.app/connect/abc", flow) == .hold(.connect(token: "abc")))
+    #expect(session.state == .signingIn(.flagship))
+    #expect(session.savedServers.contains(.flagship))
+    #expect(flow.step == .email)
+    await flow.hold(.connect(token: "abc"))
+    #expect(
+      flow.invitation
+        == .from(
+          name: "Robin Diver",
+          picture: ConnectedPicture(source: .connectLink("abc"), version: "cd34")))
+    #expect(transport.requests.first?.url?.host == "opendiving.app")
+    #expect(flow.takeHeldScreen(.signingIn(.flagship)) == nil)
+    #expect(flow.takeHeldScreen(.signedIn(.flagship)) == .connect(token: "abc"))
+  }
+
+  @Test func withNoServerASignInLinkOnTheFlagshipSignsInThere() async throws {
+    let (flow, session, transport) = withNoServer(
+      signedInOnFlagship: false,
+      ["POST auth/email/verify": try Self.outcome("auth-outcome-authenticated")])
+    #expect(chosen("https://opendiving.app/auth/verify?token=t", flow) == .signIn(token: "t"))
+    await flow.redeemLink("t")
+    #expect(session.state == .signedIn(.flagship))
+    #expect(transport.requests.first?.url?.host == "opendiving.app")
+  }
+
+  /// A Forget of the active server leaves no server chosen, and the flagship's session kept.
+  @Test func withNoServerSignedInOnTheFlagshipTheLinksScreenOpens() {
+    let (flow, session, transport) = withNoServer(signedInOnFlagship: true, [:])
+    let dive = "https://opendiving.app/dives/\(Self.dive.uuidString.lowercased())"
+    #expect(chosen(dive, flow) == .open(.record(.dive(Self.dive))))
+    #expect(session.state == .signedIn(.flagship))
+    #expect(transport.requests.isEmpty)
+  }
+
+  @Test func onlyALinkOnTheFlagshipWithNoServerChosenChoosesIt() {
+    let (none, noneSession, _) = withNoServer(signedInOnFlagship: false, [:])
+    for address in ["https://other.example.org/connect/abc", "https://opendiving.app/dives/new"] {
+      none.chooseFlagship(for: URL(string: address)!)
+      #expect(noneSession.state == .noServer, "\(address)")
+    }
+    let (chosenAlready, session, _) = flow([:])
+    chosenAlready.chooseFlagship(for: URL(string: "https://opendiving.app/connect/abc")!)
+    #expect(session.state == .signingIn(origin))
+  }
+
+  @Test func aSignOutInProgressLeavesTheLinkToTheBrowser() async throws {
+    let transport = SilentTransport()
+    defer { transport.release() }
+    let session = Session(
+      transport: transport, secrets: InMemorySecretStore([other.description: "refresh-other"]),
+      activeOrigin: InMemoryActiveOriginStore(), background: NoBackgroundExecution(),
+      applicationSupport: root, userAgent: ClientHarness.userAgent)
+    let flow = SignInFlow(session: session, signOutWait: .seconds(3600))
+    let signOut = Task { await flow.signOut(of: other) }
+    while flow.signingOut == nil { await Task.yield() }
+    let connect = "https://opendiving.app/connect/abc"
+    #expect(chosen(connect, flow) == .browser(URL(string: connect)!))
+    #expect(session.state == .noServer)
+    flow.stopWaiting()
+    _ = await signOut.value
+  }
+
   /// An invite-only server whose connect link `abc` was reset once it had been read: the first
   /// read finds it live, every later one 404, and the email is refused for a `via` naming it.
   private static func resetAfterTheFirstRead() -> StubTransport {

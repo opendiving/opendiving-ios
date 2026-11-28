@@ -3,8 +3,10 @@ import Foundation
 /// What the app does with an address, by where it came from and the session's state. The app acts
 /// on a link only for the server it is on: the session has one active server, and switching it
 /// from a link would start the app over under whatever the diver had open. A connect link on the
-/// flagship, while the app is on another server, asks the diver whether to switch. What it does
-/// not act on goes to the browser when it came from outside, and is answered when it was given.
+/// flagship, while the app is on another server, asks the diver whether to switch; with no server
+/// chosen, ``SignInFlow/chooseFlagship(for:)`` has put the app on the flagship for a link on it
+/// first, the app's default server. What it does not act on goes to the browser when it came from
+/// outside, and is answered when it was given.
 /// Signed out on the link's server, a sign-in link is redeemed, and a record or a connect link
 /// from outside is held until the diver has signed in.
 public enum AppLinkRouter {

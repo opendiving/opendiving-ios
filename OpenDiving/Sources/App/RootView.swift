@@ -9,8 +9,9 @@ import SwiftUI
 /// front. A link from outside the app is handed to the presenter, which opens
 /// its screen or gives it back: for the browser, for the sign-in screens to redeem, to hold
 /// while the diver signs in, its screen opening once they have, or, a connect link on the
-/// flagship while the app is on another server, to ask whether to switch there. The session,
-/// the account's load, the inbox and the engine are the app delegate's, made before any view.
+/// flagship while the app is on another server, to ask whether to switch there; with no server
+/// chosen, a link on the flagship chooses it first. The session, the account's load, the inbox
+/// and the engine are the app delegate's, made before any view.
 struct RootView: View {
   @State private var session: Session
   @State private var signIn: SignInFlow
@@ -131,8 +132,10 @@ struct RootView: View {
 
 extension RootView {
   /// A link from outside: its screen, a sign-in, a link held for one, the question whether to
-  /// switch to the flagship, or else the browser, at once.
+  /// switch to the flagship, or else the browser, at once; with no server chosen, a link on the
+  /// flagship chooses it first.
   private func receive(_ url: URL) {
+    signIn.chooseFlagship(for: url)
     switch presenter.receive(url, state: session.state) {
     case .browser(let url): openURL(url)
     case .signIn(let token): Task { await signIn.redeemLink(token) }
