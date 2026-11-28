@@ -135,15 +135,12 @@ extension RootView {
   /// switch to the flagship, or else the browser, at once; with no server chosen, a link on the
   /// flagship chooses it first.
   private func receive(_ url: URL) {
+    signIn.chooseFlagship(for: url)
     switch presenter.receive(url, state: session.state) {
     case .browser(let url): openURL(url)
     case .signIn(let token): Task { await signIn.redeemLink(token) }
     case .hold(let screen): Task { await signIn.hold(screen) }
     case .offerFlagship(let offer): flagshipOffer = offer
-    case .chooseFlagship:
-      signIn.switchTo(.flagship)
-      // Routed again on the flagship; a sign-out in progress holds the switch back.
-      if session.state == .noServer { openURL(url) } else { receive(url) }
     // The presenter opened it; and only a given link is answered.
     case .open, .answer, nil: break
     }

@@ -319,13 +319,10 @@ struct SignInLinkTests {
     return (SignInFlow(session: session), session, transport)
   }
 
-  /// What the root does with a link from outside: the flagship chosen first where no server is.
-  private func followed(_ address: String, _ flow: SignInFlow) -> AppLinkRouter.Action {
+  /// The link from outside, routed once the flagship has been chosen for it.
+  private func chosen(_ address: String, _ flow: SignInFlow) -> AppLinkRouter.Action {
     let url = URL(string: address)!
-    if AppLinkRouter.action(for: url, from: .outside, state: flow.session.state) == .chooseFlagship
-    {
-      flow.switchTo(.flagship)
-    }
+    flow.chooseFlagship(for: url)
     return AppLinkRouter.action(for: url, from: .outside, state: flow.session.state)
   }
 
@@ -334,7 +331,7 @@ struct SignInLinkTests {
       signedInOnFlagship: false,
       ["GET connect-link/abc": .json(try KitFixture.text("connect-link-owner-signed-out"))])
     #expect(flow.step == .server)
-    #expect(followed("https://opendiving.app/connect/abc", flow) == .hold(.connect(token: "abc")))
+    #expect(chosen("https://opendiving.app/connect/abc", flow) == .hold(.connect(token: "abc")))
     #expect(session.state == .signingIn(.flagship))
     #expect(session.savedServers.contains(.flagship))
     #expect(flow.step == .email)
@@ -353,7 +350,7 @@ struct SignInLinkTests {
     let (flow, session, transport) = withNoServer(
       signedInOnFlagship: false,
       ["POST auth/email/verify": try Self.outcome("auth-outcome-authenticated")])
-    #expect(followed("https://opendiving.app/auth/verify?token=t", flow) == .signIn(token: "t"))
+    #expect(chosen("https://opendiving.app/auth/verify?token=t", flow) == .signIn(token: "t"))
     await flow.redeemLink("t")
     #expect(session.state == .signedIn(.flagship))
     #expect(transport.requests.first?.url?.host == "opendiving.app")
@@ -363,9 +360,37 @@ struct SignInLinkTests {
   @Test func withNoServerSignedInOnTheFlagshipTheLinksScreenOpens() {
     let (flow, session, transport) = withNoServer(signedInOnFlagship: true, [:])
     let dive = "https://opendiving.app/dives/\(Self.dive.uuidString.lowercased())"
-    #expect(followed(dive, flow) == .open(.record(.dive(Self.dive))))
+    #expect(chosen(dive, flow) == .open(.record(.dive(Self.dive))))
     #expect(session.state == .signedIn(.flagship))
     #expect(transport.requests.isEmpty)
+  }
+
+  @Test func onlyALinkOnTheFlagshipWithNoServerChosenChoosesIt() {
+    let (none, noneSession, _) = withNoServer(signedInOnFlagship: false, [:])
+    for address in ["https://other.example.org/connect/abc", "https://opendiving.app/dives/new"] {
+      none.chooseFlagship(for: URL(string: address)!)
+      #expect(noneSession.state == .noServer, "\(address)")
+    }
+    let (chosenAlready, session, _) = flow([:])
+    chosenAlready.chooseFlagship(for: URL(string: "https://opendiving.app/connect/abc")!)
+    #expect(session.state == .signingIn(origin))
+  }
+
+  @Test func aSignOutInProgressLeavesTheLinkToTheBrowser() async throws {
+    let transport = SilentTransport()
+    defer { transport.release() }
+    let session = Session(
+      transport: transport, secrets: InMemorySecretStore([other.description: "refresh-other"]),
+      activeOrigin: InMemoryActiveOriginStore(), background: NoBackgroundExecution(),
+      applicationSupport: root, userAgent: ClientHarness.userAgent)
+    let flow = SignInFlow(session: session, signOutWait: .seconds(3600))
+    let signOut = Task { await flow.signOut(of: other) }
+    while flow.signingOut == nil { await Task.yield() }
+    let connect = "https://opendiving.app/connect/abc"
+    #expect(chosen(connect, flow) == .browser(URL(string: connect)!))
+    #expect(session.state == .noServer)
+    flow.stopWaiting()
+    _ = await signOut.value
   }
 
   /// An invite-only server whose connect link `abc` was reset once it had been read: the first

@@ -190,8 +190,8 @@ struct AppLinkTests {
     let otherConnect = "https://other.example.org/connect/abc"
     let rows: [(String, Session.State)] = [
       (flagshipDive, .signedIn(Self.server)),
+      (flagshipConnect, .noServer),
       (otherConnect, .signedIn(Self.server)),
-      (otherConnect, .noServer),
       ("https://opendiving.app/auth/verify?token=t", .signedIn(Self.server)),
     ]
     for (address, state) in rows {
@@ -199,21 +199,6 @@ struct AppLinkTests {
     }
     #expect(
       action(flagshipConnect, .outside, .signedIn(Self.other)) == .open(.connect(token: "abc")))
-  }
-
-  @Test func withNoServerChosenALinkOnTheFlagshipChoosesIt() {
-    let links = [
-      "https://opendiving.app/dives/\(APIClient.wire(Self.uuid))",
-      "https://opendiving.app/connect/abc",
-      "https://opendiving.app/auth/verify?token=t",
-    ]
-    for address in links {
-      for source in [AppLinkRouter.Source.outside, .given] {
-        #expect(action(address, source, .noServer) == .chooseFlagship, "\(address)")
-      }
-    }
-    let notALink = "https://opendiving.app/dives/new"
-    #expect(action(notALink, .outside, .noServer) == .browser(URL(string: notALink)!))
   }
 
   // MARK: - The presenter
@@ -235,7 +220,6 @@ struct AppLinkTests {
       presenter.receive(connect, state: .signedIn(Self.server))
         == .offerFlagship(
           FlagshipOffer(token: "abc", current: Self.server, isSignedIn: true, url: connect)))
-    #expect(presenter.receive(connect, state: .noServer) == .chooseFlagship)
     #expect(presenter.opened == first)
   }
 

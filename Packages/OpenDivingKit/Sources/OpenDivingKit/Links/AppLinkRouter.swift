@@ -3,9 +3,10 @@ import Foundation
 /// What the app does with an address, by where it came from and the session's state. The app acts
 /// on a link only for the server it is on: the session has one active server, and switching it
 /// from a link would start the app over under whatever the diver had open. A connect link on the
-/// flagship, while the app is on another server, asks the diver whether to switch. With no server
-/// chosen, a link on the flagship chooses it, the app's default server. What it does not act on
-/// goes to the browser when it came from outside, and is answered when it was given.
+/// flagship, while the app is on another server, asks the diver whether to switch; with no server
+/// chosen, ``SignInFlow/chooseFlagship(for:)`` has put the app on the flagship for a link on it
+/// first, the app's default server. What it does not act on goes to the browser when it came from
+/// outside, and is answered when it was given.
 /// Signed out on the link's server, a sign-in link is redeemed, and a record or a connect link
 /// from outside is held until the diver has signed in.
 public enum AppLinkRouter {
@@ -30,9 +31,6 @@ public enum AppLinkRouter {
     /// A connect link on the flagship from outside, while the app is on another server: the
     /// diver is asked whether to switch to the flagship to open it, or to open it in the browser.
     case offerFlagship(FlagshipOffer)
-    /// A link on the flagship while no server is chosen: the app takes the flagship, its default,
-    /// and the link is routed again there.
-    case chooseFlagship
   }
 
   public static func action(for url: URL, from source: Source, state: Session.State) -> Action {
@@ -40,7 +38,6 @@ public enum AppLinkRouter {
       source == .outside ? .browser(url) : .answer(answer)
     }
     guard let link = AppLink(url) else { return notActedOn(.notALink) }
-    if state == .noServer, link.origin.isFlagship { return .chooseFlagship }
     guard link.origin == state.origin else {
       if link.origin.isFlagship, case .connect(let token) = link.target, let current = state.origin
       {
