@@ -9,7 +9,7 @@ import SwiftUI
 /// front. A link from outside the app is handed to the presenter, which opens
 /// its screen or gives it back: for the browser, for the sign-in screens to redeem, to hold
 /// while the diver signs in, its screen opening once they have, or, a connect link on the
-/// flagship while the app is on another server, to ask whether to switch there. The session,
+/// flagship while the app is on another server or on none, to ask whether to use it. The session,
 /// the account's load, the inbox and the engine are the app delegate's, made before any view.
 struct RootView: View {
   @State private var session: Session
@@ -23,7 +23,7 @@ struct RootView: View {
   @State private var splash = LaunchSplash()
   @State private var appearance = AppearanceModel(defaults: .standard)
   @State private var passkeyOffer: PasskeyOfferModel
-  /// A connect link on the flagship from outside, while the diver is asked whether to switch.
+  /// A connect link on the flagship from outside, while the diver is asked whether to use it.
   @State private var flagshipOffer: FlagshipOffer?
   @Environment(\.openURL) private var openURL
 
@@ -110,13 +110,13 @@ struct RootView: View {
       Text(account.failure ?? "")
     }
     .alert(
-      FlagshipOffer.title,
+      flagshipOffer?.title ?? "",
       isPresented: Binding(
         get: { flagshipOffer != nil },
         set: { if !$0 { flagshipOffer = nil } }),
       presenting: flagshipOffer
     ) { offer in
-      Button("Switch") {
+      Button(offer.acceptButton) {
         Task {
           if let screen = await signIn.switchToFlagship(offer) { presenter.open(screen) }
         }
@@ -131,7 +131,7 @@ struct RootView: View {
 
 extension RootView {
   /// A link from outside: its screen, a sign-in, a link held for one, the question whether to
-  /// switch to the flagship, or else the browser, at once.
+  /// use the flagship, or else the browser, at once.
   private func receive(_ url: URL) {
     switch presenter.receive(url, state: session.state) {
     case .browser(let url): openURL(url)

@@ -256,8 +256,9 @@ struct SignInLinkTests {
 
   // MARK: - The switch to the flagship
 
-  /// Signed in on `origin`, whose connect link on the flagship is `abc`.
-  private func onAnotherServer(signedInOnFlagship: Bool) throws -> (
+  /// Signed in on `origin`, the app on `active` or on no server; `abc` is a connect link on the
+  /// flagship.
+  private func beforeTheSwitch(from active: ServerOrigin?, signedInOnFlagship: Bool) throws -> (
     SignInFlow, Session, StubTransport
   ) {
     var tokens = [origin.description: "refresh-here"]
@@ -267,20 +268,19 @@ struct SignInLinkTests {
     ])
     let session = Session(
       transport: transport, secrets: InMemorySecretStore(tokens),
-      activeOrigin: InMemoryActiveOriginStore(origin), background: NoBackgroundExecution(),
+      activeOrigin: InMemoryActiveOriginStore(active), background: NoBackgroundExecution(),
       applicationSupport: root, userAgent: ClientHarness.userAgent)
     return (SignInFlow(session: session), session, transport)
   }
 
-  private var flagshipOffer: FlagshipOffer {
+  private func flagshipOffer(_ state: Session.State) -> FlagshipOffer {
     FlagshipOffer(
-      token: "abc", current: origin, isSignedIn: true,
-      url: URL(string: "https://opendiving.app/connect/abc")!)
+      token: "abc", state: state, url: URL(string: "https://opendiving.app/connect/abc")!)
   }
 
   @Test func signedInOnTheFlagshipTheSwitchOpensTheLinksScreen() async throws {
-    let (flow, session, transport) = try onAnotherServer(signedInOnFlagship: true)
-    #expect(await flow.switchToFlagship(flagshipOffer) == .connect(token: "abc"))
+    let (flow, session, transport) = try beforeTheSwitch(from: origin, signedInOnFlagship: true)
+    #expect(await flow.switchToFlagship(flagshipOffer(.signedIn(origin))) == .connect(token: "abc"))
     #expect(session.state == .signedIn(.flagship))
     #expect(session.isSignedIn(to: origin))
     #expect(flow.invitation == nil)
@@ -288,8 +288,8 @@ struct SignInLinkTests {
   }
 
   @Test func signedOutOnTheFlagshipTheSwitchHoldsTheLinkThere() async throws {
-    let (flow, session, transport) = try onAnotherServer(signedInOnFlagship: false)
-    #expect(await flow.switchToFlagship(flagshipOffer) == nil)
+    let (flow, session, transport) = try beforeTheSwitch(from: origin, signedInOnFlagship: false)
+    #expect(await flow.switchToFlagship(flagshipOffer(.signedIn(origin))) == nil)
     #expect(session.state == .signingIn(.flagship))
     #expect(session.isSignedIn(to: origin))
     #expect(flow.step == .email)
@@ -301,6 +301,32 @@ struct SignInLinkTests {
     #expect(transport.requests.first?.url?.host == "opendiving.app")
     #expect(flow.takeHeldScreen(.signingIn(.flagship)) == nil)
     #expect(flow.takeHeldScreen(.signedIn(.flagship)) == .connect(token: "abc"))
+  }
+
+  @Test func fromNoServerTheFlagshipIsChosenHoldingTheLink() async throws {
+    let (flow, session, transport) = try beforeTheSwitch(from: nil, signedInOnFlagship: false)
+    #expect(flow.step == .server)
+    #expect(await flow.switchToFlagship(flagshipOffer(.noServer)) == nil)
+    #expect(session.state == .signingIn(.flagship))
+    #expect(session.savedServers.contains(.flagship))
+    #expect(flow.step == .email)
+    #expect(
+      flow.invitation
+        == .from(
+          name: "Robin Diver",
+          picture: ConnectedPicture(source: .connectLink("abc"), version: "cd34")))
+    #expect(transport.requests.first?.url?.host == "opendiving.app")
+    #expect(flow.takeHeldScreen(.signingIn(.flagship)) == nil)
+    #expect(flow.takeHeldScreen(.signedIn(.flagship)) == .connect(token: "abc"))
+  }
+
+  /// A Forget of the active server leaves no server, and the phone signed in on the flagship.
+  @Test func fromNoServerSignedInOnTheFlagshipTheLinksScreenOpens() async throws {
+    let (flow, session, transport) = try beforeTheSwitch(from: nil, signedInOnFlagship: true)
+    #expect(await flow.switchToFlagship(flagshipOffer(.noServer)) == .connect(token: "abc"))
+    #expect(session.state == .signedIn(.flagship))
+    #expect(flow.invitation == nil)
+    #expect(transport.requests.isEmpty)
   }
 
   /// An invite-only server whose connect link `abc` was reset once it had been read: the first

@@ -3,10 +3,10 @@ import Foundation
 /// What the app does with an address, by where it came from and the session's state. The app acts
 /// on a link only for the server it is on: the session has one active server, and switching it
 /// from a link would start the app over under whatever the diver had open. A connect link on the
-/// flagship, while the app is on another server, asks the diver whether to switch. What it does
-/// not act on goes to the browser when it came from outside, and is answered when it was given.
-/// Signed out on the link's server, a sign-in link is redeemed, and a record or a connect link
-/// from outside is held until the diver has signed in.
+/// flagship, while the app is on another server or on none, asks the diver whether to use it. What
+/// it does not act on goes to the browser when it came from outside, and is answered when it was
+/// given. Signed out on the link's server, a sign-in link is redeemed, and a record or a connect
+/// link from outside is held until the diver has signed in.
 public enum AppLinkRouter {
   public enum Source: Hashable, Sendable {
     /// Handed to the app by iOS, or by the simulator's launch argument.
@@ -26,8 +26,8 @@ public enum AppLinkRouter {
     case hold(AppLink.Screen)
     /// A given link the app does not act on, answered where it was given.
     case answer(GivenLinkAnswer)
-    /// A connect link on the flagship from outside, while the app is on another server: the
-    /// diver is asked whether to switch to the flagship to open it, or to open it in the browser.
+    /// A connect link on the flagship from outside, while the app is on another server or on
+    /// none: the diver is asked whether to use the flagship to open it, or the browser.
     case offerFlagship(FlagshipOffer)
   }
 
@@ -37,10 +37,8 @@ public enum AppLinkRouter {
     }
     guard let link = AppLink(url) else { return notActedOn(.notALink) }
     guard link.origin == state.origin else {
-      if link.origin.isFlagship, case .connect(let token) = link.target, let current = state.origin
-      {
-        let signedIn = if case .signedIn = state { true } else { false }
-        let offer = FlagshipOffer(token: token, current: current, isSignedIn: signedIn, url: url)
+      if link.origin.isFlagship, case .connect(let token) = link.target {
+        let offer = FlagshipOffer(token: token, state: state, url: url)
         return source == .outside ? .offerFlagship(offer) : .answer(.flagship(offer))
       }
       return notActedOn(.otherServer(link.origin, current: state.origin, url: url))
@@ -66,7 +64,7 @@ public enum GivenLinkAnswer: Hashable, Sendable {
   /// A link of a page the app opens, on a server the app is not on, which the browser is offered
   /// for.
   case otherServer(ServerOrigin, current: ServerOrigin?, url: URL)
-  /// A connect link on the flagship while the app is on another server, which the switch to the
+  /// A connect link on the flagship while the app is on another server or on none, which the
   /// flagship is offered for, and the browser.
   case flagship(FlagshipOffer)
   case notALink
