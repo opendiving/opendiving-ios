@@ -63,6 +63,8 @@ struct PickerSheet<AddSheet: View>: View {
       }
       .pickerListSpacing()
       .searchable(text: $text, prompt: searchPrompt)
+      // *Add N* and Cancel stay reachable while the diver types.
+      .searchPresentationToolbarBehavior(.avoidHidingContent)
       .onSubmit(of: .search) {
         if let onSubmitText, onSubmitText(text) {
           pickMarked()
