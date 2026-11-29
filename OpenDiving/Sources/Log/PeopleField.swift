@@ -12,7 +12,8 @@ struct PeopleField: View {
       row: { model.row($0, .people) },
       picker: {
         RecordPickerSheet(
-          model: model, picker: .people, onSubmitText: { model.addPerson(named: $0) }
+          model: model, picker: .people, picksSeveral: true,
+          onSubmitText: { model.addPerson(named: $0) }
         ) { ref in
           if let ref { model.addPerson(ref) }
         }

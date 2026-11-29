@@ -9,6 +9,8 @@ struct RecordPickerSheet: View {
   /// The tank a cylinder is picked for.
   var tank: Int?
   var current: RecordRef?
+  /// A multi-select's sheet, which marks rows and adds them together.
+  var picksSeveral = false
   var onSubmitText: ((String) -> Bool)?
   let onPick: (RecordRef?) -> Void
 
@@ -18,7 +20,8 @@ struct RecordPickerSheet: View {
       rows: { model.rows(picker, matching: $0, tank: tank) },
       search: { await model.searchServer(picker, matching: $0, tank: tank) },
       emptySentence: { model.emptySentence(picker, matching: $0, tank: tank) },
-      current: current, onSubmitText: onSubmitText, onChoose: { model.remember($0) },
+      current: current, picksSeveral: picksSeveral, onSubmitText: onSubmitText,
+      onChoose: { model.remember($0) },
       addLabel: picker.addLabel,
       addSheet: { onCreated in
         picker.addSheet(
