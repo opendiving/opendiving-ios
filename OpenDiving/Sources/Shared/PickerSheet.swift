@@ -3,7 +3,8 @@ import SwiftUI
 
 /// The sheet a record is picked in, whichever form opens it: the rows, searched as the diver types
 /// in the bar the system places, *None* where a record is held, and where one can be made a + that
-/// opens the record's own sheet and picks what it creates.
+/// opens the record's own sheet and picks what it creates. A picker that adds several marks each
+/// row tapped instead, and its + becomes *Add N* while any is marked.
 struct PickerSheet<AddSheet: View>: View {
   let title: String
   let searchPrompt: String
@@ -15,7 +16,10 @@ struct PickerSheet<AddSheet: View>: View {
   }
   /// A single pick that holds a record offers *None* to clear it.
   var current: RecordRef?
-  /// What Return does with the text typed; true when it took it.
+  /// A tap marks a row or unmarks it, and *Add N* picks what is marked, in the order tapped.
+  var picksSeveral = false
+  /// What Return does with the text typed; true when it took it, and what is marked is picked
+  /// with it.
   var onSubmitText: ((String) -> Bool)?
   /// A row chosen, before the sheet closes.
   var onChoose: (FormPickerRow) -> Void = { _ in }
@@ -28,6 +32,7 @@ struct PickerSheet<AddSheet: View>: View {
   @State private var text = ""
   @State private var found: [FormPickerRow] = []
   @State private var adding = false
+  @State private var marked = PickerSelection()
 
   var body: some View {
     NavigationStack {
@@ -38,12 +43,18 @@ struct PickerSheet<AddSheet: View>: View {
             .foregroundStyle(Color.primary)
         }
         ForEach(shown + found) { row in
+          let isSelected = picksSeveral ? marked.contains(row.ref) : row.ref == current
           Button {
-            onChoose(row)
-            pick(row.ref)
+            if picksSeveral {
+              marked.toggle(row)
+            } else {
+              onChoose(row)
+              pick(row.ref)
+            }
           } label: {
-            PickerRowLabel(row: row, isSelected: row.ref == current, showsCredit: true)
+            PickerRowLabel(row: row, isSelected: isSelected, showsCredit: true)
           }
+          .accessibilityAddTraits(isSelected ? .isSelected : [])
         }
         if shown.isEmpty && found.isEmpty {
           Text(emptySentence(text))
@@ -53,7 +64,10 @@ struct PickerSheet<AddSheet: View>: View {
       .pickerListSpacing()
       .searchable(text: $text, prompt: searchPrompt)
       .onSubmit(of: .search) {
-        if let onSubmitText, onSubmitText(text) { dismiss() }
+        if let onSubmitText, onSubmitText(text) {
+          pickMarked()
+          dismiss()
+        }
       }
       .task(id: text) {
         guard let search else { return }
@@ -72,7 +86,14 @@ struct PickerSheet<AddSheet: View>: View {
             Label("Cancel", icon: .x)
           }
         }
-        if let addLabel {
+        if !marked.isEmpty {
+          ToolbarItem(placement: .confirmationAction) {
+            ToolbarConfirmButton(title: marked.addLabel) {
+              pickMarked()
+              dismiss()
+            }
+          }
+        } else if let addLabel {
           ToolbarItem(placement: .primaryAction) {
             Button(addLabel, systemImage: "plus") { adding = true }
           }
@@ -90,6 +111,13 @@ struct PickerSheet<AddSheet: View>: View {
   private func pick(_ ref: RecordRef?) {
     onPick(ref)
     dismiss()
+  }
+
+  private func pickMarked() {
+    for row in marked.rows {
+      onChoose(row)
+      onPick(row.ref)
+    }
   }
 }
 

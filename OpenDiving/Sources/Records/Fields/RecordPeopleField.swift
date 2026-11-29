@@ -19,7 +19,7 @@ struct RecordPeopleField: View {
           searchPrompt: FormPicker.people.searchPrompt,
           rows: { LookupsModel.matching(offered, $0).map(FormPickerRow.init) },
           emptySentence: { $0.isEmpty ? "No people yet." : "No people found." },
-          addLabel: FormPicker.people.addLabel,
+          picksSeveral: true, addLabel: FormPicker.people.addLabel,
           addSheet: { NewPersonSheet(onCreated: $0) },
           onPick: { ref in
             if let ref { join(ref) }
