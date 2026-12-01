@@ -43,9 +43,9 @@ public final class DiveFormModel: AccountStoresObserver {
   public internal(set) var values = DiveFormValues()
   public internal(set) var visibility: DiveFormVisibility
   /// The account's units, which every value is shown in unless the diver types a dimension in
-  /// the other system on this phone: as the session holds the account, so a change saved while
-  /// the form is open reaches it, or as the form found them.
-  public var units: UnitPreferences { session.user?.unitPreferences ?? openedUnits }
+  /// the other system on this phone: read live, so a change saved while the form is open reaches
+  /// it.
+  public var units: UnitPreferences { entryUnitsHub.account(session, opened: openedUnits) }
   /// The dimensions this phone types in the other system, shared with every form open.
   public var entryUnits: EntryUnits { entryUnitsHub.entry }
   /// Which rules a save checks: a new dive's, or an edit's.

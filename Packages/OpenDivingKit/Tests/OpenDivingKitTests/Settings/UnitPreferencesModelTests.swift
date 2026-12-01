@@ -150,6 +150,35 @@ struct UnitPreferencesModelTests {
     #expect(!UnitPreferencesModel(session: session).hasChanges)
   }
 
+  @Test func unitsTakenButNotReadBackAreWhatEveryFormTypesInUntilTheNextRead() async throws {
+    let server = try SettingsServer()
+    let session = try await loaded(server)
+    server.fail("GET user", with: .json(#"{"detail":"Busy"}"#, status: 503))
+    let form = DiveFormModel(session: session, mode: .create)
+    form.toggleEntryUnits(.depth)
+    let model = UnitPreferencesModel(session: session)
+
+    model.chooseAll(.imperial)
+    #expect(await model.save())
+
+    #expect(session.units == .metric)
+    #expect(form.units == .imperial)
+    for measure in Measure.entryDimensions {
+      #expect(form.entryUnits(measure) == .imperial)
+    }
+    #expect(RecordEntryUnits(session: session).units(.temperature) == .imperial)
+    let again = UnitPreferencesModel(session: session)
+    #expect(again.units == .imperial)
+    #expect(!again.hasChanges)
+
+    // The next read is the account, whatever the web did to it meanwhile.
+    server.succeed("GET user")
+    server.setUnits(.metric)
+    try await session.reloadAccount()
+    #expect(form.units == .metric)
+    #expect(form.entryUnits(.depth) == .metric)
+  }
+
   @Test func aWriteThatSavesNothingKeepsTheTogglesAndSaysWhy() async throws {
     let server = try SettingsServer()
     let session = try await loaded(server)

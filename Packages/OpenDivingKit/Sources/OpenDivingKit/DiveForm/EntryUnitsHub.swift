@@ -11,6 +11,9 @@ final class EntryUnitsHub {
   private static var hubs: [String: EntryUnitsHub] = [:]
 
   private(set) var entry: EntryUnits
+  /// Units the account took from the units sheet that the session could not read back, and how
+  /// many times it had read the account then.
+  private var taken: (units: UnitPreferences, reads: Int)?
   @ObservationIgnored private let store: EntryUnitsStore?
 
   private init(store: EntryUnitsStore?) {
@@ -38,6 +41,19 @@ final class EntryUnitsHub {
       for: AccountStores.current(session).map {
         EntryUnitsStore(store: $0.store, origin: $0.origin, account: $0.account)
       })
+  }
+
+  /// The account's units as every form reads them: units it took that the session has not read
+  /// back, then the account as the session holds it, then `opened`, as the form found them.
+  func account(_ session: Session, opened: UnitPreferences) -> UnitPreferences {
+    if let taken, taken.reads == session.accountReads { return taken.units }
+    return session.user?.unitPreferences ?? opened
+  }
+
+  /// The account took `units` and the session could not read them back: the forms type in them
+  /// until the session reads the account again.
+  func take(_ units: UnitPreferences, session: Session) {
+    taken = (units, session.accountReads)
   }
 
   /// Flips `measure` and keeps the choice; one that cannot be written lasts until a form opens

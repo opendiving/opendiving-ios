@@ -20,9 +20,8 @@ public final class RecordEntryUnits {
 
   public var entry: EntryUnits { hub.entry }
 
-  /// The account's units: as the session holds the account, so a change saved while the sheet
-  /// is open reaches it, or as the sheet found them.
-  public var account: UnitPreferences { session.user?.unitPreferences ?? openedAccount }
+  /// The account's units, read live, so a change saved while the sheet is open reaches it.
+  public var account: UnitPreferences { hub.account(session, opened: openedAccount) }
 
   public func units(_ measure: Measure) -> UnitSystem {
     entry.units(measure, account: account)

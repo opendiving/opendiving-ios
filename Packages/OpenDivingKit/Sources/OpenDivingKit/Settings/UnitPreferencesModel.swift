@@ -16,15 +16,17 @@ public final class UnitPreferencesModel {
   public init(session: Session) {
     self.session = session
     write = AccountWrite(session: session)
-    hub = .current(session)
-    openedAccount =
+    let hub = EntryUnitsHub.current(session)
+    let opened =
       AccountFormSettings.current(session, account: AccountStores.current(session)?.account)?
       .units ?? .metric
-    units = openedAccount
+    self.hub = hub
+    openedAccount = opened
+    units = hub.account(session, opened: opened)
   }
 
   /// The account's units as the forms read them.
-  public var account: UnitPreferences { session.user?.unitPreferences ?? openedAccount }
+  public var account: UnitPreferences { hub.account(session, opened: openedAccount) }
 
   /// A quick choice: every family in `system`.
   public func chooseAll(_ system: UnitSystem) {
@@ -50,6 +52,9 @@ public final class UnitPreferencesModel {
       })
     if !changed.isEmpty {
       guard await write.save(UserUpdate(unitPreferences: changed)) else { return false }
+      if let taken = write.shown?.unitPreferences {
+        hub.take(account.merging(taken), session: session)
+      }
     }
     hub.clear()
     return true
