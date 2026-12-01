@@ -58,6 +58,9 @@ public final class Session {
   public private(set) var hasRoute: Bool
   /// The account, as last read from the server or remembered from the last time it was.
   public private(set) var user: UserRead? = nil
+  /// How many times ``user`` has been read from the server, so what waits on the next read sees
+  /// one that changed nothing.
+  private(set) var accountReads = 0
   /// Everyone a dive, a trip, a course or a card can name, by uuid.
   public private(set) var people: [UUID: PersonRead] = [:]
   /// The active server as it last answered ``validate(_:)``.
@@ -613,6 +616,7 @@ public final class Session {
   private func take(_ user: UserRead, readBy client: APIClient, at generation: Int) -> Bool {
     guard generation == stateGeneration, state == .signedIn(client.origin) else { return false }
     self.user = user
+    accountReads += 1
     try? store.remember(user, for: client.origin)
     try? store.rememberLastAccount(user, for: client.origin)
     return true

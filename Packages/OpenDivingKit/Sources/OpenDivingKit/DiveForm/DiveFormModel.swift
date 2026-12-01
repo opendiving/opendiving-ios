@@ -43,9 +43,11 @@ public final class DiveFormModel: AccountStoresObserver {
   public internal(set) var values = DiveFormValues()
   public internal(set) var visibility: DiveFormVisibility
   /// The account's units, which every value is shown in unless the diver types a dimension in
-  /// the other system on this phone.
-  public let units: UnitPreferences
-  public private(set) var entryUnits: EntryUnits
+  /// the other system on this phone: read live, so a change saved while the form is open reaches
+  /// it.
+  public var units: UnitPreferences { entryUnitsHub.account(session, opened: openedUnits) }
+  /// The dimensions this phone types in the other system, shared with every form open.
+  public var entryUnits: EntryUnits { entryUnitsHub.entry }
   /// Which rules a save checks: a new dive's, or an edit's.
   public private(set) var purpose: DiveFormPurpose
   /// The gear set loaded as a checklist, with what is ticked on it — once the phone has the set.
@@ -89,6 +91,8 @@ public final class DiveFormModel: AccountStoresObserver {
 
   @ObservationIgnored let session: Session
   @ObservationIgnored private let hiddenKeys: [String]
+  @ObservationIgnored private let openedUnits: UnitPreferences
+  @ObservationIgnored private let entryUnitsHub: EntryUnitsHub
   @ObservationIgnored private let now: Date
   @ObservationIgnored private let timeZone: TimeZone
   @ObservationIgnored private var numberChosen = false
@@ -110,23 +114,12 @@ public final class DiveFormModel: AccountStoresObserver {
     self.timeZone = timeZone
     outbox = OutboxModel(session: session, quietInterval: quietInterval)
     lookups = LookupsModel(session: session)
-    let settings = Self.formSettings(session, account: outbox.account)
-    units = settings?.units ?? .metric
+    let settings = AccountFormSettings.current(session, account: outbox.account)
+    openedUnits = settings?.units ?? .metric
     hiddenKeys = settings?.diveFormHiddenFields ?? []
     visibility = DiveFormVisibility(hiddenKeys: hiddenKeys)
-    entryUnits = Self.entryUnitsStore(session, account: outbox.account)?.load() ?? EntryUnits()
+    entryUnitsHub = .hub(for: Self.entryUnitsStore(session, account: outbox.account))
     if case .edit = mode { purpose = .edit } else { purpose = .create }
-  }
-
-  /// The units and hidden fields the form honours: the account's as `GET /user` read them, or
-  /// as the phone kept them when it last could — signed out, or before the account loads.
-  static func formSettings(_ session: Session, account: UUID?) -> AccountFormSettings? {
-    if let user = session.user {
-      return AccountFormSettings(
-        units: user.unitPreferences, diveFormHiddenFields: user.diveFormHiddenFields)
-    }
-    guard let origin = session.state.origin, let account else { return nil }
-    return session.store.formSettings(for: origin, account: account)
   }
 
   static func entryUnitsStore(_ session: Session, account: UUID?) -> EntryUnitsStore? {
@@ -199,8 +192,7 @@ public final class DiveFormModel: AccountStoresObserver {
 
   /// The toggle beside a measured field, kept for this phone and never sent.
   public func toggleEntryUnits(_ measure: Measure) {
-    entryUnits.toggle(measure, account: units)
-    try? Self.entryUnitsStore(session, account: outbox.account)?.save(entryUnits)
+    entryUnitsHub.toggle(measure, account: units)
   }
 
   /// A stored metric value as its box shows it in the entry units.
