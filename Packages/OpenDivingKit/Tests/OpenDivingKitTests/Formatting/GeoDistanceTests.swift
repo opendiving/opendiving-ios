@@ -21,13 +21,13 @@ struct GeoDistanceTests {
 
   @Test(
     arguments: [
-      (0.0, UnitSystem.metric, "0 m"), (211.6, .metric, "212 m"), (999.4, .metric, "999 m"),
+      (0.0, UnitPreferences.metric, "0 m"), (211.6, .metric, "212 m"), (999.4, .metric, "999 m"),
       (999.5, .metric, "1.0 km"), (1000, .metric, "1.0 km"), (1249, .metric, "1.2 km"),
       (12345, .metric, "12.3 km"), (0, .imperial, "0 ft"), (211.6, .imperial, "694 ft"),
       (1609, .imperial, "5279 ft"), (1609.344, .imperial, "1.0 mi"), (2000, .imperial, "1.2 mi"),
       (12345, .imperial, "7.7 mi"),
-    ] as [(Double, UnitSystem, String)])
-  func distance(meters: Double, units: UnitSystem, expected: String) {
+    ] as [(Double, UnitPreferences, String)])
+  func distance(meters: Double, units: UnitPreferences, expected: String) {
     #expect(GeoDistance.format(meters, units) == expected)
   }
 

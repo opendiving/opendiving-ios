@@ -104,8 +104,8 @@ public enum ProfileChannel: String, Sendable, Hashable, CaseIterable {
   }
 
   /// The unit spoken, for VoiceOver.
-  public func word(_ units: UnitSystem) -> String {
-    if let measure { return measure.word(units) }
+  public func word(_ units: UnitPreferences) -> String {
+    if let measure { return measure.word(in: units) }
     switch self {
     case .heartRate: return "beats per minute"
     case .ndl, .tts: return "minutes"
@@ -117,11 +117,11 @@ public enum ProfileChannel: String, Sendable, Hashable, CaseIterable {
   /// The channel as it is labelled and quoted in `units`: unchanged in metric, and for
   /// the channels with no measure in both systems; otherwise the imperial unit at no decimals,
   /// a foot and a psi each being finer than the tenth the metric reading is stored at.
-  public func display(_ units: UnitSystem) -> ChannelDisplay {
-    guard units == .imperial, let measure else {
+  public func display(_ units: UnitPreferences) -> ChannelDisplay {
+    guard let measure, units.system(for: measure) == .imperial else {
       return ChannelDisplay(channel: self, unit: unit, decimals: decimals)
     }
-    return ChannelDisplay(channel: self, unit: measure.label(units), decimals: 0)
+    return ChannelDisplay(channel: self, unit: measure.label(.imperial), decimals: 0)
   }
 
   /// The wire reading at which a sudden zero after it cannot be real, in the wire's

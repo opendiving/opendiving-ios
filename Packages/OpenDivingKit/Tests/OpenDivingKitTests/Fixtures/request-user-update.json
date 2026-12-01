@@ -4,5 +4,7 @@
   "gear_service_emails": false,
   "renewal_reminder_emails": true,
   "year_in_review_emails": false,
-  "units": "imperial"
+  "unit_preferences": {
+    "pressure": "imperial"
+  }
 }

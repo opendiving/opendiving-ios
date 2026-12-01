@@ -44,7 +44,7 @@ public final class DiveFormModel: AccountStoresObserver {
   public internal(set) var visibility: DiveFormVisibility
   /// The account's units, which every value is shown in unless the diver types a dimension in
   /// the other system on this phone.
-  public let units: UnitSystem
+  public let units: UnitPreferences
   public private(set) var entryUnits: EntryUnits
   /// Which rules a save checks: a new dive's, or an edit's.
   public private(set) var purpose: DiveFormPurpose
@@ -122,7 +122,8 @@ public final class DiveFormModel: AccountStoresObserver {
   /// as the phone kept them when it last could — signed out, or before the account loads.
   static func formSettings(_ session: Session, account: UUID?) -> AccountFormSettings? {
     if let user = session.user {
-      return AccountFormSettings(units: user.units, diveFormHiddenFields: user.diveFormHiddenFields)
+      return AccountFormSettings(
+        units: user.unitPreferences, diveFormHiddenFields: user.diveFormHiddenFields)
     }
     guard let origin = session.state.origin, let account else { return nil }
     return session.store.formSettings(for: origin, account: account)
@@ -205,7 +206,7 @@ public final class DiveFormModel: AccountStoresObserver {
   /// A stored metric value as its box shows it in the entry units.
   public func entryText(_ metric: Double?, _ measure: Measure) -> String {
     guard let metric else { return "" }
-    return UnitFormat.number(metric, measure, entryUnits(measure))
+    return UnitFormat.number(metric, measure, UnitPreferences(all: entryUnits(measure)))
   }
 
   /// What a typed number stores: metric, rounded as the web commits it, whole for the integer
@@ -221,7 +222,8 @@ public final class DiveFormModel: AccountStoresObserver {
     let shown = entryUnits(measure)
     return "e.g. "
       + (shown == .imperial
-        ? UnitFormat.number(metricExample, measure, shown) : NumberText.plain(metricExample))
+        ? UnitFormat.number(metricExample, measure, UnitPreferences(all: shown))
+        : NumberText.plain(metricExample))
   }
 
   /// What is wrong with a typed number for a field bounded, in metric, by `min` and `max`.

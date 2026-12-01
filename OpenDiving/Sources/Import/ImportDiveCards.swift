@@ -5,7 +5,7 @@ import SwiftUI
 /// is not paged, the list drawing a card only as it nears the screen.
 struct ImportDiveCards: View {
   let read: LogbookImportRead
-  let units: UnitSystem
+  let units: UnitPreferences
 
   var body: some View {
     let cards = ImportDiveCard.cards(read.dives, applied: read.isApplied, units: units)
@@ -24,7 +24,7 @@ struct ImportDiveCards: View {
 
 private struct ImportDiveCardRow: View {
   let card: ImportDiveCard
-  let units: UnitSystem
+  let units: UnitPreferences
 
   @State private var showsSheet = false
 

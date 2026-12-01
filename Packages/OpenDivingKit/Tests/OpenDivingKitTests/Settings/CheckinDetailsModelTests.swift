@@ -172,7 +172,7 @@ struct CheckinDetailsModelTests {
     let portrait = CheckinSheetFile(
       name: "portrait", version: "sha", etag: "\"1\"", contentType: "image/jpeg")
     let kept = CheckinSheet(
-      name: "Test Diver", units: .metric, details: try server.checkinDetails(), totalDives: 3,
+      name: "Test Diver", depthUnits: .metric, details: try server.checkinDetails(), totalDives: 3,
       maxDepth: 30, lastDiveStart: nil, portrait: portrait, cards: [],
       updatedAt: Date(timeIntervalSince1970: 1_800_000_000))
     let staging = try store.beginStaging()

@@ -6,7 +6,7 @@ import SwiftUI
 /// than from a card's `onAppear`, which a non-lazy stack runs for every card at once.
 struct DiveCardLinks: View {
   let items: [DiveListItem]
-  let units: UnitSystem
+  let units: UnitPreferences
 
   var body: some View {
     VStack(spacing: 12) {

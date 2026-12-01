@@ -20,7 +20,7 @@ struct DiveCardContentTests {
     waterTemperature: Double? = 24.4,
     speciesCount: Int = 0,
     outline: [Int] = [],
-    units: UnitSystem = .metric
+    units: UnitPreferences = .metric
   ) -> DiveCardContent {
     .dive(
       number: 212, siteNames: siteNames, isCourse: isCourse, rating: rating, waterType: waterType,

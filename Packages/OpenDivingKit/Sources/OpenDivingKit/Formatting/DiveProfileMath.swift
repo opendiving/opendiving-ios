@@ -20,7 +20,7 @@ public enum DiveProfileMath {
   /// surface gradient factor's spurious zeros are dropped first, and a temperature's
   /// decimals narrow to the grain its readings carry.
   public static func series(
-    _ channel: ProfileChannel, times: [Int], values: [Int], units: UnitSystem,
+    _ channel: ProfileChannel, times: [Int], values: [Int], units: UnitPreferences,
     gasNumber: Int? = nil
   ) -> ChannelSeries? {
     var times = times
@@ -38,7 +38,7 @@ public enum DiveProfileMath {
     let converted = values.map { value -> Double in
       let scaled = Double(value) / scale
       guard let measure = channel.measure else { return scaled }
-      return measure.toDisplay(scaled, units)
+      return measure.toDisplay(scaled, in: units)
     }
     return ChannelSeries(display: display, times: times, values: converted, gasNumber: gasNumber)
   }

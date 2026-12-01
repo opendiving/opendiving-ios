@@ -9,7 +9,7 @@ struct UnitFormatTests {
     let source: String
     let measure: Measure
     let metric: Double
-    let units: UnitSystem
+    let units: UnitPreferences
     var decimals: Int? = nil
     let expected: String
 
@@ -70,7 +70,7 @@ struct UnitFormatTests {
   struct ComparableRow: Sendable, CustomTestStringConvertible {
     let source: String
     let meters: Double
-    let units: UnitSystem
+    let units: UnitPreferences
     let floor: Bool
     let expected: String
 

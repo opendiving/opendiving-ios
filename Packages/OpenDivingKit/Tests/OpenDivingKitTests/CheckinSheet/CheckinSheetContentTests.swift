@@ -15,11 +15,11 @@ struct CheckinSheetContentTests {
   }
 
   private static func sheet(
-    units: UnitSystem = .metric, lastDive: String? = "2026-10-02T14:19:52.810000+03:00",
+    depthUnits: UnitSystem = .metric, lastDive: String? = "2026-10-02T14:19:52.810000+03:00",
     cards: [CheckinSheetCard] = []
   ) throws -> CheckinSheet {
     CheckinSheet(
-      name: "Test Diver", units: units,
+      name: "Test Diver", depthUnits: depthUnits,
       details: try KitFixture.decode(CheckinDetailsRead.self, "checkin-details"),
       totalDives: 1532, maxDepth: 47.42,
       lastDiveStart: lastDive.flatMap(DiveTimestamp.init(wireValue:)), portrait: nil,
@@ -79,7 +79,7 @@ struct CheckinSheetContentTests {
 
   @Test func divingInTheAccountsUnitsAndWithoutADive() throws {
     let content = CheckinSheetContent(
-      try Self.sheet(units: .imperial, lastDive: nil), today: Self.today)
+      try Self.sheet(depthUnits: .imperial, lastDive: nil), today: Self.today)
     #expect(content.diving.map(\.label) == ["Dives logged", "Max depth"])
     #expect(content.diving[1].value == UnitFormat.depth(47.42, .imperial))
     #expect(content.diving[1].value?.hasSuffix(" ft") == true)

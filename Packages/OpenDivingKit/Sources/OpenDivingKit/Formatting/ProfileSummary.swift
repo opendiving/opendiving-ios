@@ -6,7 +6,7 @@ public enum ProfileSummary {
   /// figures, and a count known to be zero is left out. The world is drawn once the places are
   /// known, so the map does not move under their pins as they land.
   public static func hero(
-    name: String, stats: UserDiveStatsRead?, places: [LocationRead]?, units: UnitSystem,
+    name: String, stats: UserDiveStatsRead?, places: [LocationRead]?, units: UnitPreferences,
     today: CalendarDate
   ) -> HeroContent {
     HeroContent(
@@ -28,7 +28,7 @@ public enum ProfileSummary {
   }
 
   private static func figures(
-    _ stats: UserDiveStatsRead?, _ places: [LocationRead]?, _ units: UnitSystem
+    _ stats: UserDiveStatsRead?, _ places: [LocationRead]?, _ units: UnitPreferences
   ) -> [Figure] {
     let dived = stats?.totalDives != 0
     var figures: [Figure] = []

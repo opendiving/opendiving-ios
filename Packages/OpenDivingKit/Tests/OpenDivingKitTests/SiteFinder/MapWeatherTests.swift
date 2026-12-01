@@ -264,7 +264,7 @@ struct MapWeatherTests {
   }
 
   @Test func noRainReadsAsZeroInEitherSystemAndAShowerKeepsItsPlaces() throws {
-    func rain(_ millimetres: Double, _ units: UnitSystem) throws -> MapWeatherContent.Detail? {
+    func rain(_ millimetres: Double, _ units: UnitPreferences) throws -> MapWeatherContent.Detail? {
       try #require(
         MapWeatherContent(
           Self.read(

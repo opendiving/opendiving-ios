@@ -21,7 +21,7 @@ public enum DiveSiteCommonsMatchSummary {
     "This site shares a registry entry with a Commons site, so it is already in the Commons: "
     + "replace it, or propose a change to that one."
 
-  public static func row(_ match: DiveSiteCommonsMatchRead, units: UnitSystem) -> Row {
+  public static func row(_ match: DiveSiteCommonsMatchRead, units: UnitPreferences) -> Row {
     var reason = ruleLabel(match.rule)
     if let distance = match.distanceMetres {
       reason += " · " + GeoDistance.format(distance, units) + " away"

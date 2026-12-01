@@ -24,7 +24,7 @@ public struct ImportDiveCard: Sendable, Identifiable {
   private let isApplied: Bool
 
   /// The cards of `dives`, the rows without one being the log's to name.
-  public static func cards(_ dives: [LogbookImportDive], applied: Bool, units: UnitSystem)
+  public static func cards(_ dives: [LogbookImportDive], applied: Bool, units: UnitPreferences)
     -> [ImportDiveCard]
   {
     dives.enumerated().compactMap { index, row in
@@ -47,7 +47,7 @@ public struct ImportDiveCard: Sendable, Identifiable {
   }
 
   /// What the card's sheet shows, built on the tap rather than for every card of an import.
-  public func sheet(units: UnitSystem) -> ImportDiveSheet {
+  public func sheet(units: UnitPreferences) -> ImportDiveSheet {
     guard row.outcome == "modified" else {
       return .info(
         title: content.title, sections: DiveDetailContent.reviewInfo(dive, units: units))

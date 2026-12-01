@@ -121,7 +121,8 @@ public final class PlaceSearchModel {
   /// Searches for `query`, after the debounce; a newer search makes this one's answer moot.
   /// The two sources settle apart, so one of them down is a shorter list rather than an
   /// error, and only both failing is.
-  public func search(_ query: String, near position: DeviceLocation?, units: UnitSystem) async {
+  public func search(_ query: String, near position: DeviceLocation?, units: UnitPreferences) async
+  {
     generation += 1
     let mine = generation
     let trimmed = query.trimmedOfWhitespace

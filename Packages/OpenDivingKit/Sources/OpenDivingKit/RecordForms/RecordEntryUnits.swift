@@ -7,7 +7,7 @@ import Observation
 @Observable
 public final class RecordEntryUnits {
   public private(set) var entry: EntryUnits
-  public let account: UnitSystem
+  public let account: UnitPreferences
   @ObservationIgnored private let store: EntryUnitsStore?
 
   public init(session: Session) {

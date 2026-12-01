@@ -13,7 +13,7 @@ import SwiftUI
 struct SiteFinderView<Site: View, SiteAction: View, Bar: ToolbarContent>: View {
   let model: SiteFinderModel
   let map: MapStyleModel
-  let units: UnitSystem
+  let units: UnitPreferences
   /// What choosing a row or a touched point's sheet does on the dive form; the sites map opens
   /// either in the panel.
   var onSite: (DiveSiteLookupItem) -> Void = { _ in }
@@ -565,7 +565,7 @@ struct SiteFinderView<Site: View, SiteAction: View, Bar: ToolbarContent>: View {
 extension SiteFinderView where Site == EmptyView, SiteAction == EmptyView {
   /// The dive form's finder, which opens no site in its panel.
   init(
-    model: SiteFinderModel, map: MapStyleModel, units: UnitSystem,
+    model: SiteFinderModel, map: MapStyleModel, units: UnitPreferences,
     onSite: @escaping (DiveSiteLookupItem) -> Void = { _ in },
     onLongPress: ((DeviceLocation) -> Void)? = nil,
     onAddSite: (() -> Void)? = nil,

@@ -70,7 +70,7 @@ public final class InboxModel {
   public var isAccountLoaded: Bool { session.accountLoaded }
 
   /// The units the rows print in: the account's, or as last read while it is unknown.
-  public var units: UnitSystem {
+  public var units: UnitPreferences {
     if session.accountLoaded { return session.units }
     guard let origin = session.state.origin, let account = destination?.store.account,
       let settings = session.store.formSettings(for: origin, account: account)

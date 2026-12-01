@@ -11,7 +11,7 @@ public enum CourseAttach {
   }
 
   /// `#212 Blue Hole`, over its day and time, its time in the water and its deepest point.
-  public static func row(_ dive: DiveListItem, units: UnitSystem) -> Row {
+  public static func row(_ dive: DiveListItem, units: UnitPreferences) -> Row {
     Row(
       title: DiveTitles.title(number: dive.diveNumber, siteNames: dive.diveSites.map(\.name)),
       detail: [

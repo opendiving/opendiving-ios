@@ -80,12 +80,13 @@ struct RequestFixtureTests {
 
   @Test func userUpdate() throws {
     let update = try sendsItsFixture(UserUpdate.self, "request-user-update")
-    #expect(update.units == .imperial)
+    #expect(update.unitPreferences == [.pressure: .imperial])
   }
 
   @Test func aUserUpdateSendsOnlyWhatItSets() throws {
-    let sent = try JSONValue.parse(APICoding.requestEncoder().encode(UserUpdate(units: .metric)))
-    #expect(sent == (try JSONValue.parse(Data(#"{"units":"metric"}"#.utf8))))
+    let sent = try JSONValue.parse(
+      APICoding.requestEncoder().encode(UserUpdate(unitPreferences: [.volume: .metric])))
+    #expect(sent == (try JSONValue.parse(Data(#"{"unit_preferences":{"volume":"metric"}}"#.utf8))))
   }
 
   @Test func emailChangeRequest() throws {

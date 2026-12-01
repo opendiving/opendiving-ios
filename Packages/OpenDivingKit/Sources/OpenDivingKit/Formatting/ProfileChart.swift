@@ -2,7 +2,7 @@
 /// converted to the diver's units, each line's drawable runs, and the markers inside the
 /// axis. Built once per recording and unit system; ``layout(hiding:)`` places a selection.
 public struct ProfileChart: Hashable, Sendable {
-  public var units: UnitSystem
+  public var units: UnitPreferences
   /// The axis's span in milliseconds: the dive's end where the read carries one, else the
   /// recording's own.
   public var duration: Int
@@ -15,7 +15,7 @@ public struct ProfileChart: Hashable, Sendable {
 
   /// `cylinders` is each of the dive's mixtures' gas number in Tanks-card order, which a
   /// pressure line and a gas switch are named by.
-  public init(profile: RecordingProfileRead, units: UnitSystem, cylinders: [Int?]) {
+  public init(profile: RecordingProfileRead, units: UnitPreferences, cylinders: [Int?]) {
     self.units = units
     let end = profile.diveEndTime
     let duration = DiveProfileMath.chartDuration(duration: profile.duration, diveEndTime: end)

@@ -57,7 +57,7 @@ public struct DiveComputerNotice: Hashable, Sendable {
   /// several imports and no page shows them all. `download` names the download.
   public static func imported(
     _ rows: [LogbookImportDive], imports: [UUID], download: UUID, from computer: String,
-    updating: Set<UUID> = [], units: UnitSystem
+    updating: Set<UUID> = [], units: UnitPreferences
   ) -> DiveComputerNotice? {
     let new = rows.filter { $0.outcome == "new" }
     let modified = rows.filter { $0.outcome == "modified" }
@@ -156,7 +156,7 @@ public struct DiveComputerNotice: Hashable, Sendable {
   }
 
   /// *12 October, 09:41 · 28.4 m · 46 min*.
-  private static func facts(_ row: LogbookImportDive, units: UnitSystem) -> String? {
+  private static func facts(_ row: LogbookImportDive, units: UnitPreferences) -> String? {
     guard let when = when(row) else { return nil }
     var parts = [when]
     if let depth = row.dive?.dive.maxDepth {

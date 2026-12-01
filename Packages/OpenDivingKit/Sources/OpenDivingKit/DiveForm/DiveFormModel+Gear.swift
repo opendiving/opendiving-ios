@@ -66,7 +66,7 @@ extension DiveFormModel {
     let parts = GasMath.hintParts(
       oxygen: tank.oxygen, helium: tank.helium,
       depth: values.tanks.count == 1 ? values.maxDepth : nil, ppO2: tank.po2Limit,
-      units: entryUnits(.depth))
+      units: UnitPreferences(all: entryUnits(.depth)))
     return parts.isEmpty ? nil : parts.joined(separator: " · ")
   }
 
@@ -74,13 +74,13 @@ extension DiveFormModel {
   public var modWarning: String? {
     GasMath.diveModWarning(
       values.tanks.map { OxygenFractions(oxygen: $0.oxygen, helium: $0.helium, usage: $0.usage) },
-      maxDepth: values.maxDepth, units: entryUnits(.depth))
+      maxDepth: values.maxDepth, units: UnitPreferences(all: entryUnits(.depth)))
   }
 
   /// The Volume box's presets: the diver's recent volumes, then the families, the diver's own
   /// first.
   public var volumeGroups: [VolumePresetGroup] {
-    VolumePresets.groups(for: units, recent: lookups.recentVolumes)
+    VolumePresets.groups(for: units.volume, recent: lookups.recentVolumes)
   }
 
   /// The ppO₂ limits the menu offers, with a recorded value outside them kept in its place.

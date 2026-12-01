@@ -6,21 +6,30 @@ import Testing
 struct ModelFixtureTests {
   @Test func user() throws {
     let user = try KitFixture.roundTrip(UserRead.self, "user")
-    #expect(user.units == .metric)
+    #expect(user.unitPreferences == .metric)
     #expect(user.portraitCrop == PictureCropFixture.portrait)
     #expect(user.diveFormHiddenFields.contains("mixture.helium"))
   }
 
   @Test func anUnknownUnitSystemReadsAsMetric() throws {
     let user = try KitFixture.roundTrip(UserRead.self, "user-unknown-units")
-    #expect(user.units == .metric)
+    #expect(user.unitPreferences == UnitPreferences.imperial.merging([.pressure: .metric]))
     #expect(user.portraitSha256 == nil)
   }
 
-  @Test func imperialIsRead() throws {
+  @Test func eachFamilyIsReadOnItsOwn() throws {
     var json = try KitFixture.text("user")
-    json = json.replacingOccurrences(of: #""units": "metric""#, with: #""units": "imperial""#)
-    #expect(try APICoding.decoder().decode(UserRead.self, from: Data(json.utf8)).units == .imperial)
+    json = json.replacingOccurrences(of: #""pressure": "metric""#, with: #""pressure": "imperial""#)
+    let user = try APICoding.decoder().decode(UserRead.self, from: Data(json.utf8))
+    #expect(user.unitPreferences == UnitPreferences.metric.merging([.pressure: .imperial]))
+  }
+
+  @Test func aMissingFamilyReadsAsMetric() throws {
+    var json = try KitFixture.text("user-unknown-units")
+    json = json.replacingOccurrences(of: #""depth": "imperial","#, with: "")
+    let user = try APICoding.decoder().decode(UserRead.self, from: Data(json.utf8))
+    #expect(user.unitPreferences.depth == .metric)
+    #expect(user.unitPreferences.volume == .imperial)
   }
 
   @Test func checkinDetails() throws {

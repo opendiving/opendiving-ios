@@ -15,7 +15,7 @@ struct CardsViewTests {
     "GET user": .json(
       """
       {"uuid":"01a0a51f-afe3-7363-a0bc-b0d634c35923","name":"Test Diver","username":"testdiver",
-       "email":"diver@example.com","portrait_sha256":null,"units":"metric"}
+       "email":"diver@example.com","portrait_sha256":null}
       """),
     "GET people": .json(
       #"{"data":[],"total_count":0,"has_more":false,"page":1,"items_per_page":50}"#),

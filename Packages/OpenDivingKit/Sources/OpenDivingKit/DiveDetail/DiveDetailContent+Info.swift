@@ -2,7 +2,7 @@ extension DiveDetailContent {
   /// The dive's own fields in the dive form's sections and order, one value each, at the
   /// precision the form takes. What links another record, and the tanks, are left to the
   /// page's cards.
-  static func info(_ dive: DiveReadWithMixtures, units: UnitSystem) -> [RecordInfoSection] {
+  static func info(_ dive: DiveReadWithMixtures, units: UnitPreferences) -> [RecordInfoSection] {
     func fact<Value>(
       _ label: String, _ value: Value?, _ text: (Value) -> String
     ) -> RecordInfoFact {
@@ -57,7 +57,9 @@ extension DiveDetailContent {
   /// What an import's new dive shows: its fields, with the cylinders and the recordings the
   /// dive's page gives cards of their own, the dive not having that page yet. A recording's
   /// identifiers are the review's, so nothing here opens one.
-  static func reviewInfo(_ dive: DiveReadWithMixtures, units: UnitSystem) -> [RecordInfoSection] {
+  static func reviewInfo(_ dive: DiveReadWithMixtures, units: UnitPreferences)
+    -> [RecordInfoSection]
+  {
     var sections = info(dive, units: units)
     if let tanks = tanks(dive, units: units) {
       sections.append(

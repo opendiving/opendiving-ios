@@ -29,7 +29,7 @@ struct ImportDetailView: View {
 
 private struct ImportDetailScreen: View {
   let model: ImportDetailModel
-  let units: UnitSystem
+  let units: UnitPreferences
 
   @Environment(\.dismiss) private var dismiss
 

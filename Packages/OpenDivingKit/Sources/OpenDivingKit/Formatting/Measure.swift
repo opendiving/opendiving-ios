@@ -1,6 +1,6 @@
 /// Every measurement the app converts between the two unit systems, keyed by dimension
-/// rather than by field. Everything on the wire is metric; ``UnitSystem`` decides only
-/// what a diver reads.
+/// rather than by field. Everything on the wire is metric; the ``UnitSystem`` of the measure's
+/// ``family`` decides only what a diver reads.
 ///
 /// Deliberately absent, because they read the same in both systems: ppO₂ and surface
 /// pressure (bar on every dive computer), a cylinder's volume (litres of water
@@ -21,6 +21,19 @@ public enum Measure: Sendable, Hashable, CaseIterable {
   case gasVolume
   /// Rain, snow and the rest as water, mm.
   case precipitation
+
+  /// The family whose system the measure shows in, as the web's `unitSystemFor` maps it: the
+  /// lengths follow depth, SAC follows pressure, and the gas figures follow volume. Rain, which
+  /// the web does not show, is a length.
+  public var family: UnitFamily {
+    switch self {
+    case .depth, .visibility, .altitude, .precipitation: .depth
+    case .pressure, .sac: .pressure
+    case .rmv, .gasVolume: .volume
+    case .weight: .weight
+    case .temperature: .temperature
+    }
+  }
 
   /// The short unit, as it follows a value: `"m"`, `"°F"`, `"psi/min"`.
   public func label(_ units: UnitSystem) -> String {
@@ -64,6 +77,21 @@ public enum Measure: Sendable, Hashable, CaseIterable {
     case (.precipitation, .metric): "millimeters"
     case (.precipitation, .imperial): "inches"
     }
+  }
+
+  /// The short unit in the system of this measure's family in `units`.
+  public func label(in units: UnitPreferences) -> String {
+    label(units.system(for: self))
+  }
+
+  /// The unit spoken in the system of this measure's family in `units`.
+  public func word(in units: UnitPreferences) -> String {
+    word(units.system(for: self))
+  }
+
+  /// The metric value as it is shown in the system of this measure's family in `units`.
+  public func toDisplay(_ metric: Double, in units: UnitPreferences) -> Double {
+    toDisplay(metric, units.system(for: self))
   }
 
   /// What sits between a value and its unit: nothing for a temperature, written `24°C`

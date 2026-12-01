@@ -7,7 +7,7 @@ import SwiftUI
 struct ImportResultSections: View {
   let result: LogbookImportRead
   let numbering: RenumberSuggestion?
-  let units: UnitSystem
+  let units: UnitPreferences
   var onDone: (() -> Void)?
 
   @State private var isRenumbering = false

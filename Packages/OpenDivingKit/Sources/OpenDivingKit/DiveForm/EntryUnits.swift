@@ -1,8 +1,9 @@
 /// The units the diver types each measurement in on this phone, where they differ from the
 /// account's: a diver who thinks in metres and rents an SPG reading psi flips pressure and
-/// leaves the rest. The account's `units` stays the display authority everywhere else, and what
+/// leaves the rest. The account's units stay the display authority everywhere else, and what
 /// reaches the wire is metric either way. An override records the system itself ("my SPG
-/// reads psi"), so an account that changes its units carries every dimension not overridden.
+/// reads psi"), so an account that changes a family's system carries every dimension of it not
+/// overridden.
 public struct EntryUnits: Codable, Hashable, Sendable {
   /// Only the entry dimensions, and only where they differ from the account.
   public private(set) var overrides: [String: UnitSystem]
@@ -11,21 +12,22 @@ public struct EntryUnits: Codable, Hashable, Sendable {
     overrides = [:]
   }
 
-  /// The system `measure` is typed in, for an account whose units are `account`.
-  public func units(_ measure: Measure, account: UnitSystem) -> UnitSystem {
-    Self.key(measure).flatMap { overrides[$0] } ?? account
+  /// The system `measure` is typed in, for an account whose units are `account`: the override,
+  /// or the account's system for the measure's family.
+  public func units(_ measure: Measure, account: UnitPreferences) -> UnitSystem {
+    Self.key(measure).flatMap { overrides[$0] } ?? account.system(for: measure)
   }
 
   /// The toggle beside a measured field: flips that dimension to the other system, removing the
   /// override when that is the account's own. The lengths move together, since a diver who types
   /// depth in feet does not type visibility in metres.
-  public mutating func toggle(_ measure: Measure, account: UnitSystem) {
+  public mutating func toggle(_ measure: Measure, account: UnitPreferences) {
     guard Self.key(measure) != nil else { return }
     let next: UnitSystem = units(measure, account: account) == .metric ? .imperial : .metric
     let lengths: [Measure] = [.depth, .visibility, .altitude]
     for member in lengths.contains(measure) ? lengths : [measure] {
       guard let key = Self.key(member) else { continue }
-      overrides[key] = next == account ? nil : next
+      overrides[key] = next == account.system(for: member) ? nil : next
     }
   }
 

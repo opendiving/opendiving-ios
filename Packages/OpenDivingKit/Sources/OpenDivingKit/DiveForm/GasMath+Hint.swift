@@ -28,7 +28,7 @@ extension GasMath {
   /// depth it was breathed at, the END of a helium mix or the EAD of a nitrox — never for air,
   /// where both restate the depth. An impossible mix gets its spelled-out name alone.
   public static func hintParts(
-    oxygen: Double?, helium: Double?, depth: Double?, ppO2: Double?, units: UnitSystem
+    oxygen: Double?, helium: Double?, depth: Double?, ppO2: Double?, units: UnitPreferences
   ) -> [String] {
     guard let name = name(oxygen: oxygen, helium: helium) else { return [] }
     var parts = [name]

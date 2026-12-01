@@ -36,7 +36,7 @@ struct GearContentTests {
       .merging(fields) { $1 }
   }
 
-  private func card(_ item: GearItemRead, _ units: UnitSystem = .metric) -> PlainCardContent {
+  private func card(_ item: GearItemRead, _ units: UnitPreferences = .metric) -> PlainCardContent {
     .gearItem(item, units: units, today: today)
   }
 
@@ -125,7 +125,7 @@ struct GearContentTests {
     #expect(figure(content.figures, "Weight") == .some(nil))
   }
 
-  private func hero(_ item: GearItemRead, _ units: UnitSystem = .metric) -> HeroContent {
+  private func hero(_ item: GearItemRead, _ units: UnitPreferences = .metric) -> HeroContent {
     GearItemPageContent.hero(item, units: units, today: today)
   }
 

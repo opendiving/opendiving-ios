@@ -4,7 +4,7 @@ import Testing
 
 /// A Commons record's *History* rows, as the web's `SiteHistoryCard` prints them.
 struct DiveSiteHistoryRowTests {
-  private func rows(_ units: UnitSystem = .metric) throws -> [DiveSiteHistoryRow] {
+  private func rows(_ units: UnitPreferences = .metric) throws -> [DiveSiteHistoryRow] {
     try KitFixture.decode(
       PaginatedListResponse<DiveSiteHistoryEntryRead>.self, "dive-site-history-page"
     ).data.map {

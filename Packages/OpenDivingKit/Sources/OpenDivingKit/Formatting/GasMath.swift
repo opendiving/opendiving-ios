@@ -69,7 +69,7 @@ public enum GasMath {
   /// Why this mix is a problem at `breathedDepth`, a depth it was genuinely breathed
   /// at, or nil. Past 1.6 it is the harder finding; past only 1.4 it is a planning note.
   public static func modWarning(
-    _ cylinder: OxygenFractions, breathedDepth: Double?, units: UnitSystem
+    _ cylinder: OxygenFractions, breathedDepth: Double?, units: UnitPreferences
   ) -> String? {
     guard let breathedDepth, breathedDepth.isFinite,
       let decoLimit = mod(oxygen: cylinder.oxygen, ppO2: decoPPO2),
@@ -97,7 +97,7 @@ public enum GasMath {
   /// depth that even the deepest-capable gas on board cannot reach at 1.6 — a cylinder
   /// with no usable oxygen left out of that rather than silencing it.
   public static func diveModWarning(
-    _ cylinders: [OxygenFractions], maxDepth: Double?, units: UnitSystem
+    _ cylinders: [OxygenFractions], maxDepth: Double?, units: UnitPreferences
   ) -> String? {
     guard let maxDepth, maxDepth.isFinite, let first = cylinders.first else { return nil }
     if cylinders.count == 1 || isSingleGasParallelSet(cylinders) {

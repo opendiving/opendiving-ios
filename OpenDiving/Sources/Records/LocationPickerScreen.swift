@@ -39,7 +39,7 @@ struct LocationPickerScreen: View {
 private struct LocationPickerForm: View {
   @State var model: LocationPickerModel
   let map: MapStyleModel
-  let units: UnitSystem
+  let units: UnitPreferences
   let commonsOffer: CommonsOffer?
   let onUse: (PickedLocation) -> Void
 

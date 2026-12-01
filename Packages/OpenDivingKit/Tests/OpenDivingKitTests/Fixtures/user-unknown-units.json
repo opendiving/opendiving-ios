@@ -12,7 +12,13 @@
   "gear_service_emails": true,
   "renewal_reminder_emails": true,
   "year_in_review_emails": true,
-  "units": "nautical",
+  "unit_preferences": {
+    "depth": "imperial",
+    "pressure": "nautical",
+    "volume": "imperial",
+    "weight": "imperial",
+    "temperature": "imperial"
+  },
   "dive_form_hidden_fields": [
     "course_uuid",
     "water_type",

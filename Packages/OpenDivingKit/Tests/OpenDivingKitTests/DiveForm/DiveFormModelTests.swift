@@ -421,7 +421,7 @@ struct DiveFormModelTests {
     world.server.override { request, _ in
       guard request.route == "GET user" else { return nil }
       let user = try KitFixture.text("user").replacingOccurrences(
-        of: #""units": "metric""#, with: #""units": "imperial""#)
+        of: #""metric""#, with: #""imperial""#)
       return .json(user)
     }
     try await world.loaded(showingTheLog: false)

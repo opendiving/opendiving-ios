@@ -4,7 +4,7 @@ import SwiftUI
 /// The import waiting for the diver's *Import* or *Discard*, from whichever device uploaded it.
 struct ImportReviewSections: View {
   let pending: LogbookImportRead
-  let units: UnitSystem
+  let units: UnitPreferences
   @Binding var choices: ImportCheckInChoices
   let phase: InboxModel.Phase
   let onImport: () -> Void

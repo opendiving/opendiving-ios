@@ -9,12 +9,12 @@ public enum ImportChangeRow: Hashable, Sendable {
   /// One entry of a modified dive's `changes`. Never drops one: the list is the writer's, and a
   /// build that predates a member shows it by its path rather than swallowing what the import
   /// does.
-  public static func row(_ change: LogbookImportChange, units: UnitSystem) -> ImportChangeRow {
+  public static func row(_ change: LogbookImportChange, units: UnitPreferences) -> ImportChangeRow {
     labelled(change, units)
       ?? value(change.member, change, Self.plain, units)
   }
 
-  private typealias Format = @Sendable (ImportChangeValue, UnitSystem) -> String
+  private typealias Format = @Sendable (ImportChangeValue, UnitPreferences) -> String
   private typealias Summary = @Sendable (ImportChangeValue) -> String?
 
   private struct Member: Sendable {
@@ -34,7 +34,7 @@ public enum ImportChangeRow: Hashable, Sendable {
 
   // MARK: - Paths
 
-  private static func labelled(_ change: LogbookImportChange, _ units: UnitSystem)
+  private static func labelled(_ change: LogbookImportChange, _ units: UnitPreferences)
     -> ImportChangeRow?
   {
     let path = change.member.split(separator: "/", omittingEmptySubsequences: false).map(
@@ -54,7 +54,7 @@ public enum ImportChangeRow: Hashable, Sendable {
   }
 
   private static func recording(
-    _ index: Int, _ rest: [String], _ change: LogbookImportChange, _ units: UnitSystem
+    _ index: Int, _ rest: [String], _ change: LogbookImportChange, _ units: UnitPreferences
   ) -> ImportChangeRow? {
     let prefix = "Recording \(index + 1): "
     guard let first = rest.first else {
@@ -82,7 +82,7 @@ public enum ImportChangeRow: Hashable, Sendable {
   }
 
   private static func mixture(
-    _ index: Int, _ rest: [String], _ change: LogbookImportChange, _ units: UnitSystem
+    _ index: Int, _ rest: [String], _ change: LogbookImportChange, _ units: UnitPreferences
   ) -> ImportChangeRow? {
     let tank = "Tank \(index + 1)"
     if rest.isEmpty { return element(tank, change, mixtureSummary, units) }
@@ -93,7 +93,7 @@ public enum ImportChangeRow: Hashable, Sendable {
   // MARK: - Rows
 
   private static func value(
-    _ label: String, _ change: LogbookImportChange, _ format: Format, _ units: UnitSystem
+    _ label: String, _ change: LogbookImportChange, _ format: Format, _ units: UnitPreferences
   ) -> ImportChangeRow {
     func shown(_ value: ImportChangeValue) -> String {
       value == .null ? "—" : format(value, units)
@@ -104,7 +104,7 @@ public enum ImportChangeRow: Hashable, Sendable {
   /// An element added or removed reads as one line; a list position holding another value is a
   /// change of a value like any.
   private static func element(
-    _ noun: String, _ change: LogbookImportChange, _ summary: Summary?, _ units: UnitSystem
+    _ noun: String, _ change: LogbookImportChange, _ summary: Summary?, _ units: UnitPreferences
   ) -> ImportChangeRow {
     guard change.before == .null || change.after == .null else {
       return value(noun, change, { value, _ in summary?(value) ?? value.asSent }, units)
@@ -125,7 +125,7 @@ public enum ImportChangeRow: Hashable, Sendable {
   private static let plain: Format = { value, _ in value.asSent }
 
   /// A value this build cannot read as its member's type is shown as the API sent it.
-  private static func measured(_ format: @escaping @Sendable (Double, UnitSystem) -> String)
+  private static func measured(_ format: @escaping @Sendable (Double, UnitPreferences) -> String)
     -> Format
   {
     { value, units in value.number.map { format($0, units) } ?? value.asSent }

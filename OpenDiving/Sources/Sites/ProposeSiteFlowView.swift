@@ -89,7 +89,7 @@ struct ProposeSiteFlowView: View {
 /// Is it already in the Commons? Each record it may be, and what can be done about it.
 private struct MatchesStep: View {
   let model: DiveSiteProposalFlow
-  let units: UnitSystem
+  let units: UnitPreferences
   let replace: (DiveSiteCommonsMatch) -> Void
   let onEdit: () -> Void
 
@@ -175,7 +175,7 @@ private struct MatchCard: View {
 private struct ReviewStep: View {
   @Bindable var model: DiveSiteProposalFlow
   @State var map: MapStyleModel
-  let units: UnitSystem
+  let units: UnitPreferences
   let onEdit: () -> Void
   let onSent: () -> Void
 

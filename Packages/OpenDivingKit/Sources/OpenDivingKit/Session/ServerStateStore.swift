@@ -79,7 +79,8 @@ public struct ServerStateStore: Sendable {
   /// no account.
   func rememberLastAccount(_ user: UserRead, for origin: ServerOrigin) throws {
     try write(
-      AccountFormSettings(units: user.units, diveFormHiddenFields: user.diveFormHiddenFields),
+      AccountFormSettings(
+        units: user.unitPreferences, diveFormHiddenFields: user.diveFormHiddenFields),
       to: formSettingsFile(for: origin, account: user.uuid))
     try write(LastAccount(userUuid: user.uuid), to: lastAccountFile(for: origin))
   }

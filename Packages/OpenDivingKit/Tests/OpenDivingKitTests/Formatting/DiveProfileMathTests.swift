@@ -8,7 +8,7 @@ struct DiveProfileMathTests {
   private typealias Math = DiveProfileMath
 
   private func values(
-    _ channel: ProfileChannel, _ times: [Int], _ values: [Int], _ units: UnitSystem = .metric
+    _ channel: ProfileChannel, _ times: [Int], _ values: [Int], _ units: UnitPreferences = .metric
   ) -> [Double]? {
     Math.series(channel, times: times, values: values, units: units)?.values
   }

@@ -46,7 +46,7 @@ public struct WaveProfile: Hashable, Sendable {
   static let behindPhase = 2 * Double.pi / 3
 
   /// Nil where the sea gives neither a wave height nor a swell height.
-  public init?(_ sea: ConditionsSea, units: UnitSystem) {
+  public init?(_ sea: ConditionsSea, units: UnitPreferences) {
     let heights = [sea.waveHeight, sea.swellWaveHeight].compactMap { $0 }
     guard let highest = heights.max() else { return nil }
     let scale = max(Self.minimumScale, highest)
@@ -127,7 +127,7 @@ public struct WaveProfile: Hashable, Sendable {
     CurvePoint(x: x, y: a.y + (b.y - a.y) * (x - a.x) / (b.x - a.x))
   }
 
-  private static func spoken(_ meters: Double, _ units: UnitSystem) -> String {
-    UnitFormat.number(meters, .depth, units, decimals: 1) + " " + Measure.depth.word(units)
+  private static func spoken(_ meters: Double, _ units: UnitPreferences) -> String {
+    UnitFormat.number(meters, .depth, units, decimals: 1) + " " + Measure.depth.word(in: units)
   }
 }

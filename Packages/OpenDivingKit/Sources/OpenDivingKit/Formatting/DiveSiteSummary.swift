@@ -71,7 +71,7 @@ public enum DiveSiteSummary {
   }
 
   /// The sea's water and sea level too, where the site records them.
-  public static func info(_ site: DiveSiteRead, units: UnitSystem) -> Info {
+  public static func info(_ site: DiveSiteRead, units: UnitPreferences) -> Info {
     let text = { (value: String?) in value.flatMap { $0.isEmpty ? nil : $0 } }
     return Info(
       alsoKnownAs: site.otherNames.isEmpty ? nil : site.otherNames.joined(separator: ", "),
@@ -95,7 +95,7 @@ public enum DiveSiteSummary {
   }
 
   /// A Commons record's facts, each only where it records it.
-  public static func sharedMembers(_ site: DiveSiteRead, units: UnitSystem) -> [SharedMember] {
+  public static func sharedMembers(_ site: DiveSiteRead, units: UnitPreferences) -> [SharedMember] {
     let info = info(site, units: units)
     var members = [SharedMember(label: "Name", value: site.name)]
     func add(_ label: String, _ value: String?) {
@@ -113,11 +113,11 @@ public enum DiveSiteSummary {
   }
 
   /// `5 m – 30 m`, or the one end the site records.
-  static func depthRange(_ site: DiveSiteRead, units: UnitSystem) -> String? {
+  static func depthRange(_ site: DiveSiteRead, units: UnitPreferences) -> String? {
     depthRange(from: site.depthFrom, to: site.depthTo, units: units)
   }
 
-  static func depthRange(from: Double?, to: Double?, units: UnitSystem) -> String? {
+  static func depthRange(from: Double?, to: Double?, units: UnitPreferences) -> String? {
     switch (from, to) {
     case (let from?, let to?):
       UnitFormat.depth(from, units) + " – " + UnitFormat.depth(to, units)

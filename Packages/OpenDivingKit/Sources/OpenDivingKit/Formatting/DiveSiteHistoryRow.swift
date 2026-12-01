@@ -22,7 +22,7 @@ public struct DiveSiteHistoryRow: Hashable, Sendable, Identifiable {
   /// `timeZone` is the day the entry is printed on, and `now` what it reads as `Today`
   /// against; the phone's own unless a test says.
   public init(
-    _ entry: DiveSiteHistoryEntryRead, units: UnitSystem, in timeZone: TimeZone = .current,
+    _ entry: DiveSiteHistoryEntryRead, units: UnitPreferences, in timeZone: TimeZone = .current,
     relativeTo now: Date? = Date()
   ) {
     id = entry.uuid
@@ -42,7 +42,9 @@ public struct DiveSiteHistoryRow: Hashable, Sendable, Identifiable {
 
   private static let pin: Set<String> = ["latitude", "longitude"]
 
-  private static func details(_ details: [DiveSiteHistoryDetail], units: UnitSystem) -> [Detail] {
+  private static func details(_ details: [DiveSiteHistoryDetail], units: UnitPreferences)
+    -> [Detail]
+  {
     var lines: [Detail] = []
     var pinShown = false
     for detail in details {
@@ -64,7 +66,7 @@ public struct DiveSiteHistoryRow: Hashable, Sendable, Identifiable {
   }
 
   /// How far the pin moved, or its old and new figures where either side has none.
-  private static func moved(_ details: [DiveSiteHistoryDetail], units: UnitSystem) -> String {
+  private static func moved(_ details: [DiveSiteHistoryDetail], units: UnitPreferences) -> String {
     func side(_ value: (DiveSiteHistoryDetail) -> ImportChangeValue) -> (Double?, Double?) {
       let latitude = details.first { $0.field == "latitude" }.flatMap { value($0).number }
       let longitude = details.first { $0.field == "longitude" }.flatMap { value($0).number }
@@ -100,22 +102,22 @@ public struct DiveSiteHistoryRow: Hashable, Sendable, Identifiable {
   private struct Member: Sendable {
     let label: String
     /// Nil where the value records nothing.
-    let show: @Sendable (ImportChangeValue, UnitSystem) -> String?
+    let show: @Sendable (ImportChangeValue, UnitPreferences) -> String?
   }
 
-  private static func text(_ value: ImportChangeValue, _: UnitSystem) -> String? {
+  private static func text(_ value: ImportChangeValue, _: UnitPreferences) -> String? {
     value == .null ? nil : value.text ?? value.asSent
   }
 
-  private static func measured(_ format: @escaping @Sendable (Double, UnitSystem) -> String)
-    -> @Sendable (ImportChangeValue, UnitSystem) -> String?
+  private static func measured(_ format: @escaping @Sendable (Double, UnitPreferences) -> String)
+    -> @Sendable (ImportChangeValue, UnitPreferences) -> String?
   {
     { value, units in value == .null ? nil : value.number.map { format($0, units) } ?? value.asSent
     }
   }
 
   private static func list(_ element: @escaping @Sendable (ImportChangeValue) -> String)
-    -> @Sendable (ImportChangeValue, UnitSystem) -> String?
+    -> @Sendable (ImportChangeValue, UnitPreferences) -> String?
   {
     { value, _ in
       guard case .array(let items) = value else { return value == .null ? nil : value.asSent }

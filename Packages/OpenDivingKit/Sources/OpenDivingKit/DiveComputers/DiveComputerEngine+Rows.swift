@@ -4,7 +4,8 @@ extension DiveComputerEngine {
   /// The rows above the logbook for the account dives are kept for: every dive the walk in
   /// flight will still take, when it walks for that account, and every dive of
   /// ``divesOnPhone``.
-  public func downloadRows(units: UnitSystem, phoneZone: TimeZone = .current) -> [DownloadRow] {
+  public func downloadRows(units: UnitPreferences, phoneZone: TimeZone = .current) -> [DownloadRow]
+  {
     var listed: [DownloadRow.Listed] = []
     if let walk, let flight = inFlight, flight.downloads.account == keeping()?.account {
       let transfer = walk.inTransfer?.fingerprint

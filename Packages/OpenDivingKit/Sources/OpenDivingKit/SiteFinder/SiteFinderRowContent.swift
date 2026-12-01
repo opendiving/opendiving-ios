@@ -27,7 +27,7 @@ public struct SiteFinderRowContent: Hashable, Sendable, Identifiable {
     badge == nil ? mark?.accessibilityLabel : nil
   }
 
-  public init(_ row: DiveSiteSearchRow, units: UnitSystem) {
+  public init(_ row: DiveSiteSearchRow, units: UnitPreferences) {
     id = row.id
     distance = row.distanceM.map { GeoDistance.format($0, units) }
     switch row {

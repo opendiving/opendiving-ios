@@ -6,7 +6,7 @@ import SwiftUI
 /// them leads to the log, which names them.
 struct ImportBodySections: View {
   let read: LogbookImportRead
-  let units: UnitSystem
+  let units: UnitPreferences
 
   var body: some View {
     let refused = ImportText.refusedFiles(read)

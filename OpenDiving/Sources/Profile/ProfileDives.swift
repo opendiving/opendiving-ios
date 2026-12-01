@@ -8,7 +8,7 @@ struct ProfileDives: View {
   let list: PagedList<DiveListItem>
   /// What a renumber would tidy, the numbering card's sentence; nil, with no card, for a tidy log.
   let numbering: String?
-  let units: UnitSystem
+  let units: UnitPreferences
   @Environment(DiveComputerEngine.self) private var engine: DiveComputerEngine?
 
   var body: some View {

@@ -311,7 +311,7 @@ private struct TripDives: View {
   /// The dives under their parts, for a trip of more than one.
   let sections: [TripDiveSection<DiveListItem>]?
   let list: PagedList<DiveListItem>
-  let units: UnitSystem
+  let units: UnitPreferences
   @Binding var partTops: [Int: CGFloat]
 
   var body: some View {

@@ -5,7 +5,7 @@ import Testing
 /// The web's `lib/gear-vessel.test.ts` at its pin, row for row.
 struct VesselFactsTests {
   private func parts(
-    _ volume: Double?, _ pressure: Double?, _ material: String?, _ units: UnitSystem
+    _ volume: Double?, _ pressure: Double?, _ material: String?, _ units: UnitPreferences
   ) -> [String] {
     VesselFacts.parts(volume: volume, workingPressure: pressure, material: material, units: units)
   }
@@ -46,7 +46,7 @@ struct VesselFactsTests {
     let named = VolumePresets.groups.flatMap(\.presets).filter { $0.imperialName != nil }
     #expect(named.count == 16)
     for preset in named {
-      for units in UnitSystem.allCases {
+      for units in [UnitPreferences.metric, .imperial] {
         #expect(
           parts(preset.liters, preset.workingPressure, preset.material, units).first
             == preset.imperialName)

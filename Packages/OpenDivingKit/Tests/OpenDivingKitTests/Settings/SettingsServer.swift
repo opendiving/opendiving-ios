@@ -50,6 +50,13 @@ final class SettingsServer: HTTPTransport {
     state.withLock { $0.user[key] = value }
   }
 
+  /// Puts every unit family in `system` behind the phone's back, as the web's quick choice would.
+  func setUnits(_ system: UnitSystem) {
+    set(
+      "unit_preferences",
+      Dictionary(uniqueKeysWithValues: UnitFamily.allCases.map { ($0.rawValue, system.rawValue) }))
+  }
+
   /// The check-in details as the server holds them.
   func checkinDetails() throws -> CheckinDetailsRead {
     let data = try state.withLock { try JSONSerialization.data(withJSONObject: $0.checkin) }
@@ -120,7 +127,15 @@ final class SettingsServer: HTTPTransport {
         return .json(
           String(decoding: try JSONSerialization.data(withJSONObject: state.user), as: UTF8.self))
       case "PATCH user":
-        for (key, value) in body ?? [:] { state.user[key] = value }
+        for (key, value) in body ?? [:] {
+          if key == "unit_preferences", let changes = value as? [String: Any],
+            let stored = state.user[key] as? [String: Any]
+          {
+            state.user[key] = stored.merging(changes) { $1 }
+          } else {
+            state.user[key] = value
+          }
+        }
         return .json(#"{"message":"User updated"}"#)
       case "GET user/checkin-details":
         return .json(

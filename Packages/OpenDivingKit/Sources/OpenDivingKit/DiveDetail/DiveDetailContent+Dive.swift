@@ -16,7 +16,7 @@ extension DiveDetailContent {
     course: CourseRead?,
     contact: ContactRead?,
     people: [UUID: PersonRead],
-    units: UnitSystem,
+    units: UnitPreferences,
     timeZone: TimeZone = .current,
     now: Date? = Date()
   ) {
@@ -47,7 +47,7 @@ extension DiveDetailContent {
   /// The card's chips, title and facts, over the dive's figures in the web's order: the
   /// dive time, the max depth, the water temperature, the visibility and the species seen,
   /// each but the dive time only where the dive records it.
-  static func hero(_ dive: DiveReadWithMixtures, units: UnitSystem) -> HeroContent {
+  static func hero(_ dive: DiveReadWithMixtures, units: UnitPreferences) -> HeroContent {
     let card = DiveCardContent.dive(dive, units: units)
 
     var figures = [
@@ -79,7 +79,7 @@ extension DiveDetailContent {
   // MARK: - Main column
 
   static func profile(
-    _ dive: DiveReadWithMixtures, recordings: [RecordingRead], units: UnitSystem
+    _ dive: DiveReadWithMixtures, recordings: [RecordingRead], units: UnitPreferences
   ) -> Profile? {
     let charted = recordings.compactMap { recording -> Profile.ChartedRecording? in
       guard let info = recording.profile else { return nil }
@@ -100,7 +100,7 @@ extension DiveDetailContent {
   /// What the computer recorded, from the summary rather than the series: the sample
   /// count, the markers when there are any, the deepest ceiling at one decimal, and the
   /// heart rate's peak and average — in the words the web's profile card uses.
-  static func profileDescription(_ info: DiveProfileInfo, units: UnitSystem) -> String {
+  static func profileDescription(_ info: DiveProfileInfo, units: UnitPreferences) -> String {
     var parts = [
       NumberText.grouped(info.depthSampleCount) + " depth samples recorded by the dive computer"
     ]
@@ -120,7 +120,7 @@ extension DiveDetailContent {
     return parts.joined(separator: ", ") + "."
   }
 
-  static func tanks(_ dive: DiveReadWithMixtures, units: UnitSystem) -> Tanks? {
+  static func tanks(_ dive: DiveReadWithMixtures, units: UnitPreferences) -> Tanks? {
     let mixtures = dive.mixtures
     guard !mixtures.isEmpty else { return nil }
     let fractions = mixtures.map {
@@ -170,7 +170,7 @@ extension DiveDetailContent {
     return Tanks(tanks: cards, warning: warning)
   }
 
-  static func gasConsumption(_ dive: DiveReadWithMixtures, units: UnitSystem)
+  static func gasConsumption(_ dive: DiveReadWithMixtures, units: UnitPreferences)
     -> GasConsumption?
   {
     guard !dive.mixtures.isEmpty else { return nil }
@@ -256,7 +256,7 @@ extension DiveDetailContent {
     return Exposure(readings: readings, surfacePressure: pressure)
   }
 
-  static func gear(_ dive: DiveReadWithMixtures, units: UnitSystem) -> Gear? {
+  static func gear(_ dive: DiveReadWithMixtures, units: UnitPreferences) -> Gear? {
     guard !dive.gearItems.isEmpty || dive.weight != nil else { return nil }
     return Gear(
       items: dive.gearItems.map {
@@ -293,7 +293,7 @@ extension DiveDetailContent {
   // MARK: - Sidebar
 
   static func location(
-    _ dive: DiveReadWithMixtures, trip: TripRead?, contact: ContactRead?, units: UnitSystem
+    _ dive: DiveReadWithMixtures, trip: TripRead?, contact: ContactRead?, units: UnitPreferences
   ) -> Location? {
     let entry = CoordinateFormat.format(
       latitude: dive.entryLatitude, longitude: dive.entryLongitude)
@@ -346,7 +346,7 @@ extension DiveDetailContent {
       links: ShownLink.list(contact.links))
   }
 
-  static func environment(_ dive: DiveRead, units: UnitSystem) -> [Figure] {
+  static func environment(_ dive: DiveRead, units: UnitPreferences) -> [Figure] {
     var figures: [Figure] = []
     if let air = dive.airTemperature {
       figures.append(Figure(label: "Air temperature", value: UnitFormat.temperature(air, units)))
