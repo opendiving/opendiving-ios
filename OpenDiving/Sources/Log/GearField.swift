@@ -60,7 +60,7 @@ struct GearField: View {
     Button(FormPicker.gear.placeholder(holdsSome: !gear.isEmpty)) { picking = true }
       .accentRow()
       .sheet(isPresented: $picking) {
-        RecordPickerSheet(model: model, picker: .gear) { ref in
+        RecordPickerSheet(model: model, picker: .gear, picksSeveral: true) { ref in
           if let ref { model.addGear(ref) }
         }
       }

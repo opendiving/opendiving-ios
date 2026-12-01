@@ -492,6 +492,31 @@ public final class SignInFlow {
     await readInvitation()
   }
 
+  /// With no server chosen, points the app at the flagship for a link on it, the server the app
+  /// takes by default, so that the link is routed there. Any other link, or a server chosen
+  /// already, changes nothing, and nor does a sign-out that keeps the app where it is.
+  public func chooseFlagship(for url: URL) {
+    guard session.state == .noServer, AppLink(url)?.origin.isFlagship == true else { return }
+    switchTo(.flagship)
+  }
+
+  /// Switches to the flagship for a connect link on it, the diver having chosen to: its screen
+  /// comes back to open where the phone is signed in there, and is held while the diver signs in
+  /// where it is not. Nil too while a sign-out keeps the app where it is.
+  public func switchToFlagship(_ offer: FlagshipOffer) async -> AppLink.Screen? {
+    switchTo(.flagship)
+    switch session.state {
+    case .signedIn(let origin) where origin.isFlagship:
+      return offer.screen
+    case .signingIn(let origin) where origin.isFlagship:
+      // Held before the root reads the state that follows the switch, which would drop it.
+      await hold(offer.screen)
+      return nil
+    default:
+      return nil
+    }
+  }
+
   /// Reads whose the held connect link is, while it has not been read: a link that is no longer
   /// active is dropped and said to be, and a read that fails is tried again by the next call.
   public func readInvitation() async {
