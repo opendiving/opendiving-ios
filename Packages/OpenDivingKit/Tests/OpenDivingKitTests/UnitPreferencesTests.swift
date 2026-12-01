@@ -55,6 +55,15 @@ struct UnitPreferencesTests {
     #expect(again == kept)
   }
 
+  @Test func anAccountKeptByABuildWithOneSystemReadsAsEveryFamilyInIt() throws {
+    var json = try KitFixture.text("user")
+    let start = try #require(json.range(of: #""unit_preferences""#))
+    let end = try #require(json.range(of: "},", range: start.upperBound..<json.endIndex))
+    json.replaceSubrange(start.lowerBound..<end.upperBound, with: #""units": "imperial","#)
+    let user = try APICoding.decoder().decode(UserRead.self, from: Data(json.utf8))
+    #expect(user.unitPreferences == .imperial)
+  }
+
   @Test func anEntryDimensionWithNoOverrideIsTypedInItsFamily() {
     var entry = EntryUnits()
     #expect(entry.units(.depth, account: mixed) == .imperial)

@@ -31,6 +31,10 @@ public struct UserRead: Codable, Hashable, Sendable {
       diveFormPresetUuid, isSuperuser
   }
 
+  private enum LegacyKeys: String, CodingKey {
+    case units
+  }
+
   public init(from decoder: any Decoder) throws {
     let c = try decoder.container(keyedBy: CodingKeys.self)
     uuid = try c.decode(UUID.self, forKey: .uuid)
@@ -47,8 +51,14 @@ public struct UserRead: Codable, Hashable, Sendable {
     renewalReminderEmails =
       try c.decodeIfPresent(Bool.self, forKey: .renewalReminderEmails) ?? true
     yearInReviewEmails = try c.decodeIfPresent(Bool.self, forKey: .yearInReviewEmails) ?? true
-    unitPreferences =
-      try c.decodeIfPresent(UnitPreferences.self, forKey: .unitPreferences) ?? .metric
+    if let preferences = try c.decodeIfPresent(UnitPreferences.self, forKey: .unitPreferences) {
+      unitPreferences = preferences
+    } else {
+      // The account a build holding one system kept on disk, read as every family in it.
+      let units = try decoder.container(keyedBy: LegacyKeys.self)
+        .decodeIfPresent(String.self, forKey: .units)
+      unitPreferences = UnitPreferences(all: units.flatMap(UnitSystem.init(rawValue:)) ?? .metric)
+    }
     diveFormHiddenFields =
       try c.decodeIfPresent([String].self, forKey: .diveFormHiddenFields) ?? []
     diveFormPresetUuid = try c.decodeIfPresent(UUID.self, forKey: .diveFormPresetUuid)
