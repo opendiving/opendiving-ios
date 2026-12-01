@@ -59,4 +59,9 @@ public enum UnitsText {
     "While logging a dive you can switch individual fields — depth, pressure, weight and the"
     + " rest — without changing this. Those choices are remembered on this phone only, and"
     + " affect what you type in, not what you read back."
+
+  /// Under the units sheet a long press on a field's unit toggle opens.
+  public static let toggleSheetDescription =
+    "Your account's units, as Preferences sets them on every device you sign in from. Saving"
+    + " also switches every field you switched on this phone back to them."
 }

@@ -21,39 +21,10 @@ private struct PreferencesList: View {
 
   var body: some View {
     List {
-      Section {
-        ForEach(UnitSystem.allCases, id: \.self) { system in
-          QuickChoiceRow(system: system, isChosen: model.units.shared == system) {
-            Task { await model.setUnits(system) }
-          }
-        }
-        if model.units.shared == nil {
-          ChoiceRow(isChosen: true) {
-            Text(UnitsText.custom)
-          }
-        }
-      } header: {
-        Text("Units")
-      }
-      .disabled(model.write.isSaving)
-      .needsServer()
-      Section {
-        ForEach(UnitFamily.allCases, id: \.self) { family in
-          Picker(
-            UnitsText.label(family),
-            selection: Binding(
-              get: { model.units[family] },
-              set: { system in Task { await model.setUnit(family, to: system) } })
-          ) {
-            ForEach(UnitSystem.allCases, id: \.self) { system in
-              Text(UnitsText.label(system, of: family)).tag(system)
-            }
-          }
-          .pickerStyle(.menu)
-          .tint(Color.accentText)
-        }
-      } header: {
-        Text("Each measurement")
+      UnitChoiceSections(units: model.units) { system in
+        Task { await model.setUnits(system) }
+      } choose: { family, system in
+        Task { await model.setUnit(family, to: system) }
       } footer: {
         VStack(alignment: .leading, spacing: 8) {
           if let failure = model.write.failure {
@@ -68,46 +39,6 @@ private struct PreferencesList: View {
       .needsServer()
       TagsSection(model: model.tags)
     }
-  }
-}
-
-/// A quick choice: its name, the units it sets, and a check while every family is in it.
-private struct QuickChoiceRow: View {
-  let system: UnitSystem
-  let isChosen: Bool
-  let choose: () -> Void
-
-  var body: some View {
-    Button(action: choose) {
-      ChoiceRow(isChosen: isChosen) {
-        VStack(alignment: .leading, spacing: 2) {
-          Text(UnitsText.label(system))
-          Text(UnitsText.summary(system))
-            .font(.footnote)
-            .foregroundStyle(.secondary)
-        }
-      }
-    }
-  }
-}
-
-/// A row of a single choice, checked while it is the one that holds.
-private struct ChoiceRow<Content: View>: View {
-  let isChosen: Bool
-  @ViewBuilder let content: Content
-
-  var body: some View {
-    HStack {
-      content.foregroundStyle(Color.primary)
-      Spacer()
-      if isChosen {
-        Image(systemName: "checkmark")
-          .foregroundStyle(Color.accentText)
-          .accessibilityHidden(true)
-      }
-    }
-    .accessibilityElement(children: .combine)
-    .accessibilityAddTraits(isChosen ? .isSelected : [])
   }
 }
 

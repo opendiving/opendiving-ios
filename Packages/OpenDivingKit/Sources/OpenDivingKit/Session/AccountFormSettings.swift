@@ -1,3 +1,5 @@
+import Foundation
+
 /// The two values of an account the dive form reads, kept in the account's directory when the
 /// account loads so that a signed-out form still writes in the diver's units and hides what
 /// the diver hid. The rest of the account goes at sign-out.
@@ -33,5 +35,19 @@ public struct AccountFormSettings: Codable, Hashable, Sendable {
     var c = encoder.container(keyedBy: CodingKeys.self)
     try c.encode(units, forKey: .unitPreferences)
     try c.encode(diveFormHiddenFields, forKey: .diveFormHiddenFields)
+  }
+}
+
+extension AccountFormSettings {
+  /// What a form honours: the account's as `GET /user` read them, or as the phone kept them when
+  /// it last could — signed out, or before the account loads.
+  @MainActor
+  static func current(_ session: Session, account: UUID?) -> AccountFormSettings? {
+    if let user = session.user {
+      return AccountFormSettings(
+        units: user.unitPreferences, diveFormHiddenFields: user.diveFormHiddenFields)
+    }
+    guard let origin = session.state.origin, let account else { return nil }
+    return session.store.formSettings(for: origin, account: account)
   }
 }
