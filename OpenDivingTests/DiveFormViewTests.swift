@@ -18,7 +18,9 @@ struct DiveFormViewTests {
     let keys = hidden.map { "\"\($0)\"" }.joined(separator: ",")
     return """
       {"uuid":"01a0a51f-afe3-7363-a0bc-b0d634c35923","name":"Test Diver","username":"testdiver",
-       "email":"diver@example.com","portrait_sha256":null,"units":"\(units)",
+       "email":"diver@example.com","portrait_sha256":null,
+       "unit_preferences":{"depth":"\(units)","pressure":"\(units)","volume":"\(units)",
+         "weight":"\(units)","temperature":"\(units)"},
        "dive_form_hidden_fields":[\(keys)]}
       """
   }

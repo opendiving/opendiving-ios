@@ -34,8 +34,8 @@ public struct CheckinSheet: Codable, Hashable, Sendable {
     self.updatedAt = updatedAt
   }
 
-  /// `units` is the key a sheet written when the account held one system kept it under, which
-  /// was that system, and so its depth.
+  /// Kept under `units`, so a sheet saved when the account held one system reads that system
+  /// as its depth.
   enum CodingKeys: String, CodingKey {
     case name, details, totalDives, maxDepth, lastDiveStart, portrait, cards, updatedAt
     case depthUnits = "units"

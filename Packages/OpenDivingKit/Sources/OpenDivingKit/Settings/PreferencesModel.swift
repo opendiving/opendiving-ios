@@ -24,9 +24,11 @@ public final class PreferencesModel {
     let all = UnitPreferences(all: system)
     guard all != units else { return }
     await write.save(
-      UserUpdate(unitPreferences: Dictionary(uniqueKeysWithValues: UnitFamily.allCases.map {
-        ($0, system)
-      })))
+      UserUpdate(
+        unitPreferences: Dictionary(
+          uniqueKeysWithValues: UnitFamily.allCases.map {
+            ($0, system)
+          })))
   }
 
   /// One family's choice, sent alone so the others keep what the account holds.

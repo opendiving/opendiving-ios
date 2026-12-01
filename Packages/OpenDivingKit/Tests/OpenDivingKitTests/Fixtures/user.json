@@ -19,7 +19,7 @@
   "year_in_review_emails": true,
   "unit_preferences": {
     "depth": "metric",
-    "pressure": "imperial",
+    "pressure": "metric",
     "volume": "metric",
     "weight": "metric",
     "temperature": "metric"

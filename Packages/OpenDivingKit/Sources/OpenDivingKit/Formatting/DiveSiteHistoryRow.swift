@@ -42,7 +42,9 @@ public struct DiveSiteHistoryRow: Hashable, Sendable, Identifiable {
 
   private static let pin: Set<String> = ["latitude", "longitude"]
 
-  private static func details(_ details: [DiveSiteHistoryDetail], units: UnitPreferences) -> [Detail] {
+  private static func details(_ details: [DiveSiteHistoryDetail], units: UnitPreferences)
+    -> [Detail]
+  {
     var lines: [Detail] = []
     var pinShown = false
     for detail in details {

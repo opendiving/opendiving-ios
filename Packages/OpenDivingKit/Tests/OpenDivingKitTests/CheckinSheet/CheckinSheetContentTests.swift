@@ -79,7 +79,7 @@ struct CheckinSheetContentTests {
 
   @Test func divingInTheAccountsUnitsAndWithoutADive() throws {
     let content = CheckinSheetContent(
-      try Self.sheet(units: .imperial, lastDive: nil), today: Self.today)
+      try Self.sheet(depthUnits: .imperial, lastDive: nil), today: Self.today)
     #expect(content.diving.map(\.label) == ["Dives logged", "Max depth"])
     #expect(content.diving[1].value == UnitFormat.depth(47.42, .imperial))
     #expect(content.diving[1].value?.hasSuffix(" ft") == true)

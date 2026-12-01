@@ -24,7 +24,7 @@ struct SessionAccountTests {
       .replacingOccurrences(
         of: accountA.uuidString.lowercased(), with: accountB.uuidString.lowercased()
       )
-      .replacingOccurrences(of: #""units": "metric""#, with: #""units": "imperial""#)
+      .replacingOccurrences(of: #""metric""#, with: #""imperial""#)
   }
 
   /// Signs in by code as whoever `account` names at the time of the `GET user`.

@@ -66,8 +66,10 @@ struct AccountWriteTests {
 
     await model.setUnits(.imperial)
 
-    #expect(
-      writes(server).first?.json == (try JSONValue.parse(Data(#"{"units":"imperial"}"#.utf8))))
+    let allImperial =
+      #"{"unit_preferences":{"depth":"imperial","pressure":"imperial","volume":"imperial","#
+      + #""weight":"imperial","temperature":"imperial"}}"#
+    #expect(writes(server).first?.json == (try JSONValue.parse(Data(allImperial.utf8))))
     #expect(session.units == .imperial)
     #expect(model.units == .imperial)
     let offline = SettingsConnectivity(available: false)
@@ -75,6 +77,35 @@ struct AccountWriteTests {
     #expect(relaunched.units == .imperial)
     let account = try #require(relaunched.store.lastAccount(for: origin))
     #expect(relaunched.store.formSettings(for: origin, account: account)?.units == .imperial)
+  }
+
+  @Test func aFamilyIsSentAloneAndTheOthersKeepWhatTheAccountHolds() async throws {
+    let server = try SettingsServer()
+    let session = try await loaded(server)
+    let model = PreferencesModel(session: session)
+
+    await model.setUnit(.pressure, to: .imperial)
+
+    #expect(
+      writes(server).first?.json
+        == (try JSONValue.parse(Data(#"{"unit_preferences":{"pressure":"imperial"}}"#.utf8))))
+    #expect(session.units == UnitPreferences.metric.merging([.pressure: .imperial]))
+    #expect(model.units.shared == nil)
+
+    await model.setUnits(.metric)
+    #expect(session.units == .metric)
+    #expect(model.units.shared == .metric)
+  }
+
+  @Test func aFamilyAlreadyInTheChosenSystemSendsNothing() async throws {
+    let server = try SettingsServer()
+    let session = try await loaded(server)
+    let model = PreferencesModel(session: session)
+
+    await model.setUnit(.weight, to: .metric)
+    await model.setUnits(.metric)
+
+    #expect(writes(server).isEmpty)
   }
 
   @Test func aRefusedWriteReturnsToTheStoredValueAndSaysWhy() async throws {
@@ -188,7 +219,7 @@ struct AccountWriteTests {
     let connectivity = SettingsConnectivity()
     let session = session(server, connectivity: connectivity)
     try await session.loadAccount()
-    server.set("units", "imperial")
+    server.setUnits(.imperial)
 
     let showing = Task { await session.followAccountWhileShowing() }
     while !connectivity.isFollowed { await Task.yield() }
@@ -208,7 +239,7 @@ struct AccountWriteTests {
     try await session.loadAccount()
     connectivity.isRouteAvailable = false
     let sentBefore = server.requests.count
-    server.set("units", "imperial")
+    server.setUnits(.imperial)
 
     let showing = Task { await session.followAccountWhileShowing() }
     while !connectivity.isFollowed { await Task.yield() }

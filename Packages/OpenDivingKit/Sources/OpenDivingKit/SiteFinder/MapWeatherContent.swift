@@ -90,7 +90,8 @@ public struct MapWeatherContent: Hashable, Sendable {
     attribution = read.attribution
   }
 
-  private static func sea(_ sea: ConditionsSea, units: UnitPreferences, drawsTide: Bool) -> [Detail] {
+  private static func sea(_ sea: ConditionsSea, units: UnitPreferences, drawsTide: Bool) -> [Detail]
+  {
     var details: [Detail] = []
     // A period with no height has no strip to read on.
     if sea.waveHeight == nil, let period = sea.wavePeriod {
@@ -132,7 +133,8 @@ public struct MapWeatherContent: Hashable, Sendable {
     }
     if let rain = weather.precipitation {
       // Inches keep two places so a light shower shows, but no rain is `0 in`, not `0.00 in`.
-      let none = NumberText.round(Measure.precipitation.toDisplay(rain, in: units), decimals: 2) == 0
+      let none =
+        NumberText.round(Measure.precipitation.toDisplay(rain, in: units), decimals: 2) == 0
       let number = none ? "0" : UnitFormat.number(rain, .precipitation, units)
       details.append(
         Detail(

@@ -44,7 +44,7 @@ enum OfflineFixtures {
   static func user(_ uuid: String) -> StubTransport.Response {
     .json(
       #"{"uuid":"\#(uuid)","name":"Test Diver","username":"testdiver","#
-        + #""email":"diver@example.com","portrait_sha256":null,"units":"metric"}"#)
+        + #""email":"diver@example.com","portrait_sha256":null}"#)
   }
 
   static let emptyPage = StubTransport.Response.json(

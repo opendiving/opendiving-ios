@@ -46,7 +46,9 @@ public enum UnitFormat {
   }
 
   /// A depth in metres, as `"30.52 m"` or `"100 ft"`.
-  public static func depth(_ meters: Double, _ units: UnitPreferences, decimals: Int? = nil) -> String {
+  public static func depth(_ meters: Double, _ units: UnitPreferences, decimals: Int? = nil)
+    -> String
+  {
     format(meters, .depth, units, decimals: decimals)
   }
 
@@ -58,12 +60,15 @@ public enum UnitFormat {
   }
 
   /// A weight in kilograms, as `"6 kg"` or `"13 lb"`.
-  public static func weight(_ kg: Double, _ units: UnitPreferences, decimals: Int? = nil) -> String {
+  public static func weight(_ kg: Double, _ units: UnitPreferences, decimals: Int? = nil) -> String
+  {
     format(kg, .weight, units, decimals: decimals)
   }
 
   /// A cylinder pressure in bar, as `"206.84 bar"` or `"3000 psi"`.
-  public static func pressure(_ bar: Double, _ units: UnitPreferences, decimals: Int? = nil) -> String {
+  public static func pressure(_ bar: Double, _ units: UnitPreferences, decimals: Int? = nil)
+    -> String
+  {
     format(bar, .pressure, units, decimals: decimals)
   }
 
@@ -116,7 +121,9 @@ public enum UnitFormat {
   /// `floor` rounds down, for a value that is itself a limit: a limit rounded up names a
   /// depth past itself. The scaled value is settled to six places before it is floored,
   /// because the scaling is inexact (`9.2 × 100` is 919.9999999999999).
-  public static func comparableDepth(_ meters: Double, _ units: UnitPreferences, floor: Bool = false)
+  public static func comparableDepth(
+    _ meters: Double, _ units: UnitPreferences, floor: Bool = false
+  )
     -> String
   {
     let system = units.depth

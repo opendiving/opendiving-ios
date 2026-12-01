@@ -359,7 +359,7 @@ struct PictureFieldTests {
     let old = CheckinSheetFile(
       name: "portrait", version: "old", etag: "\"old\"", contentType: "image/webp")
     let kept = CheckinSheet(
-      name: "Test Diver", units: .metric, details: try server.checkinDetails(), totalDives: 3,
+      name: "Test Diver", depthUnits: .metric, details: try server.checkinDetails(), totalDives: 3,
       maxDepth: 30, lastDiveStart: nil, portrait: old,
       cards: [
         CheckinSheetCard(
@@ -406,7 +406,8 @@ struct PictureFieldTests {
     try staging.write(Data("portrait".utf8), name: "portrait")
     try store.commit(
       CheckinSheet(
-        name: "Test Diver", units: .metric, details: try server.checkinDetails(), totalDives: 3,
+        name: "Test Diver", depthUnits: .metric, details: try server.checkinDetails(),
+        totalDives: 3,
         maxDepth: 30, lastDiveStart: nil,
         portrait: CheckinSheetFile(
           name: "portrait", version: version, etag: nil, contentType: "image/webp"),
@@ -462,7 +463,8 @@ struct PictureFieldTests {
     try staging.write(Data("kept portrait".utf8), name: "portrait")
     try store.commit(
       CheckinSheet(
-        name: "Test Diver", units: .metric, details: try server.checkinDetails(), totalDives: 3,
+        name: "Test Diver", depthUnits: .metric, details: try server.checkinDetails(),
+        totalDives: 3,
         maxDepth: 30, lastDiveStart: nil,
         portrait: CheckinSheetFile(
           name: "portrait", version: version, etag: nil, contentType: "image/webp"),

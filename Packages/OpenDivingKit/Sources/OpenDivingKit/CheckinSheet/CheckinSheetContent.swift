@@ -31,7 +31,8 @@ public struct CheckinSheetContent: Hashable, Sendable {
     ].compactMap { $0 }
     diving = [
       Figure.row("Dives logged", String(sheet.totalDives)),
-      Figure.row("Max depth", UnitFormat.depth(sheet.maxDepth, UnitPreferences(all: sheet.depthUnits))),
+      Figure.row(
+        "Max depth", UnitFormat.depth(sheet.maxDepth, UnitPreferences(all: sheet.depthUnits))),
       Figure.row("Last dive", sheet.lastDiveStart.map { DateText.diveDate($0, relativeTo: today) }),
     ].compactMap { $0 }
     insurance = details.insurancePolicies.map { policy in

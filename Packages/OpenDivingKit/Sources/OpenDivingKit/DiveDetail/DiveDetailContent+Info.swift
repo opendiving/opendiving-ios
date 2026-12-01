@@ -57,7 +57,9 @@ extension DiveDetailContent {
   /// What an import's new dive shows: its fields, with the cylinders and the recordings the
   /// dive's page gives cards of their own, the dive not having that page yet. A recording's
   /// identifiers are the review's, so nothing here opens one.
-  static func reviewInfo(_ dive: DiveReadWithMixtures, units: UnitPreferences) -> [RecordInfoSection] {
+  static func reviewInfo(_ dive: DiveReadWithMixtures, units: UnitPreferences)
+    -> [RecordInfoSection]
+  {
     var sections = info(dive, units: units)
     if let tanks = tanks(dive, units: units) {
       sections.append(

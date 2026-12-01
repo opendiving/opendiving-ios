@@ -80,7 +80,8 @@ public enum PlaceSearch {
   /// What a Commons row says besides its name: another name, the one `query` found it by where
   /// the name itself does not hold it, where it is, and how far from the position the form has.
   public static func commonsHint(
-    _ site: DiveSiteLookupItem, query: String = "", position: DeviceLocation?, units: UnitPreferences
+    _ site: DiveSiteLookupItem, query: String = "", position: DeviceLocation?,
+    units: UnitPreferences
   ) -> String? {
     var parts: [String] = []
     if let name = otherName(of: site, query: query) { parts.append(name) }
