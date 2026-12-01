@@ -3,7 +3,7 @@ extension PlainCardContent {
   /// status, its type, brand and vessel facts, and under them what it has been dived. An item no
   /// rule watches carries no status badge: nothing tracked is not everything fine. Neither does an
   /// archived one, which is out of service whatever its rules say.
-  public static func gearItem(_ item: GearItemRead, units: UnitSystem, today: CalendarDate)
+  public static func gearItem(_ item: GearItemRead, units: UnitPreferences, today: CalendarDate)
     -> PlainCardContent
   {
     var badges: [Badge] = []
@@ -29,7 +29,7 @@ extension PlainCardContent {
 
   /// A gear set's card: the items it loads into a dive, *Empty* where it has none, and the
   /// ballast it brings.
-  public static func gearSet(_ set: GearSetRead, units: UnitSystem) -> PlainCardContent {
+  public static func gearSet(_ set: GearSetRead, units: UnitPreferences) -> PlainCardContent {
     PlainCardContent(
       title: set.name,
       facts: set.gearItems.map {

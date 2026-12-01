@@ -18,8 +18,8 @@ public struct UserRead: Codable, Hashable, Sendable {
   public let gearServiceEmails: Bool
   public let renewalReminderEmails: Bool
   public let yearInReviewEmails: Bool
-  /// A plain string on the wire; anything but `imperial` reads as metric.
-  public let units: UnitSystem
+  /// Every family's system, each read as metric where it is missing or unknown.
+  public let unitPreferences: UnitPreferences
   public let diveFormHiddenFields: [String]
   public let diveFormPresetUuid: UUID?
   public let isSuperuser: Bool
@@ -27,7 +27,7 @@ public struct UserRead: Codable, Hashable, Sendable {
   enum CodingKeys: String, CodingKey {
     case uuid, name, username, email, avatarSha256, avatarOriginalSha256, avatarCrop,
       portraitSha256, portraitOriginalSha256, portraitCrop, gearServiceEmails,
-      renewalReminderEmails, yearInReviewEmails, units, diveFormHiddenFields,
+      renewalReminderEmails, yearInReviewEmails, unitPreferences, diveFormHiddenFields,
       diveFormPresetUuid, isSuperuser
   }
 
@@ -47,10 +47,8 @@ public struct UserRead: Codable, Hashable, Sendable {
     renewalReminderEmails =
       try c.decodeIfPresent(Bool.self, forKey: .renewalReminderEmails) ?? true
     yearInReviewEmails = try c.decodeIfPresent(Bool.self, forKey: .yearInReviewEmails) ?? true
-    // The column has no CHECK and a newer instance may add a system: an unknown value must
-    // not fail the whole account, and metric is what the API itself defaults to.
-    let units = try c.decodeIfPresent(String.self, forKey: .units)
-    self.units = units.flatMap(UnitSystem.init(rawValue:)) ?? .metric
+    unitPreferences =
+      try c.decodeIfPresent(UnitPreferences.self, forKey: .unitPreferences) ?? .metric
     diveFormHiddenFields =
       try c.decodeIfPresent([String].self, forKey: .diveFormHiddenFields) ?? []
     diveFormPresetUuid = try c.decodeIfPresent(UUID.self, forKey: .diveFormPresetUuid)

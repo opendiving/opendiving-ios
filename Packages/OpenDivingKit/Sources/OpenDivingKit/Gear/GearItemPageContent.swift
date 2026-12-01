@@ -2,7 +2,7 @@
 /// Archived under it, and its figures — the vessel's facts where it records any, what it has
 /// been dived, and when its next service falls unless it is archived, as its row on the list.
 public enum GearItemPageContent {
-  public static func hero(_ item: GearItemRead, units: UnitSystem, today: CalendarDate)
+  public static func hero(_ item: GearItemRead, units: UnitPreferences, today: CalendarDate)
     -> HeroContent
   {
     let subtitle = [

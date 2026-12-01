@@ -7,17 +7,19 @@ public struct UserUpdate: Codable, Hashable, Sendable {
   public var gearServiceEmails: Bool?
   public var renewalReminderEmails: Bool?
   public var yearInReviewEmails: Bool?
-  public var units: UnitSystem?
+  /// The families to change; a family left out keeps its system on the account.
+  public var unitPreferences: [UnitFamily: UnitSystem]?
 
   public init(
     name: String? = nil, username: String? = nil, gearServiceEmails: Bool? = nil,
-    renewalReminderEmails: Bool? = nil, yearInReviewEmails: Bool? = nil, units: UnitSystem? = nil
+    renewalReminderEmails: Bool? = nil, yearInReviewEmails: Bool? = nil,
+    unitPreferences: [UnitFamily: UnitSystem]? = nil
   ) {
     self.name = name
     self.username = username
     self.gearServiceEmails = gearServiceEmails
     self.renewalReminderEmails = renewalReminderEmails
     self.yearInReviewEmails = yearInReviewEmails
-    self.units = units
+    self.unitPreferences = unitPreferences
   }
 }

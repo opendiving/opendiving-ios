@@ -87,7 +87,7 @@ public struct DownloadRow: Hashable, Sendable, Identifiable {
   /// after them in the order given: the walk's queue, then the dives on the phone. A dive on the
   /// phone that the queue still lists has the queue's row.
   public static func rows(
-    onComputer: [Listed], onPhone: [DiveOnPhone], units: UnitSystem,
+    onComputer: [Listed], onPhone: [DiveOnPhone], units: UnitPreferences,
     phoneZone: TimeZone = .current
   ) -> [DownloadRow] {
     var seen: Set<String> = []

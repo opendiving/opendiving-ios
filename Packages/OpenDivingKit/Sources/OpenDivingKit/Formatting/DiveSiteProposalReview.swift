@@ -28,7 +28,7 @@ public struct DiveSiteProposalReview: Hashable, Sendable {
   /// The pin as it would be stored, for the map; nil on a site with none.
   public var pin: MapPoint?
 
-  public init(_ site: DiveSiteRead, units: UnitSystem) {
+  public init(_ site: DiveSiteRead, units: UnitPreferences) {
     let latitude = site.latitude.map { NumberText.round($0, decimals: Self.pinDecimals) }
     let longitude = site.longitude.map { NumberText.round($0, decimals: Self.pinDecimals) }
     func text(_ value: String?) -> String? { value?.isEmpty == false ? value : nil }

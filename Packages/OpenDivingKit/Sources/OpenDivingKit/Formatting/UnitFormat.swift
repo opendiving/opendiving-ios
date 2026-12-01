@@ -1,5 +1,6 @@
 /// A metric value as the string a diver reads in their own units — `"30.52 m"`,
-/// `"100 ft"`, `"24°C"` — with the web's constants, decimals and rounding exactly.
+/// `"100 ft"`, `"24°C"` — with the web's constants, decimals and rounding exactly, each in the
+/// system of its measure's family.
 ///
 /// Metric shows up to two decimals with trailing zeros trimmed (whole metres for
 /// visibility and altitude); imperial shows ``Measure``'s fixed decimals. A call site's
@@ -26,56 +27,58 @@ public enum UnitFormat {
 
   /// The bare number `metric` shows as in `units`, with no unit after it.
   public static func number(
-    _ metric: Double, _ measure: Measure, _ units: UnitSystem, decimals: Int? = nil
+    _ metric: Double, _ measure: Measure, _ units: UnitPreferences, decimals: Int? = nil
   ) -> String {
-    let shown = measure.toDisplay(metric, units)
+    let system = units.system(for: measure)
+    let shown = measure.toDisplay(metric, system)
     let places =
-      units == .imperial ? measure.imperialDecimals : (decimals ?? measure.metricDecimals)
+      system == .imperial ? measure.imperialDecimals : (decimals ?? measure.metricDecimals)
     guard let places else { return NumberText.plain(NumberText.round(shown, decimals: 2)) }
     return NumberText.fixed(NumberText.round(shown, decimals: places), decimals: places)
   }
 
   /// A metric value with its unit.
   public static func format(
-    _ metric: Double, _ measure: Measure, _ units: UnitSystem, decimals: Int? = nil
+    _ metric: Double, _ measure: Measure, _ units: UnitPreferences, decimals: Int? = nil
   ) -> String {
-    number(metric, measure, units, decimals: decimals) + measure.separator + measure.label(units)
+    number(metric, measure, units, decimals: decimals) + measure.separator
+      + measure.label(in: units)
   }
 
   /// A depth in metres, as `"30.52 m"` or `"100 ft"`.
-  public static func depth(_ meters: Double, _ units: UnitSystem, decimals: Int? = nil) -> String {
+  public static func depth(_ meters: Double, _ units: UnitPreferences, decimals: Int? = nil) -> String {
     format(meters, .depth, units, decimals: decimals)
   }
 
   /// A temperature in Celsius, as `"23.89°C"` or `"75°F"`.
   public static func temperature(
-    _ celsius: Double, _ units: UnitSystem, decimals: Int? = nil
+    _ celsius: Double, _ units: UnitPreferences, decimals: Int? = nil
   ) -> String {
     format(celsius, .temperature, units, decimals: decimals)
   }
 
   /// A weight in kilograms, as `"6 kg"` or `"13 lb"`.
-  public static func weight(_ kg: Double, _ units: UnitSystem, decimals: Int? = nil) -> String {
+  public static func weight(_ kg: Double, _ units: UnitPreferences, decimals: Int? = nil) -> String {
     format(kg, .weight, units, decimals: decimals)
   }
 
   /// A cylinder pressure in bar, as `"206.84 bar"` or `"3000 psi"`.
-  public static func pressure(_ bar: Double, _ units: UnitSystem, decimals: Int? = nil) -> String {
+  public static func pressure(_ bar: Double, _ units: UnitPreferences, decimals: Int? = nil) -> String {
     format(bar, .pressure, units, decimals: decimals)
   }
 
   /// A visibility in metres, whole in both systems.
-  public static func visibility(_ meters: Double, _ units: UnitSystem) -> String {
+  public static func visibility(_ meters: Double, _ units: UnitPreferences) -> String {
     format(meters, .visibility, units)
   }
 
   /// An altitude in metres, whole in both systems.
-  public static func altitude(_ meters: Double, _ units: UnitSystem) -> String {
+  public static func altitude(_ meters: Double, _ units: UnitPreferences) -> String {
     format(meters, .altitude, units)
   }
 
   /// A surface air consumption in bar/min, as `"0.82 bar/min"` or `"11.9 psi/min"`.
-  public static func sac(_ barPerMinute: Double, _ units: UnitSystem, decimals: Int? = nil)
+  public static func sac(_ barPerMinute: Double, _ units: UnitPreferences, decimals: Int? = nil)
     -> String
   {
     format(barPerMinute, .sac, units, decimals: decimals)
@@ -93,14 +96,14 @@ public enum UnitFormat {
   }
 
   /// A respiratory minute volume in L/min, as `"18.24 L/min"` or `"0.64 cuft/min"`.
-  public static func rmv(_ litersPerMinute: Double, _ units: UnitSystem, decimals: Int? = nil)
+  public static func rmv(_ litersPerMinute: Double, _ units: UnitPreferences, decimals: Int? = nil)
     -> String
   {
     format(litersPerMinute, .rmv, units, decimals: decimals)
   }
 
   /// A volume of gas in litres, as `"3618 L"` or `"127.8 cuft"`.
-  public static func gasVolume(_ liters: Double, _ units: UnitSystem, decimals: Int? = nil)
+  public static func gasVolume(_ liters: Double, _ units: UnitPreferences, decimals: Int? = nil)
     -> String
   {
     format(liters, .gasVolume, units, decimals: decimals)
@@ -113,11 +116,12 @@ public enum UnitFormat {
   /// `floor` rounds down, for a value that is itself a limit: a limit rounded up names a
   /// depth past itself. The scaled value is settled to six places before it is floored,
   /// because the scaling is inexact (`9.2 × 100` is 919.9999999999999).
-  public static func comparableDepth(_ meters: Double, _ units: UnitSystem, floor: Bool = false)
+  public static func comparableDepth(_ meters: Double, _ units: UnitPreferences, floor: Bool = false)
     -> String
   {
-    let shown = Measure.depth.toDisplay(meters, units)
-    let places = units == .imperial ? 1 : 2
+    let system = units.depth
+    let shown = Measure.depth.toDisplay(meters, system)
+    let places = system == .imperial ? 1 : 2
     let value: Double
     if floor {
       let factor = NumberText.powerOfTen(places)
@@ -125,6 +129,6 @@ public enum UnitFormat {
     } else {
       value = NumberText.round(shown, decimals: places)
     }
-    return NumberText.plain(value) + Measure.depth.separator + Measure.depth.label(units)
+    return NumberText.plain(value) + Measure.depth.separator + Measure.depth.label(system)
   }
 }

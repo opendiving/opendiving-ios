@@ -22,7 +22,7 @@ public enum TripSummary {
   /// The trip's card on the trips list: its name, its facts, the first three figures, so a
   /// trip with species shows those over its depth, and a map of its places, or of the world
   /// before it has any.
-  public static func card(_ trip: TripRead, units: UnitSystem) -> RecordCardContent {
+  public static func card(_ trip: TripRead, units: UnitPreferences) -> RecordCardContent {
     RecordCardContent(
       title: trip.name, facts: facts(trip), figures: Array(figures(trip, units: units).prefix(3)),
       points: points(trip), mapsTheWorldWhenEmpty: true)
@@ -60,7 +60,7 @@ public enum TripSummary {
 
   /// The counts, then the deepest point where there is one, in whole units as a dive card
   /// rounds its depths.
-  public static func figures(_ trip: TripRead, units: UnitSystem) -> [Figure] {
+  public static func figures(_ trip: TripRead, units: UnitPreferences) -> [Figure] {
     var figures = counts(trip)
     if let maxDepth = trip.maxDepth {
       figures.append(

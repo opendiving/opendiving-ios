@@ -4,7 +4,7 @@ extension DiveCardContent {
   /// the computer's list did not say. With no line, the facts are the start alone.
   public static func download(
     computer: String, start: DiveTimestamp?, facts: ListedDiveFacts?, line: DownloadRow.Line?,
-    units: UnitSystem
+    units: UnitPreferences
   ) -> DiveCardContent {
     var shown: [Fact] = []
     if let start { shown.append(Fact(text: DateText.diveDateTime(start))) }

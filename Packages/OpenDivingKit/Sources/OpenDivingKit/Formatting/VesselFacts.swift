@@ -10,12 +10,12 @@ public enum VesselFacts {
   static let barPerAtmosphere = 1.01325
 
   public static func parts(
-    volume: Double?, workingPressure: Double?, material: String?, units: UnitSystem
+    volume: Double?, workingPressure: Double?, material: String?, units: UnitPreferences
   ) -> [String] {
     var parts: [String] = []
     if let name = presetName(volume: volume, workingPressure: workingPressure, material: material) {
       parts.append(name)
-    } else if units == .imperial, let volume, let workingPressure {
+    } else if units.volume == .imperial, let volume, let workingPressure {
       parts.append(NumberText.plain(cubicFeet(volume, workingPressure)) + " cu ft")
     }
     if let volume { parts.append(NumberText.plain(volume) + " L") }
@@ -25,7 +25,7 @@ public enum VesselFacts {
   }
 
   /// A gear item's facts.
-  public static func parts(_ item: GearItemRead, units: UnitSystem) -> [String] {
+  public static func parts(_ item: GearItemRead, units: UnitPreferences) -> [String] {
     parts(
       volume: item.volume, workingPressure: item.workingPressure, material: item.material,
       units: units)
@@ -47,7 +47,7 @@ public enum VesselFacts {
   /// Whether two pressures read as the same whole figure in either unit: a stamp typed as 3000
   /// psi stores 206.84 bar, and the same cylinder typed as 207 bar reads 3002 psi.
   static func samePressureReading(_ a: Double, _ b: Double) -> Bool {
-    [UnitSystem.metric, .imperial].contains { units in
+    [UnitPreferences.metric, .imperial].contains { units in
       UnitFormat.number(a, .pressure, units, decimals: 0)
         == UnitFormat.number(b, .pressure, units, decimals: 0)
     }

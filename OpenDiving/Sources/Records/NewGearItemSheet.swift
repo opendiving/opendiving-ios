@@ -81,8 +81,9 @@ struct GearItemSheetForm: View {
               label: "Volume", key: "volume", placeholder: "e.g. 11.1", unit: "L",
               value: $model.values.volume, invalid: $invalid, message: model.message("volume"))
             VolumePresetsMenu(
-              groups: VolumePresets.groups(for: units.account, recent: lookups.recentVolumes),
-              units: units.account
+              groups: VolumePresets.groups(
+                for: units.account.volume, recent: lookups.recentVolumes),
+              units: units.account.volume
             ) { model.values.pickVolume($0) }
           }
           RecordMeasuredField(

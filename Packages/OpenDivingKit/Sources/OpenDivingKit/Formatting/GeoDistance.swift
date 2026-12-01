@@ -26,8 +26,8 @@ public enum GeoDistance {
   /// Whole metres below a kilometre, then one decimal of kilometres; whole feet below a
   /// mile, then one decimal of miles. Rounded before the comparison, so 999.6 m reads
   /// `1.0 km` rather than `1000 m`.
-  public static func format(_ meters: Double, _ units: UnitSystem) -> String {
-    if units == .imperial {
+  public static func format(_ meters: Double, _ units: UnitPreferences) -> String {
+    if units.depth == .imperial {
       let feet = meters / UnitFormat.metersPerFoot
       let wholeFeet = NumberText.round(feet)
       if wholeFeet < UnitFormat.feetPerMile { return NumberText.plain(wholeFeet) + " ft" }

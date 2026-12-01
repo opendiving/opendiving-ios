@@ -117,7 +117,7 @@ private struct SpeciesDetailContent: View {
 /// The sites on the diver's list a dive of theirs saw the species at, each opening on the map.
 private struct SpeciesDiveSites: View {
   let list: PagedList<DiveSiteSearchRow>
-  let units: UnitSystem
+  let units: UnitPreferences
 
   private static let title = "Dive Sites"
 

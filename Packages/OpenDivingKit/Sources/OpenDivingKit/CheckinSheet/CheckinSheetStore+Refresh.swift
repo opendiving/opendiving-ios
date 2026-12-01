@@ -85,7 +85,7 @@ extension CheckinSheetStore {
       }
 
       let sheet = CheckinSheet(
-        name: user.name, units: user.units, details: details, totalDives: stats.totalDives,
+        name: user.name, depthUnits: user.unitPreferences.depth, details: details, totalDives: stats.totalDives,
         maxDepth: stats.maxDepth, lastDiveStart: lastDive?.startTime, portrait: portrait,
         cards: cards, updatedAt: now)
       try commit(sheet)

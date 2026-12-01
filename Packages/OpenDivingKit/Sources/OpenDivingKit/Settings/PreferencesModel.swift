@@ -14,11 +14,24 @@ public final class PreferencesModel {
     tags = TagsModel(session: session)
   }
 
-  /// The units as the account has them, or as the diver just chose them.
-  public var units: UnitSystem { write.shown?.units ?? session.units }
+  /// The units as the account has them, with what the diver just chose laid over them.
+  public var units: UnitPreferences {
+    session.units.merging(write.shown?.unitPreferences ?? [:])
+  }
 
-  public func setUnits(_ units: UnitSystem) async {
-    guard units != self.units else { return }
-    await write.save(UserUpdate(units: units))
+  /// A quick choice: every family in `system`, sent as all five.
+  public func setUnits(_ system: UnitSystem) async {
+    let all = UnitPreferences(all: system)
+    guard all != units else { return }
+    await write.save(
+      UserUpdate(unitPreferences: Dictionary(uniqueKeysWithValues: UnitFamily.allCases.map {
+        ($0, system)
+      })))
+  }
+
+  /// One family's choice, sent alone so the others keep what the account holds.
+  public func setUnit(_ family: UnitFamily, to system: UnitSystem) async {
+    guard units[family] != system else { return }
+    await write.save(UserUpdate(unitPreferences: [family: system]))
   }
 }

@@ -28,7 +28,7 @@ public enum PlaceSearch {
   /// dropped where it is an OpenStreetMap object a listed record names.
   public static func siteRows(
     commons: [DiveSiteLookupItem], geocoded: [GeocodeResult], query: String = "",
-    position: DeviceLocation?, units: UnitSystem
+    position: DeviceLocation?, units: UnitPreferences
   ) -> [PlaceSearchRow] {
     var rows: [PlaceSearchRow] = []
     var seen: Set<String> = []
@@ -80,7 +80,7 @@ public enum PlaceSearch {
   /// What a Commons row says besides its name: another name, the one `query` found it by where
   /// the name itself does not hold it, where it is, and how far from the position the form has.
   public static func commonsHint(
-    _ site: DiveSiteLookupItem, query: String = "", position: DeviceLocation?, units: UnitSystem
+    _ site: DiveSiteLookupItem, query: String = "", position: DeviceLocation?, units: UnitPreferences
   ) -> String? {
     var parts: [String] = []
     if let name = otherName(of: site, query: query) { parts.append(name) }

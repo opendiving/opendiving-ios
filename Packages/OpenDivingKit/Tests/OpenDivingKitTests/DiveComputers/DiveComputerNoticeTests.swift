@@ -32,7 +32,7 @@ struct DiveComputerNoticeTests {
   }
 
   /// What one import, the whole of its download, says.
-  private func told(_ read: LogbookImportRead, from computer: String, units: UnitSystem)
+  private func told(_ read: LogbookImportRead, from computer: String, units: UnitPreferences)
     -> DiveComputerNotice?
   {
     DiveComputerNotice.imported(

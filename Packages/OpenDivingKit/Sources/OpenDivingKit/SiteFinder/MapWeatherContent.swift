@@ -42,7 +42,7 @@ public struct MapWeatherContent: Hashable, Sendable {
   public let attribution: String
 
   /// Nil where the provider has none of the three to show.
-  public init?(_ read: DiveConditionsCurrentRead, units: UnitSystem) {
+  public init?(_ read: DiveConditionsCurrentRead, units: UnitPreferences) {
     guard let weather = read.weather else { return nil }
     let vocabulary = weather.vocabulary
     sky = vocabulary.flatMap { Self.skies[$0] } ?? []
@@ -62,7 +62,7 @@ public struct MapWeatherContent: Hashable, Sendable {
     if let celsius = weather.airTemperature {
       spoken.append(
         UnitFormat.number(celsius, .temperature, units, decimals: 0) + " "
-          + Measure.temperature.word(units))
+          + Measure.temperature.word(in: units))
     }
     if let speed = weather.windSpeed {
       let from = weather.windDirection.map { "wind from the \(Self.spokenPoint($0)), " } ?? "wind "
@@ -77,7 +77,7 @@ public struct MapWeatherContent: Hashable, Sendable {
       Detail(
         label: "Sea temperature", value: UnitFormat.temperature(celsius, units, decimals: 0),
         spokenValue: UnitFormat.number(celsius, .temperature, units, decimals: 0) + " "
-          + Measure.temperature.word(units))
+          + Measure.temperature.word(in: units))
     }
     if let sea = seaTemperature {
       spoken.append("sea " + sea.spokenValue)
@@ -90,7 +90,7 @@ public struct MapWeatherContent: Hashable, Sendable {
     attribution = read.attribution
   }
 
-  private static func sea(_ sea: ConditionsSea, units: UnitSystem, drawsTide: Bool) -> [Detail] {
+  private static func sea(_ sea: ConditionsSea, units: UnitPreferences, drawsTide: Bool) -> [Detail] {
     var details: [Detail] = []
     // A period with no height has no strip to read on.
     if sea.waveHeight == nil, let period = sea.wavePeriod {
@@ -119,7 +119,7 @@ public struct MapWeatherContent: Hashable, Sendable {
     "high": "High", "low": "Low", "rising": "Rising", "falling": "Falling",
   ]
 
-  private static func details(_ weather: ConditionsWeather, units: UnitSystem) -> [Detail] {
+  private static func details(_ weather: ConditionsWeather, units: UnitPreferences) -> [Detail] {
     var details: [Detail] = []
     if let gusts = weather.windGusts {
       details.append(
@@ -132,13 +132,13 @@ public struct MapWeatherContent: Hashable, Sendable {
     }
     if let rain = weather.precipitation {
       // Inches keep two places so a light shower shows, but no rain is `0 in`, not `0.00 in`.
-      let none = NumberText.round(Measure.precipitation.toDisplay(rain, units), decimals: 2) == 0
+      let none = NumberText.round(Measure.precipitation.toDisplay(rain, in: units), decimals: 2) == 0
       let number = none ? "0" : UnitFormat.number(rain, .precipitation, units)
       details.append(
         Detail(
           label: "Rain, last hour",
-          value: number + Measure.precipitation.separator + Measure.precipitation.label(units),
-          spokenValue: number + " " + Measure.precipitation.word(units)))
+          value: number + Measure.precipitation.separator + Measure.precipitation.label(in: units),
+          spokenValue: number + " " + Measure.precipitation.word(in: units)))
     }
     if let humidity = weather.relativeHumidity {
       details.append(percent("Humidity", humidity))

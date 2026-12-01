@@ -662,7 +662,7 @@ public final class DiveComputerModel {
   }
 
   /// The list's sections, each holding a dive, in the diver's units.
-  public func choiceSections(units: UnitSystem) -> [DownloadChoice.Section] {
+  public func choiceSections(units: UnitPreferences) -> [DownloadChoice.Section] {
     choice?.sections(chosen: chosen, units: units, phoneZone: phoneZone) ?? []
   }
 

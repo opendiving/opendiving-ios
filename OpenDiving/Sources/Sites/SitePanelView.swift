@@ -292,7 +292,7 @@ private struct HistoryEntry: View {
 /// Every dive at the site, newest first, a page at a time.
 private struct SiteDives: View {
   let list: PagedList<DiveListItem>
-  let units: UnitSystem
+  let units: UnitPreferences
   /// How tall the tabs stand over the list.
   let below: CGFloat
 

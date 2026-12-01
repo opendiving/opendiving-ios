@@ -84,8 +84,8 @@ public final class Session {
   /// What the build brings to a passkey; nil where it names no host.
   public let passkeyAssociation: PasskeyAssociation?
 
-  /// The account's units; metric until the account is known.
-  public var units: UnitSystem { user?.units ?? .metric }
+  /// The account's units, family by family; metric until the account is known.
+  public var units: UnitPreferences { user?.unitPreferences ?? .metric }
 
   /// Every client this session builds sends through it.
   @ObservationIgnored public let requests = RequestActivity()

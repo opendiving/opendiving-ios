@@ -16,7 +16,7 @@ public struct YourDiveSiteCardContent: Hashable, Sendable, Identifiable {
   public let credit: String?
 
   /// Nil for a place row, which this list never asks for.
-  public init?(_ row: DiveSiteSearchRow, units: UnitSystem) {
+  public init?(_ row: DiveSiteSearchRow, units: UnitPreferences) {
     guard case .site(let item) = row else { return nil }
     id = row.id
     siteUUID = item.ref.serverUUID
@@ -37,7 +37,7 @@ public struct YourDiveSiteCardContent: Hashable, Sendable, Identifiable {
 
   /// The water only where it is not the sea's, and the altitude only where it is not sea
   /// level: both go without saying.
-  static func facts(_ item: DiveSiteSearchItem, units: UnitSystem) -> [Fact] {
+  static func facts(_ item: DiveSiteSearchItem, units: UnitPreferences) -> [Fact] {
     var facts: [Fact] = []
     if let location = item.location?.name, !location.isEmpty { facts.append(Fact(text: location)) }
     if let water = item.waterType, !water.isEmpty, water != "salt" {
@@ -67,7 +67,7 @@ public struct YourDiveSiteCardContent: Hashable, Sendable, Identifiable {
 
   /// The dives, at one or more; the deepest where there is one, in whole units as a dive card
   /// rounds its depths; the species once there are some.
-  static func figures(_ dives: DiveSiteDives, units: UnitSystem) -> [Figure] {
+  static func figures(_ dives: DiveSiteDives, units: UnitPreferences) -> [Figure] {
     var figures = [Figure(label: "Dives", value: String(dives.diveCount))]
     if let deepest = dives.maxDiveDepth {
       figures.append(

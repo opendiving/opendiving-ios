@@ -5,7 +5,7 @@ import Testing
 /// Each entry of a modified dive's `changes`, in the web's words.
 struct ImportChangeRowTests {
   private func row(
-    _ member: String, _ before: String, _ after: String, units: UnitSystem = .metric
+    _ member: String, _ before: String, _ after: String, units: UnitPreferences = .metric
   ) throws -> ImportChangeRow {
     let json = #"{"member":"\#(member)","before":\#(before),"after":\#(after)}"#
     let change = try APICoding.decoder().decode(LogbookImportChange.self, from: Data(json.utf8))

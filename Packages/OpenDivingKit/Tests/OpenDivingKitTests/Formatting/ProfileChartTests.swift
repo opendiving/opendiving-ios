@@ -46,7 +46,7 @@ struct ProfileChartTests {
   private let tenSeconds = [0, 10_000, 20_000, 30_000, 40_000, 50_000, 60_000]
 
   private func chart(
-    _ profile: RecordingProfileRead, units: UnitSystem = .metric, cylinders: [Int?] = []
+    _ profile: RecordingProfileRead, units: UnitPreferences = .metric, cylinders: [Int?] = []
   ) -> ProfileChart {
     ProfileChart(profile: profile, units: units, cylinders: cylinders)
   }

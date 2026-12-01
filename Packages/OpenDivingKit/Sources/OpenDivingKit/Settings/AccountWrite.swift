@@ -72,6 +72,7 @@ extension UserUpdate {
       gearServiceEmails: later.gearServiceEmails ?? gearServiceEmails,
       renewalReminderEmails: later.renewalReminderEmails ?? renewalReminderEmails,
       yearInReviewEmails: later.yearInReviewEmails ?? yearInReviewEmails,
-      units: later.units ?? units)
+      unitPreferences: unitPreferences.map { $0.merging(later.unitPreferences ?? [:]) { $1 } }
+        ?? later.unitPreferences)
   }
 }

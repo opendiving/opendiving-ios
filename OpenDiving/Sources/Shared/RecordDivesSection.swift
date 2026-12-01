@@ -8,7 +8,7 @@ import SwiftUI
 struct RecordDivesSection<EmptyAction: View>: View {
   let list: PagedList<DiveListItem>
   let content: RecordDivesContent
-  let units: UnitSystem
+  let units: UnitPreferences
   var isCarded = true
   @ViewBuilder let emptyAction: () -> EmptyAction
 
@@ -63,7 +63,7 @@ struct RecordDivesSection<EmptyAction: View>: View {
 extension RecordDivesSection where EmptyAction == RecordDivesLogDive {
   /// The section whose empty state logs a dive, the form opening on `logDive`.
   init(
-    list: PagedList<DiveListItem>, content: RecordDivesContent, units: UnitSystem,
+    list: PagedList<DiveListItem>, content: RecordDivesContent, units: UnitPreferences,
     logDive: DiveFormMode, isCarded: Bool = true
   ) {
     self.init(list: list, content: content, units: units, isCarded: isCarded) {

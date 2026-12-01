@@ -6,7 +6,7 @@ import SwiftUI
 struct CommonsSiteForm: View {
   let site: DiveSiteRead
   @State var model: RecordSheetModel<DiveSiteFormValues>
-  let units: UnitSystem
+  let units: UnitPreferences
   /// Not over a refused edit, which Pending holds.
   var offersChange = true
   var onDeleted: () -> Void = {}

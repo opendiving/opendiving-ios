@@ -1,6 +1,6 @@
 extension DiveCardContent {
   /// A row of `GET /dives` as its card, through the one mapping every list of dives shares.
-  public static func dive(_ item: DiveListItem, units: UnitSystem) -> DiveCardContent {
+  public static func dive(_ item: DiveListItem, units: UnitPreferences) -> DiveCardContent {
     dive(
       number: item.diveNumber,
       siteNames: item.diveSites.map(\.name),

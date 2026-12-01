@@ -4,7 +4,7 @@ import SwiftUI
 /// The profile's *Trips*: the diver's trips, the latest first, each opening its page.
 struct ProfileTrips: View {
   let list: PagedList<TripRead>
-  let units: UnitSystem
+  let units: UnitPreferences
 
   var body: some View {
     LazyVStack(spacing: 12) {

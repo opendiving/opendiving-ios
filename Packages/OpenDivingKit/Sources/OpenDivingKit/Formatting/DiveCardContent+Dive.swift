@@ -32,7 +32,7 @@ extension DiveCardContent {
     speciesCount: Int,
     outline: [Int],
     places: (points: [MapPoint], fixes: [MapPoint]) = ([], []),
-    units: UnitSystem
+    units: UnitPreferences
   ) -> DiveCardContent {
     var chips: [Chip] = []
     if let waterType, let text = VocabularyLabels.waterTypeAbbreviation(waterType) {
@@ -94,7 +94,7 @@ extension DiveCardContent {
 
   /// A dive read's card, which has no outline, the read carrying none. The dive owed decompression where the first recording with a profile reached a ceiling, the
   /// question a list row's `deco` answers.
-  static func dive(_ dive: DiveReadWithMixtures, units: UnitSystem) -> DiveCardContent {
+  static func dive(_ dive: DiveReadWithMixtures, units: UnitPreferences) -> DiveCardContent {
     let charted = dive.recordings.sorted { $0.ordinal < $1.ordinal }.first { $0.profile != nil }
     return .dive(
       number: dive.diveNumber, siteNames: dive.diveSites.map(\.name),
@@ -112,7 +112,7 @@ extension DiveCardContent {
 
   /// An import row's card, its chip leading the chips: *New* or *Modified*. Nil for a row with no
   /// dive to draw, or one the import does not write.
-  public static func dive(_ row: LogbookImportDive, units: UnitSystem) -> DiveCardContent? {
+  public static func dive(_ row: LogbookImportDive, units: UnitPreferences) -> DiveCardContent? {
     guard let dive = row.dive else { return nil }
     let chip: Chip
     switch row.outcome {

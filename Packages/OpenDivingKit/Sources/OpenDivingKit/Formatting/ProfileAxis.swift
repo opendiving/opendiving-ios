@@ -40,7 +40,7 @@ public enum ProfileAxis: String, Sendable, Hashable, CaseIterable {
   /// What follows the number on a panel row's top tick: `%`, and nothing for minutes, beats
   /// per minute or bar. The legend already names those rows, and the widest label in the
   /// leading gutter sets where the whole plot starts, so ` min` would narrow every row.
-  public func unitSuffix(_ units: UnitSystem) -> String {
+  public func unitSuffix(_ units: UnitPreferences) -> String {
     guard let channel = ProfileChannel.allCases.first(where: { $0.axis == self }) else {
       return ""
     }
@@ -56,13 +56,13 @@ public enum ProfileAxis: String, Sendable, Hashable, CaseIterable {
   /// The temperature axis: ``AxisDomain/nice(_:targetTicks:)`` over the readings, widened
   /// about their middle to at least 2 °C in the diver's units, so a dive whose water moved
   /// 0.4 °C is not drawn as a staircase across the whole plot.
-  public static func temperatureDomain(_ values: [Double], units: UnitSystem) -> AxisDomain {
+  public static func temperatureDomain(_ values: [Double], units: UnitPreferences) -> AxisDomain {
     guard let lowest = values.min(), let highest = values.max() else {
       return AxisDomain.nice([])
     }
     let span =
-      Measure.temperature.toDisplay(minimumTemperatureSpan, units)
-      - Measure.temperature.toDisplay(0, units)
+      Measure.temperature.toDisplay(minimumTemperatureSpan, in: units)
+      - Measure.temperature.toDisplay(0, in: units)
     let middle = (lowest + highest) / 2
     return AxisDomain.nice(values + [middle - span / 2, middle + span / 2])
   }

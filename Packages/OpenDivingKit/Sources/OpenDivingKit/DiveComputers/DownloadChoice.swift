@@ -91,7 +91,7 @@ public struct DownloadChoice: Hashable, Sendable {
   /// The list's sections, each shown only where it holds a dive: *Dives not in your logbook*,
   /// then *Dives to update*, each newest first as the computer lists them, every row the dive's
   /// card with its start, length and max depth, and whether it is in `chosen`.
-  public func sections(chosen: Set<Data>, units: UnitSystem, phoneZone: TimeZone = .current)
+  public func sections(chosen: Set<Data>, units: UnitPreferences, phoneZone: TimeZone = .current)
     -> [Section]
   {
     func rows(_ dives: [DiveComputerListing.Download]) -> [Row] {

@@ -18,7 +18,7 @@ struct DiveDetailContentTests {
 
   private func content(
     _ dive: DiveReadWithMixtures, trip: TripRead? = nil, course: CourseRead? = nil,
-    contact: ContactRead? = nil, people: [UUID: PersonRead] = [:], units: UnitSystem = .metric
+    contact: ContactRead? = nil, people: [UUID: PersonRead] = [:], units: UnitPreferences = .metric
   ) -> DiveDetailContent {
     DiveDetailContent(
       dive: dive, trip: trip, course: course, contact: contact, people: people, units: units)

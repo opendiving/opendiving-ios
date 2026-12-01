@@ -26,7 +26,7 @@ struct ProfileSummaryTests {
   private let today = CalendarDate(year: 2026, month: 10, day: 8)!
 
   private func hero(
-    _ stats: UserDiveStatsRead?, _ places: [LocationRead]? = [], units: UnitSystem = .metric
+    _ stats: UserDiveStatsRead?, _ places: [LocationRead]? = [], units: UnitPreferences = .metric
   ) -> HeroContent {
     ProfileSummary.hero(
       name: "Test Diver", stats: stats, places: places, units: units, today: today)

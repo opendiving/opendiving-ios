@@ -4,7 +4,7 @@ public struct ProfileChartLayout: Hashable, Sendable {
   public var placement: ProfileScalePlacement
   /// The shown lines, in the chart's order.
   public var shown: [ProfilePlottedLine]
-  public var units: UnitSystem
+  public var units: UnitPreferences
   public var duration: Int
 
   init(chart: ProfileChart, visible: Set<ProfileChannel>) {

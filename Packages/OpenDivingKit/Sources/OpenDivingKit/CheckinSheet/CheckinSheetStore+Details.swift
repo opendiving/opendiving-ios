@@ -11,7 +11,7 @@ extension CheckinSheetStore {
       for name in sheet.fileNames where hasFile(name) { try staging.carry(name: name) }
       try commit(
         CheckinSheet(
-          name: sheet.name, units: sheet.units, details: details, totalDives: sheet.totalDives,
+          name: sheet.name, depthUnits: sheet.depthUnits, details: details, totalDives: sheet.totalDives,
           maxDepth: sheet.maxDepth, lastDiveStart: sheet.lastDiveStart, portrait: sheet.portrait,
           cards: sheet.cards, updatedAt: sheet.updatedAt))
     } catch {
