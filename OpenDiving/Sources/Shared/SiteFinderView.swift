@@ -301,9 +301,9 @@ struct SiteFinderView<Site: View, SiteAction: View, Bar: ToolbarContent>: View {
   }
 
   /// Moves the panel to `target`, laid out at its tallest until it lands rather than resized on
-  /// every frame of the way. The map makes room for `target` as the spring sets off and the list
-  /// takes it once it lands, so the finder is drawn again at either end of the move and not on
-  /// the way.
+  /// every frame of the way. The list takes `target` once it lands, so the finder is drawn again
+  /// at either end of the move and not on the way. The map follows the panel's edge, except for a
+  /// glide set off on the way, which makes room for `target` as the spring sets off.
   private func move(to target: SiteFinderPanel.Detent, on animation: Animation = .snappy) {
     if target != .full { typing = false }
     let number = drag.begin()
