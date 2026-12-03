@@ -144,6 +144,23 @@ struct MapCameraTests {
     #expect(MapCamera.zoomHolding(latitude: 90, height: 800) == MapCamera.maxZoom)
   }
 
+  /// What showed above a panel still shows from top to bottom once the panel lowers, across a
+  /// taller frame, and the panel raised again returns the zoom it set off from.
+  @Test func aTallerFrameZoomsInOnTheSameStretchFromNorthToSouth() {
+    let half = MapCamera(latitude: 28.49, longitude: 34.51, zoom: 13)
+    let lowered = MapCamera(
+      latitude: half.latitude, longitude: half.longitude,
+      zoom: MapCamera.zoom(half.zoom, keepingSpanFrom: 358, to: 689))
+    let before = half.bounds(width: 393, height: 358)
+    let after = lowered.bounds(width: 393, height: 689)
+    #expect(abs(after.north - before.north) < 1e-9)
+    #expect(abs(after.south - before.south) < 1e-9)
+    #expect(after.east - after.west < before.east - before.west)
+    #expect(abs(MapCamera.zoom(lowered.zoom, keepingSpanFrom: 689, to: 358) - half.zoom) < 1e-9)
+    // No frame to measure leaves the zoom where it was.
+    #expect(MapCamera.zoom(13, keepingSpanFrom: 0, to: 689) == 13)
+  }
+
   @Test func theWorldsBoundsStopWhereMercatorIsCut() {
     let bounds = MapCamera.world.bounds(width: 390, height: 2000)
     #expect(abs(bounds.north - 85.0511287798066) < 1e-9)

@@ -22,7 +22,9 @@ struct SiteFinderScreensTests {
     let map = MLNMapView(frame: .zero, styleJSON: MapStyleModel.Shown.preview.styleJSON)
     map.automaticallyAdjustsContentInset = false
     let coordinator = SiteFinderMap.Coordinator()
-    coordinator.cover(map, with: UIEdgeInsets(top: 50, left: 0, bottom: 300, right: 0))
+    coordinator.cover(
+      map, resting: UIEdgeInsets(top: 50, left: 0, bottom: 300, right: 0), following: 300,
+      glidingTo: nil)
     coordinator.move(
       map, to: MapCamera(latitude: 28.5, longitude: 34.5, zoom: 10), number: 1, glides: false)
     #expect(map.contentInset == .zero)
@@ -58,24 +60,60 @@ struct SiteFinderScreensTests {
     await withCheckedContinuation { done in DispatchQueue.main.async { done.resume() } }
   }
 
-  /// The panel rising leaves the map where it was, its camera now the middle of what shows.
-  @Test func coveringTheMapMovesNothingOnScreen() throws {
+  private func laidOutMap() -> (MLNMapView, SiteFinderMap.Coordinator) {
     let map = MLNMapView(
       frame: CGRect(x: 0, y: 0, width: 320, height: 640),
       styleJSON: MapStyleModel.Shown.preview.styleJSON)
     map.automaticallyAdjustsContentInset = false
-    map.setCenter(
-      CLLocationCoordinate2D(latitude: 28.5, longitude: 34.5), zoomLevel: 8, animated: false)
-    let showingMiddle = CGPoint(x: 160, y: 170)
-    let before = map.convert(showingMiddle, toCoordinateFrom: map)
     let coordinator = SiteFinderMap.Coordinator()
     coordinator.laidOut(map)
-    coordinator.cover(map, with: UIEdgeInsets(top: 0, left: 0, bottom: 300, right: 0))
+    return (map, coordinator)
+  }
+
+  /// The panel lowering keeps what showed above it from top to bottom, across the taller map that
+  /// shows, and rising again it returns the zoom it set off from.
+  @Test func theMapFollowingThePanelKeepsWhatShowedFromTopToBottom() {
+    let (map, coordinator) = laidOutMap()
+    let half = UIEdgeInsets(top: 0, left: 0, bottom: 300, right: 0)
+    coordinator.cover(map, resting: half, following: 300, glidingTo: nil)
+    coordinator.move(
+      map, to: MapCamera(latitude: 28.5, longitude: 34.5, zoom: 8), number: 1, glides: false)
+    let top = map.convert(CGPoint(x: 160, y: 0), toCoordinateFrom: map)
+    let foot = map.convert(CGPoint(x: 160, y: 340), toCoordinateFrom: map)
+    coordinator.cover(map, resting: half, following: 100, glidingTo: nil)
+    #expect(map.contentInset.bottom == 100)
+    #expect(abs(map.zoomLevel - (8 + log2(540 / 340))) < 1e-6)
+    let topAfter = map.convert(CGPoint(x: 160, y: 0), toCoordinateFrom: map)
+    let footAfter = map.convert(CGPoint(x: 160, y: 540), toCoordinateFrom: map)
+    #expect(abs(topAfter.latitude - top.latitude) < 1e-6)
+    #expect(abs(footAfter.latitude - foot.latitude) < 1e-6)
+    #expect(abs(map.centerCoordinate.latitude - 28.5) < 1e-6)
+    coordinator.cover(map, resting: half, following: 300, glidingTo: nil)
+    #expect(abs(map.zoomLevel - 8) < 1e-6)
+  }
+
+  /// A glide set off as the panel moves lands in the middle of where the panel rests: the map
+  /// keeps to that, still on screen, until the panel gets there, and only then follows it again.
+  @Test func aGlideSetOffAsThePanelMovesKeepsToWhereThePanelRests() {
+    let (map, coordinator) = laidOutMap()
+    coordinator.move(
+      map, to: MapCamera(latitude: 28.5, longitude: 34.5, zoom: 8), number: 1, glides: false)
+    let showingMiddle = CGPoint(x: 160, y: 170)
+    let before = map.convert(showingMiddle, toCoordinateFrom: map)
+    let rests = UIEdgeInsets(top: 0, left: 0, bottom: 300, right: 0)
+    coordinator.cover(
+      map, resting: rests, following: 0,
+      glidingTo: MapCamera(latitude: 28.6, longitude: 34.6, zoom: 12))
     #expect(map.contentInset.bottom == 300)
     let after = map.convert(showingMiddle, toCoordinateFrom: map)
     #expect(abs(after.latitude - before.latitude) < 1e-6)
     #expect(abs(after.longitude - before.longitude) < 1e-6)
-    #expect(abs(map.centerCoordinate.latitude - before.latitude) < 1e-6)
+    #expect(abs(map.zoomLevel - 8) < 1e-6)
+    coordinator.cover(map, resting: rests, following: 150, glidingTo: nil)
+    #expect(map.contentInset.bottom == 300)
+    coordinator.cover(map, resting: rests, following: 300, glidingTo: nil)
+    coordinator.cover(map, resting: rests, following: 200, glidingTo: nil)
+    #expect(map.contentInset.bottom == 200)
   }
 
   @Test func theSheetHostsOverTheForm() {

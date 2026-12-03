@@ -62,6 +62,14 @@ public struct MapCamera: Hashable, Sendable {
     return min(maxZoom, max(minZoom, log2(world / WebMercator.tileSize)))
   }
 
+  /// The zoom a map at `zoom` takes as what shows of it grows from `was` points tall to `now`, so
+  /// that the same stretch from north to south fills it: in as a panel over it lowers, and out as
+  /// the panel rises.
+  public static func zoom(_ zoom: Double, keepingSpanFrom was: Double, to now: Double) -> Double {
+    guard was > 0, now > 0 else { return zoom }
+    return zoom + log2(now / was)
+  }
+
   /// What a frame `width` by `height` points centred on this camera shows. Its west and east may
   /// pass ±180, and a frame wider than the world spans more than 360 degrees; its south and north
   /// stop where Web Mercator is cut.
