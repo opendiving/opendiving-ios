@@ -279,6 +279,26 @@ struct PagedListTests {
     #expect(list.lastUpdated == nil)
   }
 
+  @Test func keptPagesAreDatedWhileAReadBegunWithNoRouteWaitsForOne() async throws {
+    let first = try OutboxWorld()
+    try await first.load()
+    await PagedList<DiveListItem>(session: first.session, cache: .dives) { client, page, perPage in
+      try await client.dives(page: page, itemsPerPage: perPage)
+    }.load()
+    let world = try first.relaunched(connectivity: RouteSwitch())
+    let gate = Gate()
+    let list = PagedList<DiveListItem>(session: world.session, cache: .dives) { _, _, _ in
+      await gate.pass()
+      throw URLError(.notConnectedToInternet)
+    }
+    let load = Task { await list.load() }
+    await gate.untilArrived()
+    #expect(list.phase == .loaded)
+    #expect(list.lastUpdated != nil)
+    await gate.open()
+    await load.value
+  }
+
   @Test func aRefreshCancelledWhileTheAccountReloadsIsNoFailure() async throws {
     let transport = HangingAccount(inner: try transport())
     let list = trips(Session.stub(transport: transport))

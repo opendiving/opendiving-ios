@@ -59,11 +59,12 @@ public final class PagedList<Item: Codable & Sendable> {
   /// A later page, or a refresh, failed while earlier items stay on screen.
   public private(set) var pageError: APIError? = nil
   /// When the phone's copy on screen was fetched, once a read has ended and left it there —
-  /// failed, refused for want of a route, or cut short — until one lands in its place. Nil while
-  /// the first read behind the copy is on its way, so one that lands never flashes the line
-  /// saying how old the copy is.
+  /// failed, refused for want of a route, or cut short — or one has begun with no route, until
+  /// one lands in its place. Nil while the first read behind the copy is on its way with a route,
+  /// so one that lands never flashes the line saying how old the copy is.
   public var lastUpdated: Date? { copyOutlivedRead ? fetchedAt : nil }
-  /// A read has ended since the copy on screen was shown, without taking its place.
+  /// A read has ended since the copy on screen was shown without taking its place, or begun with
+  /// no route.
   private var copyOutlivedRead = false
   /// When the items shown were fetched, while they are the cache's rather than this visit's.
   private(set) var fetchedAt: Date? = nil
@@ -216,6 +217,8 @@ public final class PagedList<Item: Codable & Sendable> {
       }
     }
     if fetched.isEmpty { phase = .loading }
+    // Begun with no route, a read waits up to a minute for one: the copy says its age meanwhile.
+    if !session.connectivity.isRouteAvailable { copyOutlivedRead = true }
     let stores = AccountStores.current(session)
     observeAccount()
     do {
