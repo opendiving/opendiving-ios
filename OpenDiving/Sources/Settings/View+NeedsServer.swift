@@ -6,6 +6,11 @@ extension View {
   func needsServer() -> some View {
     modifier(NeedsServer())
   }
+
+  /// A row action, off while another is under way or the phone has no route to the server.
+  func actionEnabled(_ isEnabled: Bool) -> some View {
+    disabled(!isEnabled).needsServer()
+  }
 }
 
 private struct NeedsServer: ViewModifier {

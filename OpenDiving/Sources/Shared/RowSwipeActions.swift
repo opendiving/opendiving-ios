@@ -71,6 +71,13 @@ private struct RowSwipeActions: ViewModifier {
       .onChange(of: isFullSwipe) { _, isFull in
         withAnimation(.smooth(duration: 0.12)) { toRow = isFull ? 1 : 0 }
       }
+      // An open side closes when its actions are taken away, as another row's action may.
+      .onChange(of: leading.isEmpty) { _, isEmpty in
+        if isEmpty, offset > 0 { settle(at: 0) }
+      }
+      .onChange(of: trailing.isEmpty) { _, isEmpty in
+        if isEmpty, offset < 0 { settle(at: 0) }
+      }
   }
 
   private func width(_ actions: [RowSwipeAction]) -> CGFloat {
