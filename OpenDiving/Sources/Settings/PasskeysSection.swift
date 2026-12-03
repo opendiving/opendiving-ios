@@ -133,13 +133,6 @@ struct PasskeysSection: View {
   }
 }
 
-extension View {
-  /// A row action, off while another is under way or the phone has no route to the server.
-  fileprivate func actionEnabled(_ isEnabled: Bool) -> some View {
-    disabled(!isEnabled).needsServer()
-  }
-}
-
 #Preview {
   @Previewable @State var model = PasskeysModel(session: AuthenticationPreviewData.session)
   List {

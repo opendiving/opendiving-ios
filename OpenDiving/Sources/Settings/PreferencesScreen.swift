@@ -42,9 +42,11 @@ private struct PreferencesList: View {
   }
 }
 
-/// The tags, each renamed in its row or deleted after a confirmation.
+/// The tags, each renamed in its row or deleted after a confirmation, from its context menu or a
+/// swipe.
 private struct TagsSection: View {
   let model: TagsModel
+  @Environment(Session.self) private var session
 
   var body: some View {
     Section {
@@ -103,32 +105,57 @@ private struct TagsSection: View {
         .frame(maxWidth: .infinity, alignment: .leading)
       if model.deleting == tag.uuid {
         BubbleSpinner()
-      } else {
-        Button {
-          model.rename.begin(tag.uuid, name: tag.name)
-        } label: {
-          Image(systemName: "pencil")
-        }
-        .accentRow()
-        .accessibilityLabel("Rename \u{201C}\(tag.name)\u{201D}")
-        Button(role: .destructive) {
-          model.confirmingDelete = tag
-        } label: {
-          Image(systemName: "trash").dangerRow()
-        }
-        .accessibilityLabel("Delete \u{201C}\(tag.name)\u{201D}")
-        .rowConfirmation(
-          TagsModel.deleteTitle, for: tag, confirming: Bindable(model).confirmingDelete
-        ) { tag in
-          Button("Delete", role: .destructive) { Task { await model.confirmDelete(tag) } }
-        } message: { tag in
-          Text(TagsModel.deleteMessage(tag))
-        }
       }
     }
-    .buttonStyle(.borderless)
-    .disabled(model.isBusy || model.rename.editing != nil)
-    .needsServer()
+    // The list's own insets, which the row takes over.
+    .padding(.horizontal, 16)
+    .padding(.vertical, 15)
+    // A swipe slides the row on the cell's own fill.
+    .background(Color(.secondarySystemGroupedBackground))
+    .contextMenu {
+      Button("Rename", systemImage: "pencil") { rename(tag) }
+        .actionEnabled(isEnabled)
+      Button("Delete", systemImage: "trash", role: .destructive) { delete(tag) }
+        .actionEnabled(isEnabled)
+    }
+    // The gear service list's swipe rather than the list's own, which draws its buttons apart
+    // from the row.
+    .rowSwipeActions(
+      leading: canAct
+        ? [
+          RowSwipeAction(title: "Rename", image: Image(systemName: "pencil"), fill: .brandTeal) {
+            rename(tag)
+          }
+        ] : [],
+      trailing: canAct
+        ? [
+          RowSwipeAction(title: "Delete", image: Image(systemName: "trash"), fill: .dangerFill) {
+            delete(tag)
+          }
+        ] : []
+    )
+    .rowConfirmation(
+      TagsModel.deleteTitle, for: tag, confirming: Bindable(model).confirmingDelete
+    ) { tag in
+      Button("Delete", role: .destructive) { Task { await model.confirmDelete(tag) } }
+    } message: { tag in
+      Text(TagsModel.deleteMessage(tag))
+    }
+    // The row draws its own insets, so its fill reaches the cell's edges.
+    .listRowInsets(EdgeInsets())
+  }
+
+  private var isEnabled: Bool { !model.isBusy && model.rename.editing == nil }
+
+  /// A swipe, which has no disabled look, is offered only while its actions could run.
+  private var canAct: Bool { isEnabled && session.hasRoute }
+
+  private func rename(_ tag: TagRead) {
+    model.rename.begin(tag.uuid, name: tag.name)
+  }
+
+  private func delete(_ tag: TagRead) {
+    model.confirmingDelete = tag
   }
 }
 
