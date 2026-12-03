@@ -1,8 +1,8 @@
 import OpenDivingKit
 import SwiftUI
 
-/// Above what a list or a page shows from the phone's copy: when that copy was fetched. It
-/// goes once the fetch behind it lands.
+/// Above what a list or a page shows from the phone's copy, once a read has failed to replace it:
+/// when that copy was fetched. It goes once a read lands.
 struct LastUpdatedLine: View {
   let date: Date
 

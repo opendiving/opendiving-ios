@@ -58,9 +58,13 @@ public final class PagedList<Item: Codable & Sendable> {
   }
   /// A later page, or a refresh, failed while earlier items stay on screen.
   public private(set) var pageError: APIError? = nil
-  /// When the phone's copy on screen was fetched, until a read lands in its place: the line
-  /// saying how old it is stands while that read is on its way, and through one that fails.
-  public var lastUpdated: Date? { fetchedAt }
+  /// When the phone's copy on screen was fetched, once a read has ended and left it there —
+  /// failed, refused for want of a route, or cut short — until one lands in its place. Nil while
+  /// the first read behind the copy is on its way, so one that lands never flashes the line
+  /// saying how old the copy is.
+  public var lastUpdated: Date? { copyOutlivedRead ? fetchedAt : nil }
+  /// A read has ended since the copy on screen was shown, without taking its place.
+  private var copyOutlivedRead = false
   /// When the items shown were fetched, while they are the cache's rather than this visit's.
   private(set) var fetchedAt: Date? = nil
   /// When the read behind the items shown began, once one has landed: they are what the server
@@ -171,12 +175,14 @@ public final class PagedList<Item: Codable & Sendable> {
   func refresh(sharing account: AccountReload) async {
     if routed, !session.connectivity.isRouteAvailable {
       pageError = .noRoute
+      copyOutlivedRead = true
       if fetched.isEmpty { phase = .failed(.noRoute) }
       return
     }
     do {
       try await account.run()
     } catch {
+      copyOutlivedRead = true
       guard !Task.isCancelled else { return }
       pageError = APIError(error)
       if fetched.isEmpty { phase = .failed(APIError(error)) }
@@ -206,6 +212,7 @@ public final class PagedList<Item: Codable & Sendable> {
     defer {
       if generation == self.generation {
         isReloadingPages = false
+        copyOutlivedRead = true
       }
     }
     if fetched.isEmpty { phase = .loading }
@@ -305,6 +312,7 @@ public final class PagedList<Item: Codable & Sendable> {
     }
     guard case .failed(let error) = phase else { return }
     showCached()
+    copyOutlivedRead = true
     if phase == .loaded, error != .noRoute { pageError = error }
   }
 
@@ -334,6 +342,7 @@ public final class PagedList<Item: Codable & Sendable> {
     // Which page comes next is no concern of a list that reads only page 1 again.
     if readsEveryPage { nextPage = entry.value.nextPage }
     fetchedAt = entry.fetchedAt
+    copyOutlivedRead = false
     phase = .loaded
   }
 

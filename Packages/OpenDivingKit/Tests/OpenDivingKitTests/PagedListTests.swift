@@ -244,6 +244,41 @@ struct PagedListTests {
     #expect(list.pageError != nil)
   }
 
+  @Test func keptPagesAreDatedOnceAReadFailsAndUntilOneLands() async throws {
+    let first = try OutboxWorld()
+    try await first.load()
+    await PagedList<DiveListItem>(session: first.session, cache: .dives) { client, page, perPage in
+      try await client.dives(page: page, itemsPerPage: perPage)
+    }.load()
+    let world = try first.relaunched()
+    let gates = [Gate(), Gate()]
+    let calls = Mutex(0)
+    let list = PagedList<DiveListItem>(session: world.session, cache: .dives) {
+      client, page, perPage in
+      let call = calls.withLock {
+        $0 += 1
+        return $0
+      }
+      await gates[call - 1].pass()
+      if call == 1 { throw URLError(.timedOut) }
+      return try await client.dives(page: page, itemsPerPage: perPage)
+    }
+    let load = Task { await list.load() }
+    await gates[0].untilArrived()
+    #expect(list.phase == .loaded)
+    #expect(list.lastUpdated == nil)
+    await gates[0].open()
+    await load.value
+    #expect(list.lastUpdated != nil)
+
+    let reread = Task { await list.rereadIfStale() }
+    await gates[1].untilArrived()
+    #expect(list.lastUpdated != nil)
+    await gates[1].open()
+    await reread.value
+    #expect(list.lastUpdated == nil)
+  }
+
   @Test func aRefreshCancelledWhileTheAccountReloadsIsNoFailure() async throws {
     let transport = HangingAccount(inner: try transport())
     let list = trips(Session.stub(transport: transport))

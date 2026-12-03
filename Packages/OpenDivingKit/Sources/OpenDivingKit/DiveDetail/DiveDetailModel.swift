@@ -31,9 +31,13 @@ public final class DiveDetailModel: AccountStoresObserver {
   public private(set) var neighbors: DiveNeighbors?
   /// A step of the pager is on its way; the dive being left stays on screen until it lands.
   public private(set) var isStepping = false
-  /// When the phone's copy on screen was fetched, until a read lands in its place: the line
-  /// saying how old it is stands while that read is on its way, and through one that fails.
-  public var lastUpdated: Date? { fetchedAt }
+  /// When the phone's copy on screen was fetched, once a read has ended and left it there —
+  /// failed, refused for want of a route, or cut short — until one lands in its place. Nil while
+  /// the first read behind the copy is on its way, so one that lands never flashes the line
+  /// saying how old the copy is.
+  public var lastUpdated: Date? { copyOutlivedRead ? fetchedAt : nil }
+  /// A read has ended since the copy on screen was shown, without taking its place.
+  private var copyOutlivedRead = false
   /// When the dive shown was fetched, while it is the cache's rather than this visit's.
   public private(set) var fetchedAt: Date?
   /// Why the fetch behind a cached dive failed; the cached dive stays on screen.
@@ -98,6 +102,7 @@ public final class DiveDetailModel: AccountStoresObserver {
   private func load(_ uuid: UUID, refreshing: Bool = false) async {
     generation += 1
     let generation = generation
+    if uuid != diveUUID { copyOutlivedRead = false }
     diveUUID = uuid
     if !refreshing { neighbors = nil }
     refreshError = nil
@@ -108,6 +113,7 @@ public final class DiveDetailModel: AccountStoresObserver {
     defer {
       if generation == self.generation {
         isStepping = false
+        copyOutlivedRead = true
       }
     }
 
