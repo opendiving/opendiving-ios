@@ -66,6 +66,26 @@ struct MoreRecordCacheTests {
     #expect(world.server.count(route, since: mark) == 1)
   }
 
+  @Test func aKeptRecordIsDatedOnlyOnceItsReadFails() async throws {
+    let first = try world()
+    try await first.load()
+    await RecordPage(session: first.session, gearItem: uuid).load()
+    let world = try first.relaunched()
+    let gate = Gate()
+    let page = RecordPage<GearItemRead>(session: world.session, kind: .gearItem, uuid: uuid) {
+      _, _ in
+      await gate.pass()
+      throw URLError(.timedOut)
+    }
+    let load = Task { await page.load() }
+    await gate.untilArrived()
+    #expect(page.phase.isLoaded)
+    #expect(page.lastUpdated == nil)
+    await gate.open()
+    await load.value
+    #expect(page.lastUpdated != nil)
+  }
+
   @Test func aGearItemOpenedBeforeShowsOffline() async throws {
     try await keptOffline(
       { RecordPage(session: $0, gearItem: uuid) }, route: "GET gear-item/\(wire)")

@@ -71,7 +71,7 @@ struct StorageModelTests {
     let connectivity = SettingsConnectivity()
     let model = try await model(server, connectivity: connectivity, in: directory)
     #expect(model.usage?.divesWithFilesCount == 9)
-    #expect(model.lastUpdated != nil)
+    #expect(model.lastUpdated == nil)
     connectivity.isRouteAvailable = false
     await model.load()
     #expect(model.usage?.divesWithFilesCount == 9)

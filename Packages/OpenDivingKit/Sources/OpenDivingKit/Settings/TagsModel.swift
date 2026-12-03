@@ -13,9 +13,13 @@ public final class TagsModel: ReloadingListObserver {
   public private(set) var tags: [TagRead]?
   /// Why the last read failed, shown while there are no tags to show.
   public private(set) var loadFailure: String?
-  /// When the phone's copy on screen was fetched, until a read lands in its place: the line
-  /// saying how old it is stands while that read is on its way, and through one that fails.
-  public var lastUpdated: Date? { fetchedAt }
+  /// When the phone's copy on screen was fetched, once a read has ended and left it there —
+  /// failed, refused for want of a route, or cut short — until one lands in its place. Nil while
+  /// the first read behind the copy is on its way, so one that lands never flashes the line
+  /// saying how old the copy is.
+  public var lastUpdated: Date? { copyOutlivedRead ? fetchedAt : nil }
+  /// A read has ended since the copy on screen was shown, without taking its place.
+  private var copyOutlivedRead = false
   /// When the cache's copy on screen was fetched; nil once a read has landed.
   private var fetchedAt: Date?
   public let rename = InlineRename<UUID>(maxLength: DiveFormBounds.tagMax)
@@ -59,6 +63,7 @@ public final class TagsModel: ReloadingListObserver {
   /// Every page of `GET /tags`. With no route nothing is asked for: tags already shown stay,
   /// and without any the screen says it needs a connection; ``followRoute()`` reads again.
   public func load() async {
+    defer { copyOutlivedRead = true }
     let stores = AccountStores.current(session)
     do {
       let client = try session.routedClient()

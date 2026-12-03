@@ -18,9 +18,13 @@ public final class RecordPage<Record: Codable & Hashable & Sendable> {
 
   public let uuid: UUID
   public private(set) var phase: DetailPhase<Record> = .loading
-  /// When the phone's copy on screen was fetched, until a read lands in its place: the line
-  /// saying how old it is stands while that read is on its way, and through one that fails.
-  public var lastUpdated: Date? { fetchedAt }
+  /// When the phone's copy on screen was fetched, once a read has ended and left it there —
+  /// failed, refused for want of a route, or cut short — until one lands in its place. Nil while
+  /// the first read behind the copy is on its way, so one that lands never flashes the line
+  /// saying how old the copy is.
+  public var lastUpdated: Date? { copyOutlivedRead ? fetchedAt : nil }
+  /// A read has ended since the copy on screen was shown, without taking its place.
+  private var copyOutlivedRead = false
   /// When the cache's copy on screen was fetched; nil once this visit's read has landed.
   private(set) var fetchedAt: Date?
   /// The queue holds a change to this record, which the page shows once it lands.
@@ -78,11 +82,13 @@ public final class RecordPage<Record: Codable & Hashable & Sendable> {
     else { return }
     if stores.loaded { stores.cache.touchRecord(kind, uuid) }
     fetchedAt = entry.fetchedAt
+    copyOutlivedRead = false
     phase = .loaded(entry.value)
     observeLists()
   }
 
   private func read() async {
+    defer { copyOutlivedRead = true }
     let wasLoaded = phase.isLoaded
     if !wasLoaded { phase = .loading }
     let stores = AccountStores.current(session)
