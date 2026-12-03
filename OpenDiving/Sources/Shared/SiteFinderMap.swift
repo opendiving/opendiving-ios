@@ -18,8 +18,13 @@ struct SiteFinderMap: UIViewRepresentable {
   var cameraMove = 0
   /// The move to `camera` glides there rather than jumping.
   var glides = false
-  /// What the screen draws over the map, which a change leaves where it was.
+  /// What the screen draws over the map once the panel rests: the middle a glide lands in.
   var covered = UIEdgeInsets.zero
+  /// How much of the map's foot the panel covers on this frame of its move, `covered.bottom` at
+  /// rest. The map follows it, the place at the middle of what shows staying there and the zoom
+  /// keeping what showed from top to bottom, except while a glide set off on the way waits for the
+  /// panel to rest.
+  var panelCover = 0.0
   /// Nil leaves the Commons records off the map, the diver's saved ones staying.
   let commons: CommonsDiveSitePoints?
   let yours: [DiveSitePoint]
@@ -71,7 +76,8 @@ struct SiteFinderMap: UIViewRepresentable {
       map.styleJSON = styleJSON
     }
     coordinator.show(Layers(commons: commons, yours: yours, selected: selected), on: map)
-    coordinator.cover(map, with: covered)
+    coordinator.cover(
+      map, resting: covered, following: panelCover, glidingTo: glides ? camera : nil)
     coordinator.move(map, to: camera, number: cameraMove, glides: glides)
     coordinator.grip(map)
   }
@@ -116,6 +122,18 @@ struct SiteFinderMap: UIViewRepresentable {
     private var isGliding = false
     /// The host's move the map last made, which every report names.
     private var madeMove = 0
+    /// Where the panel rests and what it covers on this frame, as last handed over.
+    private var resting = UIEdgeInsets.zero
+    private var following = UIEdgeInsets.zero
+    /// A glide set off while the panel moved, so the map keeps to where the panel rests until the
+    /// panel gets there: following it on the way, the map would turn the glide's camera aside.
+    private var waitsForPanel = false
+    /// The zoom the panel's moves have taken the map to, past the limits it is held between, so a
+    /// move back returns the zoom it set off from. Any other move of the map lets go of it.
+    private var followedZoom: Double?
+    /// The report of where following the panel left the map, sent once the panel stops: a report
+    /// on every frame would draw the finder again on every frame.
+    private var stillReport: DispatchWorkItem?
 
     func listen(on map: MLNMapView) {
       let hold = UILongPressGestureRecognizer(target: self, action: #selector(held))
@@ -237,10 +255,65 @@ struct SiteFinderMap: UIViewRepresentable {
       }
     }
 
+    /// Insets the map by what the panel covers on this frame, or, with a glide set off or on its
+    /// way, by where the panel rests until the panel gets there.
+    func cover(
+      _ map: MLNMapView, resting: UIEdgeInsets, following bottom: Double,
+      glidingTo glide: MapCamera?
+    ) {
+      self.resting = resting
+      following = resting
+      following.bottom = bottom
+      if isGliding || (glide != nil && glide != camera) {
+        waitsForPanel = true
+      } else {
+        stopWaitingIfPanelRests()
+      }
+      if waitsForPanel {
+        place(map, resting)
+      } else {
+        follow(map, following)
+      }
+    }
+
+    private func stopWaitingIfPanelRests() {
+      if waitsForPanel, abs(following.bottom - resting.bottom) < 0.5 { waitsForPanel = false }
+    }
+
+    /// Keeps the place at the middle of what shows there as the panel's top moves, zoomed so that
+    /// what showed from top to bottom still does.
+    private func follow(_ map: MLNMapView, _ covered: UIEdgeInsets) {
+      guard covered != (pendingCover ?? map.contentInset) else { return }
+      let bounds = map.bounds
+      let showing = bounds.inset(by: covered).height
+      guard isPlaced, showing > 0 else {
+        pendingCover = covered
+        return
+      }
+      pendingCover = nil
+      let middle = map.centerCoordinate
+      let zoom = MapCamera.zoom(
+        followedZoom ?? map.zoomLevel, keepingSpanFrom: bounds.inset(by: map.contentInset).height,
+        to: showing)
+      followedZoom = zoom
+      isMoving = true
+      map.contentInset = covered
+      map.setCenter(middle, zoomLevel: zoom, animated: false)
+      isMoving = false
+      stillReport?.cancel()
+      let report = DispatchWorkItem { [weak self, weak map] in
+        guard let self, let map else { return }
+        self.report(map, byGesture: false)
+      }
+      stillReport = report
+      DispatchQueue.main.asyncAfter(deadline: .now() + 0.2, execute: report)
+    }
+
     /// The content inset is what puts the camera in the middle of what shows; changed, the map
     /// would keep its centre at the new middle, so it is handed the point already there instead.
-    func cover(_ map: MLNMapView, with covered: UIEdgeInsets) {
+    private func place(_ map: MLNMapView, _ covered: UIEdgeInsets) {
       guard covered != (pendingCover ?? map.contentInset) else { return }
+      followedZoom = nil
       let bounds = map.bounds
       let showing = bounds.inset(by: covered)
       // An inset taller than the map leaves no middle, and the camera's move then goes astray.
@@ -286,6 +359,7 @@ struct SiteFinderMap: UIViewRepresentable {
       }
       guard !isPlaced || covered != nil else { return }
       isPlaced = true
+      followedZoom = nil
       isMoving = true
       if let covered {
         pendingCover = nil
@@ -341,6 +415,7 @@ struct SiteFinderMap: UIViewRepresentable {
       madeMove = number
       guard camera != self.camera else { return }
       self.camera = camera
+      followedZoom = nil
       guard isPlaced else { return }
       let center = CLLocationCoordinate2D(latitude: camera.latitude, longitude: camera.longitude)
       // A glide reports where it lands when it lands, through the delegate.
@@ -572,12 +647,16 @@ struct SiteFinderMap: UIViewRepresentable {
       // would let the panel's cover, applied next, keep the pin at the screen's centre.
       if isGliding, reason.contains(.transitionCancelled), !byFinger { return }
       isGliding = false
+      followedZoom = nil
+      stopWaitingIfPanelRests()
       grip(map)
       report(map, byGesture: byFinger || zoomedIntoCluster)
       zoomedIntoCluster = false
     }
 
     private func report(_ map: MLNMapView, byGesture: Bool) {
+      stillReport?.cancel()
+      stillReport = nil
       guard isPlaced else { return }
       let reported = MapCamera(
         latitude: map.centerCoordinate.latitude, longitude: map.centerCoordinate.longitude,

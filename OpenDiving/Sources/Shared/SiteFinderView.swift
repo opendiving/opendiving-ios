@@ -5,8 +5,9 @@ import SwiftUI
 /// The site finder the sites map is and the dive form's site picker opens: the map full screen
 /// under a panel that holds the search and the list, an island at its lowest, *Your sites* and
 /// *Use my location* floating over the map's corner above the panel, and a spinner under the top
-/// bar while the list is asked for again. With no map on the instance the panel stands alone, at
-/// its tallest. On the sites map a site opened from its row or its point takes the panel's search
+/// bar while the list is asked for again. The map zooms in as the panel lowers from its half and
+/// out as it rises, so what showed above the panel fills what shows. With no map on the instance
+/// the panel stands alone, at its tallest. On the sites map a site opened from its row or its point takes the panel's search
 /// and list, its pin larger at the middle of the map, which then only zooms about it, and the
 /// others faded; on the dive form a touched point is named under a sheet. What a row does when chosen, what an opened site shows,
 /// and the top bar's buttons, are the host's; the bar draws no background over the map.
@@ -101,21 +102,27 @@ struct SiteFinderView<Site: View, SiteAction: View, Bar: ToolbarContent>: View {
 
   // MARK: - The map
 
-  /// The detent the map makes room for: where the panel is heading, so that a site opened as it
-  /// moves glides once, straight to where it will show. At its tallest the panel hides the map,
-  /// which keeps the half it had.
+  /// The detent the map rests for: where the panel is heading, so that a site opened as it moves
+  /// glides once, straight to where it will show. At its tallest the panel hides the map, which
+  /// keeps the half it had.
   private var mapDetent: SiteFinderPanel.Detent {
     drag.target == .full ? .half : drag.target
+  }
+
+  /// How far the panel's top, or the island's, stands above the home indicator's inset when the
+  /// panel is `height` tall: what it covers of the map. Above the half the map stands as it does
+  /// at the half, hidden.
+  private func rise(_ panel: SiteFinderPanel, height: Double, below: Double) -> Double {
+    let height = min(height, panel.height(.half))
+    let share = panel.islandShare(shown: height)
+    return height - PanelIsland.drop(below: below, share: share, hug: hug) - hug * share
   }
 
   private func mapArea(
     _ style: MapStyleModel.Shown, geometry: GeometryProxy, panel: SiteFinderPanel
   ) -> some View {
     let below = geometry.safeAreaInsets.bottom
-    let resting = panel.height(mapDetent)
-    // How far the panel's top, or the island's, stands above the home indicator's inset.
-    let share = panel.islandShare(shown: resting)
-    let rise = resting - PanelIsland.drop(below: below, share: share, hug: hug) - hug * share
+    let rise = rise(panel, height: panel.height(mapDetent), below: below)
     // MapLibre keeps only half the map's height of world above the camera, which sits in the
     // middle of what shows: with the panel low that middle is below the screen's, and the map
     // panned north would show past the world's edge under the bar. Run on above the screen by the
@@ -128,20 +135,24 @@ struct SiteFinderView<Site: View, SiteAction: View, Bar: ToolbarContent>: View {
       height: max(0, geometry.size.height - rise)
     )
     return ZStack(alignment: .bottom) {
-      SiteFinderMap(
-        styleJSON: style.styleJSON, camera: model.camera, cameraMove: model.cameraMove,
-        glides: model.glides, covered: covered,
-        commons: model.yours ? nil : model.points.commons, yours: model.points.yours,
-        selected: model.highlighted, holdsMiddle: model.holdsOpenedSite,
-        onCameraChange: { camera, byGesture, move in
-          model.mapMoved(to: camera, byGesture: byGesture, after: move)
-        },
-        onPoint: { model.select($0) },
-        onMapTap: { model.closeSite() },
-        onLongPress: onLongPress.map { add in
-          { add(DeviceLocation(latitude: $0.latitude, longitude: $0.longitude)) }
-        }
-      )
+      FollowsPanel(
+        drag: drag, panel: panel, cover: { below + self.rise(panel, height: $0, below: below) }
+      ) { panelCover in
+        SiteFinderMap(
+          styleJSON: style.styleJSON, camera: model.camera, cameraMove: model.cameraMove,
+          glides: model.glides, covered: covered, panelCover: panelCover,
+          commons: model.yours ? nil : model.points.commons, yours: model.points.yours,
+          selected: model.highlighted, holdsMiddle: model.holdsOpenedSite,
+          onCameraChange: { camera, byGesture, move in
+            model.mapMoved(to: camera, byGesture: byGesture, after: move)
+          },
+          onPoint: { model.select($0) },
+          onMapTap: { model.closeSite() },
+          onLongPress: onLongPress.map { add in
+            { add(DeviceLocation(latitude: $0.latitude, longitude: $0.longitude)) }
+          }
+        )
+      }
       .accessibilityLabel("Map of dive sites")
       .padding(.top, -overflow)
       .ignoresSafeArea()
@@ -578,6 +589,38 @@ extension SiteFinderView where Site == EmptyView, SiteAction == EmptyView {
       onAddSite: onAddSite, offlineRows: offlineRows, onOfflineRow: onOfflineRow,
       site: { _ in EmptyView() },
       siteAction: { _ in EmptyView() }, bar: bar)
+  }
+}
+
+/// Hands what it draws how much of the map the panel covers on every frame of a move, so that only
+/// that, and not the whole finder, is drawn again on each.
+private struct FollowsPanel<Content: View>: View {
+  let drag: SiteFinderPanelDrag
+  let panel: SiteFinderPanel
+  /// What the panel covers of the map when it is so tall.
+  let cover: (Double) -> Double
+  @ViewBuilder let content: (Double) -> Content
+
+  var body: some View {
+    // The cover is what is interpolated, not the height: it moves with what rides on the panel,
+    // whose offset the spring interpolates, where a height's cover is not straight.
+    EveryFrame(value: cover(drag.height(in: panel)), content: content)
+  }
+}
+
+/// Draws its content again on every frame of an animation of `value`: a view UIKit draws is handed
+/// only the value the animation ends on.
+private struct EveryFrame<Content: View>: View, Animatable {
+  var value: Double
+  @ViewBuilder let content: (Double) -> Content
+
+  var animatableData: Double {
+    get { value }
+    set { value = newValue }
+  }
+
+  var body: some View {
+    content(value)
   }
 }
 

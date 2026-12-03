@@ -4,7 +4,8 @@ import Observation
 /// Where the site finder's panel is and how it is moving. The detent it rests at, which the list
 /// lays out for, changes only once a move lands; while a finger or a spring moves it, only what
 /// rides on the panel's edge reads the move, so neither the first pull nor the letting go lays the
-/// list out again. The map makes room for ``target`` from the moment a spring sets off.
+/// list out again. The map follows the panel's edge, except for a glide set off on the way, which
+/// makes room for ``target`` from the moment the spring sets off.
 @MainActor
 @Observable
 public final class SiteFinderPanelDrag {
