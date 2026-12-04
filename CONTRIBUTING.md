@@ -277,7 +277,7 @@ and a device build answers
 `codesign -d --entitlements - .build/Build/Products/Debug-iphoneos/OpenDiving.app`. Without the
 line, neither names one.
 
-The scanner and the paste in the connect link pane take the same links on any build and any server.
+The scanner in the connect link pane takes the same links on any build and any server.
 
 ## Pull requests
 

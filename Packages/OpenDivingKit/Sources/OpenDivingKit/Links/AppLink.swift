@@ -68,8 +68,8 @@ public struct AppLink: Hashable, Sendable {
     self.init(origin: origin, target: target)
   }
 
-  /// What was scanned or pasted, as an address once trimmed, whether or not it is a link the app
-  /// opens. Nil for text that names no scheme.
+  /// What was scanned, as an address once trimmed, whether or not it is a link the app opens. Nil
+  /// for text that names no scheme.
   public static func url(given text: String) -> URL? {
     let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
     guard !trimmed.isEmpty, let url = URL(string: trimmed), url.scheme != nil else { return nil }

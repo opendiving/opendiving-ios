@@ -204,7 +204,7 @@ public final class ConnectLinkModel {
 
   // MARK: - Somebody else's link
 
-  /// Why the pane's scanner cannot run; the paste still can.
+  /// Why the pane's scanner cannot run.
   public enum ScannerUnavailable: Hashable, Sendable {
     /// The phone has no camera that reads codes.
     case unsupported
@@ -213,18 +213,16 @@ public final class ConnectLinkModel {
 
     public var reason: String {
       switch self {
-      case .unsupported: "This phone can't scan a code. Paste the link instead."
+      case .unsupported: "This phone can't scan a code."
       case .cameraRefused:
-        "OpenDiving isn't allowed to use the camera. Allow it in Settings to scan a code, or paste"
-          + " the link instead."
+        "OpenDiving isn't allowed to use the camera. Allow it in Settings to scan a code."
       }
     }
   }
 
   public static let othersTitle = "Somebody else's link"
   public static let othersNote =
-    "Scan their code or paste their link to add them to your people. Any link to a page the app"
-    + " has opens here too."
+    "Scan their code to add them to your people. The code of any page the app has opens here too."
   public static let scanButton = "Scan a code"
   public static let stopScanning = "Stop scanning"
   public static let scannerLabel = "Camera, reading a QR code"

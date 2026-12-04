@@ -3,9 +3,9 @@ import SwiftUI
 
 /// The profile's QR button's pane: the diver's connect link as a QR code to show, its reset and
 /// removal under it and the share in the top bar, or the way to make one while there is none; and
-/// under it a scanner and a paste for somebody else's link. A given link the app acts on closes
-/// the pane, its screen opening as it closes, and one it does not act on is answered here: a
-/// connect link on the flagship with the switch there, which closes the pane first.
+/// under it a scanner for somebody else's link. A scanned link the app acts on closes the pane,
+/// its screen opening as it closes, and one it does not act on is answered here: a connect link
+/// on the flagship with the switch there, which closes the pane first.
 struct ConnectLinkSheet: View {
   @Environment(Session.self) private var session
 
@@ -132,7 +132,7 @@ private struct ConnectLinkPane: View {
     }
   }
 
-  /// The scanner and the paste, and the answer to what they were given.
+  /// The scanner, and the answer to what it read.
   @ViewBuilder private var others: some View {
     Text(ConnectLinkModel.othersTitle)
       .font(.headline)
@@ -145,11 +145,13 @@ private struct ConnectLinkPane: View {
       Button(ConnectLinkModel.stopScanning) { isScanning = false }
         .accentRow()
     } else {
-      // The Paste button keeps its own width, so beside it the scanner's label would break.
-      ViewThatFits(in: .horizontal) {
-        HStack(spacing: 12) { scanAndPaste }
-        VStack(spacing: 12) { scanAndPaste }
+      Button {
+        Task { await startScanning() }
+      } label: {
+        Label(ConnectLinkModel.scanButton, systemImage: "qrcode.viewfinder")
+          .frame(maxWidth: .infinity)
       }
+      .brandBorderedButton()
       .controlSize(.large)
     }
     if let scannerUnavailable {
@@ -170,21 +172,6 @@ private struct ConnectLinkPane: View {
           .accentRow()
       }
     }
-  }
-
-  @ViewBuilder private var scanAndPaste: some View {
-    Button {
-      Task { await startScanning() }
-    } label: {
-      Label(ConnectLinkModel.scanButton, systemImage: "qrcode.viewfinder")
-        .frame(maxWidth: .infinity)
-    }
-    .brandBorderedButton()
-    // The system's control, which reads the pasteboard without asking.
-    PasteButton(payloadType: String.self) { strings in
-      give(strings.first ?? "")
-    }
-    .tint(Color.accentText)
   }
 
   private func startScanning() async {
