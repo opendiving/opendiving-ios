@@ -2,76 +2,113 @@ import Observation
 import SwiftUI
 
 /// Where the QR button's growth into the connect link's pane stands: 0 the button, 1 the pane. A
-/// tap on the button opens it, and closing it folds it back; nothing drags it.
+/// tap on the button opens it, and closing it folds it back; nothing drags it. The page's bars trade
+/// their buttons for the pane's as it starts to grow, and back as it starts to fold.
 ///
-/// The page's top bar trades its buttons for the pane's once the pane has grown, and trades them
-/// back before it folds: an item joining or leaving the bar lays the page out anew, which cuts
-/// short a growth or a fold under way.
+/// The progress is worked out from the clock at each frame, along a spring, rather than left to a
+/// SwiftUI animation: an item joining or leaving a bar lays the page out anew, which cuts an
+/// animation under way short, and the bars change in the middle of every move.
 @MainActor
 @Observable
 final class ConnectLinkMorph {
   /// Whether the pane is drawn over the page, from the tap to the end of closing.
   private(set) var isPresented = false
-  private(set) var progress: CGFloat = 0
-  /// Whether the pane stands open with its controls in the page's bars, from the end of its growth
-  /// to the start of its closing.
+  /// Whether the pane is open or opening, its controls in the page's bars.
   private(set) var isOpen = false
   /// Whether the pane has drawn its copy of the button where the button is, so the button can step
   /// aside and the progress can move.
   var coversButton = false {
     didSet {
       guard coversButton, !oldValue, let end = waitingEnd else { return }
-      settle(at: end)
+      move(to: end)
     }
   }
-  var animation: Animation = .spring(duration: 0.45, bounce: 0.15)
-  /// Where the progress settles once the pane can show it moving there.
+  /// A short ease in place of the spring, for Reduce Motion.
+  var reducesMotion = false
+  /// The move under way; nil at rest.
+  private(set) var motion: Motion?
+  private var resting: CGFloat = 0
+  /// Where the progress is headed, under way or once the pane can show it moving.
+  private var target: CGFloat = 0
   private var waitingEnd: CGFloat?
-  private var isClosing = false
+  /// Counts moves, so one cut short by the next does not settle where it was going.
+  private var moves = 0
 
-  /// How long the bar takes to trade its buttons back, before the pane folds.
-  private static let barTrade = Duration.milliseconds(300)
+  struct Motion {
+    let from: CGFloat
+    let to: CGFloat
+    /// The progress's speed as the move starts, carried over from one it cuts short.
+    let velocity: CGFloat
+    let start: Date
+  }
+
+  private static let spring = Spring(duration: 0.45, bounce: 0.15)
+  private static let ease: TimeInterval = 0.2
+
+  /// The progress at `date`; never short of the button, which the spring's bounce on the way back
+  /// would otherwise shrink the glass below just before the button stands in for it again.
+  func progress(at date: Date) -> CGFloat {
+    guard let motion else { return resting }
+    let time = date.timeIntervalSince(motion.start)
+    let span = motion.to - motion.from
+    let value: CGFloat
+    if reducesMotion {
+      let share = min(max(time / Self.ease, 0), 1)
+      value = motion.from + span * share * share * (3 - 2 * share)
+    } else {
+      value =
+        motion.from
+        + Self.spring.value(target: span, initialVelocity: motion.velocity, time: max(time, 0))
+    }
+    return max(value, 0)
+  }
 
   func open() {
     guard !isPresented else { return }
-    progress = 0
+    motion = nil
+    resting = 0
     Self.withoutAnimation { isPresented = true }
-    settle(at: 1)
+    move(to: 1)
   }
 
   func close() {
-    guard isPresented, !isClosing else { return }
-    isClosing = true
-    guard isOpen else { return settle(at: 0) }
-    withAnimation { isOpen = false }
-    Task {
-      try? await Task.sleep(for: Self.barTrade)
-      settle(at: 0)
-    }
+    guard isPresented, target != 0 else { return }
+    move(to: 0)
   }
 
-  private func settle(at end: CGFloat) {
+  private func move(to end: CGFloat) {
+    target = end
     guard coversButton else {
       waitingEnd = end
       return
     }
     waitingEnd = nil
-    withAnimation(animation) {
-      progress = end
-    } completion: { [weak self] in
-      guard let self, progress == end else { return }
-      if end == 1 {
-        guard !isClosing else { return }
-        withAnimation { isOpen = true }
-      } else {
+    let now = Date.now
+    motion = Motion(from: progress(at: now), to: end, velocity: velocity(at: now), start: now)
+    withAnimation { isOpen = end == 1 }
+    moves += 1
+    let move = moves
+    let duration = reducesMotion ? Self.ease : Self.spring.settlingDuration
+    Task {
+      try? await Task.sleep(for: .seconds(duration))
+      guard move == moves else { return }
+      motion = nil
+      resting = end
+      if end == 0 {
         coversButton = false
-        isClosing = false
         Self.withoutAnimation { isPresented = false }
       }
     }
   }
 
-  /// Shows or takes away the pane without a transition of its own: its scene animates what moves.
+  private func velocity(at date: Date) -> CGFloat {
+    guard let motion, !reducesMotion else { return 0 }
+    return Self.spring.velocity(
+      target: motion.to - motion.from, initialVelocity: motion.velocity,
+      time: date.timeIntervalSince(motion.start))
+  }
+
+  /// Shows or takes away the pane without a transition of its own: its scene draws what moves.
   private static func withoutAnimation(_ change: () -> Void) {
     var transaction = Transaction()
     transaction.disablesAnimations = true

@@ -62,19 +62,19 @@ private struct ConnectLinkPaneContent: View {
   var body: some View {
     GeometryReader { scene in
       let origin = scene.frame(in: .global).origin
-      ConnectLinkMorphScene(
-        progress: morph.progress, isOpen: morph.isOpen,
-        buttonFrame: buttonFrame.offsetBy(dx: -origin.x, dy: -origin.y), paneFrame: paneFrame,
-        codeFrame: codeFrame, address: isScanning ? nil : model.linkAddress, dimming: dimming,
-        close: close, pane: pane(in: scene.size))
+      // Every frame while it moves, from the clock: see ``ConnectLinkMorph``.
+      TimelineView(.animation(paused: morph.motion == nil)) { timeline in
+        ConnectLinkMorphScene(
+          progress: morph.progress(at: timeline.date), isOpen: morph.isOpen,
+          buttonFrame: buttonFrame.offsetBy(dx: -origin.x, dy: -origin.y), paneFrame: paneFrame,
+          codeFrame: codeFrame, address: isScanning ? nil : model.linkAddress, dimming: dimming,
+          close: close, pane: pane(in: scene.size))
+      }
     }
     .coordinateSpace(.named(Self.space))
     .ignoresSafeArea()
     .toolbar { chrome }
-    .onAppear {
-      morph.animation =
-        reduceMotion ? .easeInOut(duration: 0.2) : .spring(duration: 0.45, bounce: 0.15)
-    }
+    .onChange(of: reduceMotion, initial: true) { morph.reducesMotion = reduceMotion }
     .accessibilityAction(.escape, close)
     .sensoryFeedback(.success, trigger: copies)
     .onDisappear {
@@ -329,12 +329,11 @@ private struct BottomBarGap: ToolbarContent {
   }
 }
 
-/// The presentation at one point of its progress, redrawn at each point an animation passes
-/// through: the glass grows from the button's circle to the pane, the button's icon unfolds into
-/// the code as it moves to the code's place, the profile dims, and what else the pane holds fades
-/// in over the second half of the way.
-private struct ConnectLinkMorphScene<Pane: View>: View, Animatable {
-  var progress: CGFloat
+/// The presentation at one point of its progress: the glass grows from the button's circle to the
+/// pane, the button's icon unfolds into the code as it moves to the code's place, the page dims,
+/// and what else the pane holds fades in over the second half of the way.
+private struct ConnectLinkMorphScene<Pane: View>: View {
+  let progress: CGFloat
   let isOpen: Bool
   let buttonFrame: CGRect
   let paneFrame: CGRect?
@@ -344,13 +343,6 @@ private struct ConnectLinkMorphScene<Pane: View>: View, Animatable {
   let dimming: Double
   let close: () -> Void
   let pane: Pane
-
-  /// Never short of the button: the spring's bounce on the way back would otherwise shrink the
-  /// glass below the button's size just before the button stands in for it again.
-  var animatableData: CGFloat {
-    get { progress }
-    set { progress = max(newValue, 0) }
-  }
 
   var body: some View {
     let glass = buttonFrame.interpolated(to: paneFrame ?? buttonFrame, by: progress)
