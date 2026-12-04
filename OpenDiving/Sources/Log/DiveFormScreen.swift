@@ -46,7 +46,7 @@ struct DiveFormScreen: View {
             }
             .id(group)
             // Named, or the section takes the spacing of the tank card after it.
-            .listSectionSpacing(.default)
+            .listSectionSpacing(.form)
           }
         }
         if model.draft != nil {
