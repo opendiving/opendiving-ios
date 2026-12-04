@@ -81,7 +81,8 @@ extension QueuedWriteChanges {
     self.init(rows: rows, note: nil)
   }
 
-  /// Every record the lookups name, by the spelling a body gives its reference.
+  /// Every record the lookups name, by the spelling a body gives its reference. A copy's
+  /// references are `UUID`s, which encode in capitals, so a reference is looked up lowercased.
   static func names(_ tables: LookupTables) -> [String: String] {
     var names: [String: String] = [:]
     func add(_ ref: RecordRef, _ name: String) {
@@ -248,7 +249,7 @@ private struct Format {
       if case .string(let value) = members[key], !value.isEmpty { return value }
     }
     for (key, value) in members where key.hasSuffix("uuid") {
-      if case .string(let ref) = value, let name = names[ref] { return name }
+      if case .string(let ref) = value, let name = names[ref.lowercased()] { return name }
     }
     return nil
   }
@@ -267,7 +268,7 @@ private struct Format {
   }
 
   private func string(_ value: String, key: String) -> String {
-    if let name = names[value] { return name }
+    if let name = names[value.lowercased()] { return name }
     if value.hasPrefix(RecordRef.localPrefix) || UUID(uuidString: value) != nil {
       return "A record not on this phone"
     }

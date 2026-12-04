@@ -32,6 +32,35 @@ struct QueuedWriteChangesTests {
     #expect(changes.rows.last?.after == QueuedWriteChanges.empty)
   }
 
+  @Test func aMovedDiveNamesItsTripOnBothSides() async throws {
+    let world = try OutboxWorld()
+    try await world.load()
+    let (from, to) = (UUID(), UUID())
+    var object =
+      try JSONSerialization.jsonObject(with: KitFixture.data("dive-detail")) as? [String: Any]
+      ?? [:]
+    object["trip_uuid"] = from.uuidString.lowercased()
+    let read = try APICoding.decoder().decode(
+      DiveReadWithMixtures.self, from: JSONSerialization.data(withJSONObject: object))
+    world.cacheA.writeDive(AccountCache.Dive(dive: read), fetchedAt: Date())
+    world.cacheA.writeLookup(
+      [
+        TripLookupItem(ref: .server(from), name: "Dahab"),
+        TripLookupItem(ref: .server(to), name: "Sinai"),
+      ],
+      table: .trips)
+    world.offline()
+    let model = world.outbox()
+    var update = DiveUpdate()
+    update.trip = .value(.server(to))
+    let item = try model.queue(.updateDive(.server(read.dive.uuid), update))
+    await model.settled()
+
+    let trip = try #require(model.changes(item).rows.first { $0.label == "Trip" })
+    #expect(trip.before == "Dahab")
+    #expect(trip.after == "Sinai")
+  }
+
   @Test func aCreateNamesTheRecordsItPointsAt() async throws {
     let world = try OutboxWorld()
     try await world.load()
