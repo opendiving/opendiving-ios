@@ -20,7 +20,7 @@ struct TanksSection: View {
       ForEach(tanks.indices, id: \.self) { index in
         TankCard(model: model, index: index)
           .id(index == 0 ? AnyHashable(DiveFormGroup.tanks) : AnyHashable(index))
-          .listSectionSpacing(index == tanks.count - 1 ? .custom(8) : .default)
+          .listSectionSpacing(index == tanks.count - 1 ? .custom(8) : .form)
       }
       Section { addTank }
     }
