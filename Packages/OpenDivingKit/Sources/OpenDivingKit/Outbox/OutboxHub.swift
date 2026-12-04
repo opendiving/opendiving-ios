@@ -93,7 +93,7 @@ final class OutboxHub {
   /// list read before then shows the schedule as it was.
   var landedToggles: [UUID: (active: Bool, at: Date)] = [:]
   var lookupsRefresh: Task<Void, Never>?
-  var draftsRefresh: Task<Void, Never>?
+  var draftsRefresh: Task<Bool, Never>?
 
   private var observers: [WeakObserver] = []
   private var listObservers: [WeakListObserver] = []

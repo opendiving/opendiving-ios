@@ -184,12 +184,12 @@ public enum DiveComputerText {
     "\(count(dives)) waiting to upload"
   }
 
-  /// *3 dives from Shearwater Perdix 3*: a download's row on *Waiting to Sync*.
+  /// *3 dives from Shearwater Perdix 3*: a download's row on *Sync*.
   public static func fromComputer(_ dives: Int, _ computer: String) -> String {
     "\(count(dives)) from \(computer)"
   }
 
-  /// A download's stage on *Waiting to Sync* while it waits to go up.
+  /// A download's stage on *Sync* while it waits to go up.
   public static let waitingToUploadStage = "Waiting to upload"
 
   /// Beneath a download that waits, what its last upload met, as a queued write's row says it:

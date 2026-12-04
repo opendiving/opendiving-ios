@@ -47,6 +47,8 @@ public final class OutboxModel: AccountStoresObserver {
   /// The item being sent now.
   public private(set) var sending: UUID?
   public private(set) var isFlushing = false
+  /// When a flush last reached the server for this account (``OutboxStore/lastSynced()``).
+  public private(set) var lastSynced: Date?
   /// Whose stores these are; nil when there are none.
   public private(set) var account: UUID?
 
@@ -411,7 +413,7 @@ public final class OutboxModel: AccountStoresObserver {
         continue
       }
       if let task = hub.draftsRefresh {
-        await task.value
+        _ = await task.value
         continue
       }
       if let task = hub.lookupsRefresh {
@@ -447,6 +449,7 @@ public final class OutboxModel: AccountStoresObserver {
     guard let stores = AccountStores.current(session) else {
       (items, unreadable, notices, drafts, account, sending) = ([], [], [], [], nil, nil)
       isFlushing = false
+      lastSynced = nil
       return
     }
     let hub = OutboxHub.hub(for: stores.directory)
@@ -463,6 +466,7 @@ public final class OutboxModel: AccountStoresObserver {
     drafts = DiveDraftEntry.list(cached: stores.cache.diveDrafts?.value ?? [], items: items)
     sending = hub.sending
     isFlushing = hub.flush != nil
+    lastSynced = outbox.lastSynced()
   }
 
   func accountStoresChanged() { reload() }

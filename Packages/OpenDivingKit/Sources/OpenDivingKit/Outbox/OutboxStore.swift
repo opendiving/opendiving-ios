@@ -3,8 +3,8 @@ import Foundation
 /// One account's outbox on disk, in the account's directory: `Outbox/items/` with a file per
 /// queued write, `Outbox/files/` with the bytes of each card image waiting, named by its item,
 /// `Outbox/resolutions/` holding the `local → server` table a file per landed create, and
-/// `Outbox/notices/` for what the pending screen says once about a write that is done.
-/// Sign-out leaves it; ``ServerStateStore/forget(_:)`` removes it with the server's.
+/// `Outbox/notices/` for what the pending screen says once about a write that is done, and
+/// `Outbox/synced.json` for when a flush last reached the server. Sign-out leaves it; ``ServerStateStore/forget(_:)`` removes it with the server's.
 public struct OutboxStore: Sendable {
   /// How a create came back: named by the server, or never to be named.
   struct Resolution: Codable, Hashable, Sendable {
@@ -208,6 +208,24 @@ public struct OutboxStore: Sendable {
     noticeFolder.remove(KeptFolder<OutboxNotice>.name(for: id))
   }
 
+  // MARK: - The last sync
+
+  /// When a flush of this outbox last reached the server and read the account's drafts back:
+  /// what *Last synced* says. Nil before the first on this phone.
+  public func lastSynced() -> Date? {
+    syncFolder.read(Self.syncName)?.at
+  }
+
+  func recordSynced(at date: Date) {
+    try? syncFolder.write(SyncMark(at: date), name: Self.syncName)
+  }
+
+  private struct SyncMark: Codable, Hashable, Sendable {
+    let at: Date
+  }
+
+  private static let syncName = "synced.json"
+
   // MARK: - The account's name
 
   func accountLabel() -> AccountLabel? {
@@ -235,6 +253,8 @@ public struct OutboxStore: Sendable {
   }
 
   private var labelFolder: KeptFolder<AccountLabel> { KeptFolder(url: root) }
+
+  private var syncFolder: KeptFolder<SyncMark> { KeptFolder(url: root) }
 }
 
 /// A sentence the pending screen shows once about a write that is done but did not land as

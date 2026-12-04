@@ -2,7 +2,8 @@ import OpenDivingKit
 import SwiftUI
 
 /// *Settings*, pushed from the profile: a row per section in the web's order, the app — its
-/// appearance and its version — the server card with the servers screen, and last signing out.
+/// appearance, what waits to sync and its version — the server card with the servers screen,
+/// and last signing out.
 struct SettingsView: View {
   @Environment(Session.self) private var session
   @Environment(SignInFlow.self) private var signIn
@@ -37,6 +38,11 @@ private struct SettingsList: View {
           AppearanceScreen()
         } label: {
           Label(row: "Appearance", icon: .monitor)
+        }
+        NavigationLink {
+          PendingScreen()
+        } label: {
+          Label(row: PendingText.title, icon: .refreshCw)
         }
         LabeledContent {
           Text(Self.appVersion)
@@ -114,4 +120,6 @@ private struct SettingsList: View {
   .environment(session)
   .environment(SignInFlow(session: session))
   .environment(AppearanceModel(defaults: .standard))
+  .environment(OutboxModel(session: session))
+  .environment(InboxModel(session: session))
 }

@@ -468,7 +468,7 @@ struct DiveComputerListTests {
     #expect(!model.offersNotifications)
   }
 
-  // MARK: - Waiting to Sync
+  // MARK: - Sync
 
   @Test func waitingToSyncReadsEachArchiveAndTheDivesHeldForAZone() {
     let summary = DownloadSummary(

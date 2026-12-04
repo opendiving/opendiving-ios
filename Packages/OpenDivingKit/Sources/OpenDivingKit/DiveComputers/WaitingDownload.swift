@@ -1,6 +1,6 @@
 import Foundation
 
-/// One download *Waiting to Sync* lists: *3 dives from Shearwater Perdix 3* over where it stands
+/// One download *Sync* lists: *3 dives from Shearwater Perdix 3* over where it stands
 /// — waiting to upload, the server's sentence where it refused the archive with one, or the time
 /// zone its dives wait for.
 public struct WaitingDownload: Hashable, Sendable, Identifiable {

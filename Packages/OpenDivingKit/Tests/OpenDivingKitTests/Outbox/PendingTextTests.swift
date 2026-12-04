@@ -159,4 +159,20 @@ struct PendingTextTests {
       PendingText.title(of: Self.item(.updatePerson(ref, PersonUpdate(name: "Sam"))))
         == "Changes to person: Sam")
   }
+
+  @Test func theLastSyncSaysItsDayAgainstNowsAndNeverBeforeTheFirst() throws {
+    let utc = try #require(TimeZone(identifier: "UTC"))
+    // 2026-10-25 14:02 UTC.
+    let synced = Date(timeIntervalSince1970: 1_792_936_920)
+    #expect(PendingText.lastSynced(nil) == "Not synced on this phone yet")
+    #expect(
+      PendingText.lastSynced(synced, in: utc, relativeTo: synced.addingTimeInterval(3600))
+        == "Last synced today, 14:02")
+    #expect(
+      PendingText.lastSynced(synced, in: utc, relativeTo: synced.addingTimeInterval(86_400))
+        == "Last synced yesterday, 14:02")
+    #expect(
+      PendingText.lastSynced(synced, in: utc, relativeTo: synced.addingTimeInterval(3 * 86_400))
+        == "Last synced Oct 25, 2026, 14:02")
+  }
 }

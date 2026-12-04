@@ -7,8 +7,9 @@ import Testing
   import FoundationNetworking
 #endif
 
-/// What the queue does with no route, what a landed write tells the lists, what a failed edit
-/// leaves on the dive's page, and what a 404 for a dive takes off the phone.
+/// What the queue does with no route, when it marks the account synced, what a landed write tells
+/// the lists, what a failed edit leaves on the dive's page, and what a 404 for a dive takes off
+/// the phone.
 @MainActor
 struct OutboxRouteTests {
   private static let dive = UUID(uuidString: "9c890a72-f1cb-5eef-ae82-3ed803b61f17")!
@@ -98,6 +99,41 @@ struct OutboxRouteTests {
     #expect(model.items.map(\.operation) == [.createDive(Bodies.dive())])
     #expect(model.drafts.isEmpty)
     #expect(world.server.writes.isEmpty)
+  }
+
+  // MARK: - The last sync
+
+  @Test func aFlushMarksTheAccountSyncedOnlyWhenTheServerAnswers() async throws {
+    let route = SwitchedRoute()
+    let world = try OutboxWorld(connectivity: route)
+    let model = world.outbox()
+    #expect(model.lastSynced == nil)
+    let before = Date()
+    try await world.load(model)
+    let synced = try #require(model.lastSynced)
+    #expect(synced >= before)
+    #expect(world.storesA.lastSynced() == synced)
+
+    route.isRouteAvailable = false
+    world.offline()
+    try model.queue(.createDive(Bodies.dive()))
+    model.syncNow()
+    await model.settled()
+    #expect(model.lastSynced == synced)
+
+    route.isRouteAvailable = true
+    world.server.override { _, _ in throw URLError(.cannotConnectToHost) }
+    model.handle(.becameActive)
+    await model.settled()
+    #expect(model.lastSynced == synced)
+
+    world.online()
+    model.handle(.routeAppeared)
+    await model.settled()
+    #expect(model.items.isEmpty)
+    let later = try #require(model.lastSynced)
+    #expect(later > synced)
+    #expect(try world.relaunched().outbox().lastSynced == later)
   }
 
   // MARK: - Lists
