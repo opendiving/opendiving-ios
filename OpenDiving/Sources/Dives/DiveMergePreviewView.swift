@@ -45,7 +45,8 @@ struct DiveMergePreviewView: View {
     .padding(.vertical, 4)
   }
 
-  /// One computer's dives hanging from the surface, each as deep as it went against the deepest.
+  /// One computer's dives hanging from the surface, each the lane's full depth with its curve on
+  /// the depth scale every lane shares.
   private struct LaneView: View {
     let blocks: [DiveMergePreview.Block]
 
@@ -66,7 +67,7 @@ struct DiveMergePreviewView: View {
                 }
               }
               .clipShape(shape)
-              .frame(width: max(block.width * size.width, 1), height: block.height * size.height)
+              .frame(width: max(block.width * size.width, 1), height: size.height)
               .offset(x: block.start * size.width)
           }
         }

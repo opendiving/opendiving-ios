@@ -40,6 +40,7 @@ struct DiveMergeContentTests {
     #expect(rows.map(\.number) == ["#1", "#2", "#3", "#4", "#5", "#6", "#7"])
     #expect(rows.map(\.start) == ["10:41", "10:49", "10:54", "11:06", "11:13", "11:26", "12:06"])
     #expect(rows[0].figures == "6min · 5 m")
+    #expect(rows[0].device == nil)
     #expect(rows.map(\.isChecked) == [true, true, true, true, true, true, false])
     #expect(rows.map(\.isCurrent) == [false, false, true, false, false, false, false])
     #expect(rows[0].surfaceBefore == nil)
@@ -57,8 +58,9 @@ struct DiveMergeContentTests {
     let shown = DiveMergeRow.rows(
       rows, current: 3, span: DiveMergeSpan.initial(rows, current: 3), units: .metric,
       today: today)
-    #expect(shown[0].figures == "7min · 8 m · Shearwater Perdix 2 · WALKP001 (P)")
-    #expect(shown[1].figures.hasSuffix("Suunto Ocean · WALKO001 (O)"))
+    #expect(shown[0].figures == "7min · 8 m")
+    #expect(shown[0].device == "Shearwater Perdix 2 · WALKP001 (P)")
+    #expect(shown[1].device == "Suunto Ocean · WALKO001 (O)")
     // Overlapping dives state no surface time.
     #expect(shown[1].surfaceBefore == nil)
     #expect(shown[4].surfaceBefore == "6min at the surface")
@@ -78,10 +80,10 @@ struct DiveMergeContentTests {
     #expect(abs(last.start + last.width - 1) < 1e-9)
     // The 11:13 dive is 11 of the 50 minutes from 10:41 to 11:31.
     #expect(abs(blocks[4].width - 0.22) < 1e-9)
-    // The deepest fills the lane; a 5 m dive five ninths of it.
-    #expect(blocks[4].height == 1)
-    #expect(abs(blocks[0].height - 5.0 / 9) < 1e-9)
-    #expect(blocks[0].outline.max() == 1)
+    // One depth scale for every block: the deepest curve reaches the lane's foot, a 5 m dive's
+    // five ninths of the way down.
+    #expect(blocks[4].outline.max() == 1)
+    #expect(abs((blocks[0].outline.max() ?? 0) - 5.0 / 9) < 1e-9)
     #expect(preview.startClock == "10:41")
     #expect(preview.endClock == "11:31")
     #expect(preview.facts == "38min in the water · 12min at the surface · 9 m")
@@ -92,7 +94,7 @@ struct DiveMergeContentTests {
     let candidates = try session()
     let preview = DiveMergePreview.of(
       candidates, span: DiveMergeSpan(first: 2, last: 2), units: .metric)
-    #expect(preview.headline == "Pick at least one more dive to merge with this one.")
+    #expect(preview.headline == "Pick at least one more dive to merge.")
     #expect(preview.facts == "9min in the water · 8 m")
   }
 
