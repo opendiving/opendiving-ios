@@ -15,15 +15,21 @@ import Observation
 public final class TripDetailModel: AccountStoresObserver, AccountListsObserver {
   public let tripUUID: UUID
   public private(set) var phase: DetailPhase<TripRead> = .loading
-  /// When the phone's copy on screen was fetched, once a read has ended and left it there —
-  /// failed, refused for want of a route, or cut short — until one lands in its place. Nil while
-  /// the first read behind the copy is on its way, so one that lands never flashes the line
-  /// saying how old the copy is.
-  public var lastUpdated: Date? { copyOutlivedRead ? fetchedAt : nil }
+  /// When the phone's copy on screen was fetched: while the phone has no route, and once a read
+  /// has ended and left a kept copy there — failed, refused for want of a route, or cut short —
+  /// until one lands in its place. Nil while a read behind the copy is on its way with a route,
+  /// so one that lands never flashes the line saying how old the copy is.
+  public var lastUpdated: Date? {
+    if copyOutlivedRead, let fetchedAt { return fetchedAt }
+    guard session.isWithoutRoute, phase.isLoaded else { return nil }
+    return fetchedAt ?? readAt
+  }
   /// A read has ended since the copy on screen was shown, without taking its place.
   private var copyOutlivedRead = false
   /// When the cache's copy on screen was fetched; nil once this visit's read has landed.
   private(set) var fetchedAt: Date?
+  /// When this visit's read behind the copy on screen landed.
+  private var readAt: Date?
   /// The contacts read so far, by uuid. One that failed to read is left out, and the card
   /// draws the part or the line without it.
   public private(set) var contacts: [UUID: ContactRead] = [:]
@@ -122,6 +128,7 @@ public final class TripDetailModel: AccountStoresObserver, AccountListsObserver 
       let trip = try await session.routedClient().trip(tripUUID)
       skippedForRoute = false
       fetchedAt = nil
+      readAt = Date()
       phase = .loaded(trip)
       keep(trip, fetchedUnder: stores)
       watchStores()
@@ -131,6 +138,7 @@ public final class TripDetailModel: AccountStoresObserver, AccountListsObserver 
       if next == .notFound {
         cacheForAnswer(fetchedUnder: stores, session: session)?.removeTrip(tripUUID)
         fetchedAt = nil
+        readAt = nil
       }
       if !wasLoaded || next == .notFound { phase = next }
     }

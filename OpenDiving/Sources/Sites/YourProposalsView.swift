@@ -71,7 +71,7 @@ private struct ProposalsContent: View {
     .navigationDestination(isPresented: $adding) {
       DiveSiteFormView(mode: .create, visibility: .public)
     }
-    .task { await any.load() }
+    .task { await any.showFollowingRoute() }
     .proposalWithdrawalAlert(model.withdrawal)
     .alert(
       DiveSiteProposalSummary.showProposerRefused,
@@ -192,7 +192,7 @@ private struct ProposalTabs: View {
       }
     }
     .bubbleRefreshable { await model.refresh() }
-    .task(id: tab) { await list.load() }
+    .task(id: tab) { await list.showFollowingRoute() }
   }
 
   /// How far the head has gone into the bar, from none at rest to all once the tabs reach it.

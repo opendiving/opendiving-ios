@@ -13,15 +13,21 @@ import Observation
 public final class DiveSiteDetailModel: AccountStoresObserver, ReloadingListObserver {
   public let siteUUID: UUID
   public private(set) var phase: DetailPhase<DiveSiteRead> = .loading
-  /// When the phone's copy on screen was fetched, once a read has ended and left it there —
-  /// failed, refused for want of a route, or cut short — until one lands in its place. Nil while
-  /// the first read behind the copy is on its way, so one that lands never flashes the line
-  /// saying how old the copy is.
-  public var lastUpdated: Date? { copyOutlivedRead ? fetchedAt : nil }
+  /// When the phone's copy on screen was fetched: while the phone has no route, and once a read
+  /// has ended and left a kept copy there — failed, refused for want of a route, or cut short —
+  /// until one lands in its place. Nil while a read behind the copy is on its way with a route,
+  /// so one that lands never flashes the line saying how old the copy is.
+  public var lastUpdated: Date? {
+    if copyOutlivedRead, let fetchedAt { return fetchedAt }
+    guard session.isWithoutRoute, phase.isLoaded else { return nil }
+    return fetchedAt ?? readAt
+  }
   /// A read has ended since the copy on screen was shown, without taking its place.
   private var copyOutlivedRead = false
   /// When the cache's copy on screen was fetched; nil once this visit's read has landed.
   private var fetchedAt: Date?
+  /// When this visit's read behind the copy on screen landed.
+  private var readAt: Date?
   public let dives: PagedList<DiveListItem>
   public private(set) var species: SpeciesSeen = .none
   public let photos: SpeciesCardPhotos
@@ -125,6 +131,7 @@ public final class DiveSiteDetailModel: AccountStoresObserver, ReloadingListObse
       let site = try await session.routedClient().diveSite(siteUUID)
       skippedForRoute = false
       fetchedAt = nil
+      readAt = Date()
       phase = .loaded(site)
       keep(site, fetchedUnder: stores)
       watchStores()
@@ -134,6 +141,7 @@ public final class DiveSiteDetailModel: AccountStoresObserver, ReloadingListObse
       if next == .notFound {
         cacheForAnswer(fetchedUnder: stores, session: session)?.removeSite(siteUUID)
         fetchedAt = nil
+        readAt = nil
       }
       if !wasLoaded || next == .notFound { phase = next }
     }

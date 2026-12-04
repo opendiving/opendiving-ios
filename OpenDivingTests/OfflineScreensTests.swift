@@ -71,8 +71,7 @@ struct OfflineScreensTests {
   /// Loads `make`'s list online under account A, then opens it again under a session whose
   /// every request hangs, and reads what it shows before the stub is released and after.
   private func showsItsCopy<Item: Codable & Sendable>(
-    page route: String, _ answer: StubTransport.Response, routeAvailable: Bool = true,
-    _ make: (Session) -> PagedList<Item>
+    page route: String, _ answer: StubTransport.Response, _ make: (Session) -> PagedList<Item>
   ) async throws -> (shown: Int, lastUpdated: Date?, afterRelease: Int, lastUpdatedAfter: Date?) {
     let directory = F.directory()
     let online = F.signedIn(
@@ -85,8 +84,7 @@ struct OfflineScreensTests {
     await make(online).load()
 
     let held = HeldTransport()
-    let offline = F.signedIn(
-      directory, transport: held, connectivity: FakePath(isRouteAvailable: routeAvailable))
+    let offline = F.signedIn(directory, transport: held, connectivity: FakePath())
     let list = make(offline)
     let load = Task { await list.load() }
     // The copy goes up before the fetch leaves, and the fetch crosses the client's actor before
@@ -109,13 +107,57 @@ struct OfflineScreensTests {
     #expect(result.lastUpdatedAfter != nil)
   }
 
-  /// With no route, the copy says how old it is while its fetch waits for one.
-  @Test func theDivesListSaysHowOldItsCopyIsWhileOffline() async throws {
-    let result = try await showsItsCopy(
-      page: "GET dives", .json(DivePreviewData.page), routeAvailable: false
-    ) { ProfileDives.list($0) }
-    #expect(result.shown == 1)
-    #expect(result.lastUpdated != nil)
+  /// Loads `make`'s list online under account A, then opens and pulls it under a session with no
+  /// route: the copy says how old it is at once, and nothing is asked for, so neither waits out
+  /// the minute a request waits for a route.
+  private func showsItsCopyAtOnceWithNoRoute<Item: Codable & Sendable>(
+    page route: String, _ answer: StubTransport.Response, _ make: (Session) -> PagedList<Item>,
+    sourceLocation: SourceLocation = #_sourceLocation
+  ) async throws {
+    let directory = F.directory()
+    let online = F.signedIn(
+      directory,
+      transport: StubTransport { request in
+        if let answer = F.account(request) { return answer }
+        return StubTransport.routeKey(request) == route ? answer : F.notFound
+      })
+    try await online.loadAccount()
+    await make(online).load()
+
+    let held = HeldTransport()
+    let list = make(
+      F.signedIn(directory, transport: held, connectivity: FakePath(isRouteAvailable: false)))
+    let load = Task { await list.load() }
+    #expect(await F.eventually(5) { list.lastUpdated != nil }, sourceLocation: sourceLocation)
+    #expect(list.items.count == 1, sourceLocation: sourceLocation)
+    let pull = Task { await list.refresh() }
+    let pulled = await F.eventually(5) { list.pageError == .noRoute }
+    #expect(pulled, sourceLocation: sourceLocation)
+    #expect(list.items.count == 1, sourceLocation: sourceLocation)
+    #expect(list.lastUpdated != nil, sourceLocation: sourceLocation)
+    #expect(held.routes.isEmpty, sourceLocation: sourceLocation)
+    // A list that did ask would wait on it for good.
+    held.release()
+    await load.value
+    await pull.value
+  }
+
+  @Test func theDivesListShowsItsCopyAtOnceWithNoRoute() async throws {
+    try await showsItsCopyAtOnceWithNoRoute(page: "GET dives", .json(DivePreviewData.page)) {
+      ProfileDives.list($0)
+    }
+  }
+
+  @Test func theTripsListShowsItsCopyAtOnceWithNoRoute() async throws {
+    try await showsItsCopyAtOnceWithNoRoute(page: "GET trips", F.page(F.trip)) {
+      ProfileTrips.list($0)
+    }
+  }
+
+  /// With nothing kept and no route, the lists say they show once the server can be reached.
+  @Test func aProfileListNeverShownSaysItShowsOnceTheServerCanBeReached() {
+    #expect(ProfileDives.failure(.noRoute) == OfflineText.logbookNotShown)
+    #expect(ProfileTrips.failure(.noRoute) == OfflineText.tripsNotShown)
   }
 
   @Test func theTripsListShowsWhatItLastLoadedBeforeTheFetchAnswers() async throws {

@@ -15,7 +15,7 @@ struct ProfileDives: View {
     let rows = engine?.downloadRows(units: units) ?? []
     LazyVStack(spacing: 12) {
       // What is waiting to sync, and the dives on their way, show however the list stands:
-      // offline with nothing kept, the first page is a minute away.
+      // offline with nothing kept, the logbook has only a sentence to show.
       PendingSection(countsDownloads: Self.pendingCountsDownloads)
       // Above the logbook rather than among its dives by date, which a paged list cannot place
       // without every page.
@@ -27,7 +27,7 @@ struct ProfileDives: View {
         EmptyOrErrorView(status: .loading)
           .padding(.top, 32)
       case .failed(let error):
-        EmptyOrErrorView(status: .failed(message: error.message)) {
+        EmptyOrErrorView(status: .failed(message: Self.failure(error))) {
           Task { await list.refresh() }
         }
       case .loaded where Self.showsEmpty(dives: list.items.count, rows: rows.count):
@@ -68,11 +68,17 @@ extension ProfileDives {
   /// *No dives logged yet* yields to a dive on its way.
   static func showsEmpty(dives: Int, rows: Int) -> Bool { dives == 0 && rows == 0 }
 
-  /// The logbook's list, over the account's copy of the pages it has shown.
+  /// The logbook's list, over the account's copy of the pages it has shown; with no route it asks
+  /// for nothing.
   static func list(_ session: Session) -> PagedList<DiveListItem> {
-    PagedList(session: session, cache: .dives) { client, page, itemsPerPage in
+    PagedList(session: session, cache: .dives, routed: true) { client, page, itemsPerPage in
       try await client.dives(page: page, itemsPerPage: itemsPerPage)
     }
+  }
+
+  /// What a failed first page says: offline, that the logbook shows once it can be read.
+  static func failure(_ error: APIError) -> String {
+    error.isUnreachable ? OfflineText.logbookNotShown : error.message
   }
 }
 

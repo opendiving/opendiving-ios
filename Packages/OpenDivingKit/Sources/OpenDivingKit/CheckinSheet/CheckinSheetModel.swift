@@ -9,8 +9,11 @@ import Observation
 public final class CheckinSheetModel {
   public private(set) var sheet: CheckinSheet?
   public private(set) var isRefreshing = false
-  /// Why the last refresh failed, shown beside the *last updated* line; nil once one lands.
+  /// Why the last refresh failed, shown under the *last updated* line; nil once one lands.
   public private(set) var refreshError: String?
+  /// A refresh has ended since the sheet on screen was read without taking its place: skipped
+  /// for want of a route, failed, or cut short.
+  private var sheetOutlivedRefresh = false
 
   @ObservationIgnored private let session: Session
 
@@ -21,6 +24,17 @@ public final class CheckinSheetModel {
   /// Whether a refresh can run; signed out, the view offers *Sign in to refresh* instead.
   public var isSignedIn: Bool {
     if case .signedIn = session.state { true } else { false }
+  }
+
+  /// When the sheet on screen was read: while the phone has no route, once a refresh has ended
+  /// and left it there, and always signed out, with nothing to refresh it from. Nil while a
+  /// refresh behind it is on its way with a route, so one that lands never flashes the line
+  /// saying how old the sheet is.
+  public var lastUpdated: Date? {
+    guard let sheet, !isSignedIn || sheetOutlivedRefresh || session.isWithoutRoute else {
+      return nil
+    }
+    return sheet.updatedAt
   }
 
   public var content: CheckinSheetContent? {
@@ -38,6 +52,7 @@ public final class CheckinSheetModel {
   public func refresh() async {
     guard isSignedIn, !isRefreshing, let store else { return }
     guard session.connectivity.isRouteAvailable else {
+      sheetOutlivedRefresh = true
       if sheet == nil { refreshError = APIError.noRoute.message }
       return
     }
@@ -45,11 +60,13 @@ public final class CheckinSheetModel {
     defer { isRefreshing = false }
     do {
       sheet = try await store.refresh(with: session)
+      sheetOutlivedRefresh = false
       refreshError = nil
-    } catch let error as APIError {
-      refreshError = error.message
     } catch {
-      refreshError = String(describing: error)
+      sheetOutlivedRefresh = true
+      // A refresh cut short has no outcome to report.
+      guard !Task.isCancelled else { return }
+      refreshError = (error as? APIError)?.message ?? String(describing: error)
     }
   }
 

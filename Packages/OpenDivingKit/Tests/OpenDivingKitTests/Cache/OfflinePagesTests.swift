@@ -263,6 +263,23 @@ struct OfflinePagesTests {
     #expect(model.lastUpdated != nil)
   }
 
+  /// A trip this visit read is no kept copy, but with the route gone it is the phone's.
+  @Test func aTripReadThisVisitIsDatedWhileThePhoneHasNoRoute() async throws {
+    let route = RouteSwitch(available: true)
+    let first = try world()
+    let world = try first.relaunched(connectivity: route)
+    try await world.load()
+    let model = TripDetailModel(session: world.session, tripUUID: tripUUID)
+    await model.load()
+    #expect(model.phase.isLoaded)
+    #expect(model.lastUpdated == nil)
+
+    route.isRouteAvailable = false
+    #expect(model.lastUpdated != nil)
+    route.isRouteAvailable = true
+    #expect(model.lastUpdated == nil)
+  }
+
   @Test func aTripNeverOpenedFailsAtOnceAndLoadsWhenARouteAppears() async throws {
     let route = RouteSwitch()
     let world = try world().relaunched(connectivity: route)

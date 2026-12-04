@@ -15,12 +15,9 @@ public struct CheckinSheetContent: Hashable, Sendable {
   /// One group of rows per contact, in call order.
   public let emergencyContacts: [[Figure]]
   public let cards: [CheckinCardContent]
-  /// `Last updated Oct 23, 2026, 14:05`.
-  public let lastUpdated: String
 
-  /// `today` decides which cards read as expiring; `timeZone` is the one the *last
-  /// updated* time prints in.
-  public init(_ sheet: CheckinSheet, today: CalendarDate, timeZone: TimeZone = .current) {
+  /// `today` decides which cards read as expiring.
+  public init(_ sheet: CheckinSheet, today: CalendarDate) {
     name = sheet.name
     portrait = sheet.portrait
     let details = sheet.details
@@ -50,8 +47,5 @@ public struct CheckinSheetContent: Hashable, Sendable {
       ].compactMap { $0 }
     }.filter { !$0.isEmpty }
     cards = sheet.cards.map { CheckinCardContent($0, today: today) }
-    lastUpdated =
-      "Last updated "
-      + DateText.inSentence(DateText.dateTime(sheet.updatedAt, in: timeZone))
   }
 }

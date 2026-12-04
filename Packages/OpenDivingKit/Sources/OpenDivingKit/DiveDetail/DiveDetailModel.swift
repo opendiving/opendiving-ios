@@ -31,11 +31,15 @@ public final class DiveDetailModel: AccountStoresObserver {
   public private(set) var neighbors: DiveNeighbors?
   /// A step of the pager is on its way; the dive being left stays on screen until it lands.
   public private(set) var isStepping = false
-  /// When the phone's copy on screen was fetched, once a read has ended and left it there —
-  /// failed, refused for want of a route, or cut short — until one lands in its place. Nil while
-  /// the first read behind the copy is on its way, so one that lands never flashes the line
-  /// saying how old the copy is.
-  public var lastUpdated: Date? { copyOutlivedRead ? fetchedAt : nil }
+  /// When the phone's copy on screen was fetched: while the phone has no route, and once a read
+  /// has ended and left a kept copy there — failed, refused for want of a route, or cut short —
+  /// until one lands in its place. Nil while a read behind the copy is on its way with a route,
+  /// so one that lands never flashes the line saying how old the copy is.
+  public var lastUpdated: Date? {
+    if copyOutlivedRead, let fetchedAt { return fetchedAt }
+    guard session.isWithoutRoute, case .loaded = phase else { return nil }
+    return fetchedAt ?? baseAt
+  }
   /// A read has ended since the copy on screen was shown, without taking its place.
   private var copyOutlivedRead = false
   /// When the dive shown was fetched, while it is the cache's rather than this visit's.

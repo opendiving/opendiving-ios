@@ -29,7 +29,6 @@ extension CertificationListView {
 
 private struct CertificationListContent: View {
   @State var list: PagedList<CertificationRead>
-  @Environment(Session.self) private var session
   @State private var creating = false
   @State private var opened: CertificationRead?
 
@@ -86,7 +85,7 @@ private struct CertificationListContent: View {
     .navigationDestination(isPresented: $creating) {
       CertificationFormView(mode: .create)
     }
-    .task { await list.showFollowingRoute(session) }
+    .task { await list.showFollowingRoute() }
   }
 }
 

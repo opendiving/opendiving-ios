@@ -111,6 +111,12 @@ public enum OfflineText {
   public static let divesNotShown =
     "These dives have not been listed on this phone, so they show once the server can be"
     + " reached."
+  /// The profile's *Dives* never listed, which only the server can show.
+  public static let logbookNotShown =
+    "Your dives have not been listed on this phone, so they show once the server can be reached."
+  /// The profile's *Trips* never listed.
+  public static let tripsNotShown =
+    "Your trips have not been listed on this phone, so they show once the server can be reached."
   /// More's *Gear* never listed, which only the server can show.
   public static let gearNotShown =
     "Your gear has not been listed on this phone, so it shows once the server can be reached."
