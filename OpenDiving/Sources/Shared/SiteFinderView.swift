@@ -592,8 +592,9 @@ extension SiteFinderView where Site == EmptyView, SiteAction == EmptyView {
   }
 }
 
-/// Hands what it draws how much of the map the panel covers on every frame of a move, so that only
-/// that, and not the whole finder, is drawn again on each.
+/// Hands what it draws how much of the map the panel covers on every frame of a move, from what it
+/// covers at its lowest to what it covers at its half, so that only that, and not the whole
+/// finder, is drawn again on each.
 private struct FollowsPanel<Content: View>: View {
   let drag: SiteFinderPanelDrag
   let panel: SiteFinderPanel
@@ -602,9 +603,16 @@ private struct FollowsPanel<Content: View>: View {
   @ViewBuilder let content: (Double) -> Content
 
   var body: some View {
+    let lowest = cover(panel.height(.collapsed))
+    let half = cover(panel.height(.half))
     // The cover is what is interpolated, not the height: it moves with what rides on the panel,
     // whose offset the spring interpolates, where a height's cover is not straight.
-    EveryFrame(value: cover(drag.height(in: panel)), content: content)
+    EveryFrame(value: cover(drag.height(in: panel))) { covered in
+      // Every move ends at one of the two, which the spring carries the panel a little past and
+      // back. The map holds there: following, its zoom would cross a whole level it rests on or
+      // just by, and the groups and labels of the level past it would flash up for that moment.
+      content(min(half, max(lowest, covered)))
+    }
   }
 }
 
