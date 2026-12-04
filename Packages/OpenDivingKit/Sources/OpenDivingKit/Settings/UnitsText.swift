@@ -44,7 +44,5 @@ public enum UnitsText {
   }
 
   /// Under the units sheet a long press on a field's unit toggle opens.
-  public static let toggleSheetDescription =
-    "Your account's units, as Preferences sets them on every device you sign in from. Saving"
-    + " also switches every field you switched on this phone back to them."
+  public static let toggleSheetDescription = "Your account's units, on every device."
 }
