@@ -1,5 +1,3 @@
-import AVFoundation
-import Combine
 import OpenDivingKit
 import SwiftUI
 import UIKit
@@ -41,13 +39,14 @@ private struct ConnectLinkPaneContent: View {
   @State private var model: ConnectLinkModel
   /// The camera is on, under the pane, from the tap on *Scan a code*.
   @State private var isScanning = false
-  /// The camera is shown once it runs, softened around the pane and through it as a window, the
-  /// glass and code fading as it comes: until it draws, its view is clear.
+  /// The camera is shown, softened around the pane and through it as a window, the glass and code
+  /// fading as it comes: until it draws, the pane shows the wash's shade.
   @State private var showsCamera = false
   /// The camera is whole where the pane is, under the glass, for as long as the pane is any part
   /// of a window onto it: fading there with the rest, it would let the page through the window.
   @State private var cameraFillsPane = false
-  /// Counts the times the camera is turned on, so a wait for one does not show the next.
+  /// Counts the times the camera is turned on, so the end of one's fading out does not turn off
+  /// the next.
   @State private var scans = 0
   @State private var scannerUnavailable: ConnectLinkModel.ScannerUnavailable?
   @State private var answer: GivenLinkAnswer?
@@ -69,8 +68,9 @@ private struct ConnectLinkPaneContent: View {
   }
 
   static let corner = 32.0
-  private static let cameraFade = Animation.easeInOut(duration: 0.25)
-  private static let behindGlass = Animation.easeOut(duration: 0.1)
+  static let cameraFade = Animation.easeInOut(duration: 0.25)
+  /// Behind the glass, ahead of the window, which opens slowly at first.
+  static let behindGlass = Animation.easeOut(duration: 0.1)
   nonisolated private static let space = "ConnectLinkPane.scene"
   /// The code's side at rest.
   static let codeSide = 256.0
@@ -96,17 +96,6 @@ private struct ConnectLinkPaneContent: View {
     .onChange(of: reduceMotion, initial: true) { morph.reducesMotion = reduceMotion }
     .accessibilityAction(.escape, close)
     .sensoryFeedback(.success, trigger: copies)
-    // The camera's session runs a moment before its first frame is drawn.
-    .onReceive(
-      NotificationCenter.default.publisher(for: AVCaptureSession.didStartRunningNotification)
-        .receive(on: DispatchQueue.main)
-    ) { _ in
-      let scan = scans
-      Task {
-        try? await Task.sleep(for: .milliseconds(200))
-        showCamera(scan)
-      }
-    }
     .onDisappear {
       if let handedOver { presenter?.open(handedOver) }
       if let switching, let signIn {
@@ -304,18 +293,12 @@ private struct ConnectLinkPaneContent: View {
     scannerUnavailable = await QRCodeScanner.unavailable()
     guard scannerUnavailable == nil else { return }
     scans += 1
-    let scan = scans
-    isScanning = true
-    // Shown at the latest after this, should no word come that it runs.
-    try? await Task.sleep(for: .seconds(1.5))
-    showCamera(scan)
-  }
-
-  private func showCamera(_ scan: Int) {
-    guard scan == scans, isScanning, !showsCamera else { return }
-    // Behind the glass, ahead of the window, which opens slowly at first.
-    withAnimation(Self.behindGlass) { cameraFillsPane = true }
-    withAnimation(Self.cameraFade) { showsCamera = true }
+    // Its fading in is the camera's arrival, which the scene animates.
+    cameraFillsPane = true
+    withAnimation(Self.cameraFade) {
+      isScanning = true
+      showsCamera = true
+    }
   }
 
   /// The code back over the camera, which is turned off once it is hidden.
@@ -428,13 +411,12 @@ private struct ConnectLinkMorphScene<Pane: View, Camera: View>: View {
           .position(x: glass.midX, y: glass.midY)
           .opacity(cameraFillsPane ? 1 : 0)
           .accessibilityHidden(true)
+          .transition(.opacity.animation(ConnectLinkPaneContent.behindGlass))
         camera
           .frame(maxWidth: .infinity, maxHeight: .infinity)
           .mask {
             ZStack(alignment: .topLeading) {
-              // Never quite clear while it waits: a camera taken for hidden draws nothing, and
-              // would start only as it is shown, a frame or two late.
-              Rectangle().opacity(showsCamera ? 1 : 0.01)
+              Rectangle().opacity(showsCamera ? 1 : 0)
               shape
                 .frame(width: glass.width, height: glass.height)
                 .position(x: glass.midX, y: glass.midY)
@@ -443,7 +425,7 @@ private struct ConnectLinkMorphScene<Pane: View, Camera: View>: View {
           }
           .accessibilityLabel(ConnectLinkModel.scannerLabel)
           .accessibilityHidden(!showsCamera)
-          .transition(.identity)
+          .transition(.opacity.animation(ConnectLinkPaneContent.cameraFade))
       }
       BackdropBlur(amount: 0.3)
         .opacity(progress)
