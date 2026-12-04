@@ -53,7 +53,7 @@ struct PendingScreen: View {
       }
       if isEmpty {
         Section {
-          Text("Nothing is waiting. Everything on this phone has reached the server.")
+          Text("Nothing is waiting to sync.")
             .foregroundStyle(.secondary)
         }
       }

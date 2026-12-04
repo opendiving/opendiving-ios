@@ -35,7 +35,7 @@ struct DiveDraftChooser: View {
       .frame(maxWidth: .infinity, alignment: .leading)
       // The list's own insets, which the row takes over.
       .padding(.horizontal, 16)
-      .padding(.vertical, 11)
+      .padding(.vertical, 15)
       .contentShape(.rect)
     }
     .buttonStyle(PlainRowButtonStyle())
