@@ -171,8 +171,7 @@ public final class ConnectLinkModel {
   public static let linkCreate = "Create your connect link"
   public static let qrLabel = "QR code of your connect link"
   public static let shareButton = "Share"
-  public static let copyButton = "Copy"
-  public static let copied = "Link copied"
+  public static let copyButton = "Copy link"
   public static let actionsLabel = "Actions for your connect link"
   public static let resetTitle = "Reset your connect link"
   public static let resetMessage =

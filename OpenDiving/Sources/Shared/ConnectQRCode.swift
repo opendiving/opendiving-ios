@@ -10,6 +10,8 @@ import UIKit
 struct ConnectQRCode: View {
   let address: String
   let label: String
+  /// How far the code has folded into its icon: 0 the code, 1 the icon.
+  var morph = 0.0
 
   @State private var isShielded = UIApplication.shared.applicationState != .active
   /// In the background, where the system snapshots the app: the code leaves at once, whatever
@@ -21,18 +23,18 @@ struct ConnectQRCode: View {
   var body: some View {
     ZStack {
       if let layout = Self.cachedLayout(Self.standIn(for: address)) {
-        ConnectQRSymbol(layout: layout)
+        ConnectQRSymbol(layout: layout, morph: morph)
           .blur(radius: 8)
-          .clipShape(.rect(cornerRadius: 12))
+          .clipShape(.rect(cornerRadius: 12 * (1 - morph)))
           .opacity(isShielded ? 1 : 0)
           .animation(Self.fade, value: isShielded)
           .accessibilityHidden(true)
       }
       if !isAway, let layout = Self.cachedLayout(address) {
         // Blurred out under the stand-in, which reads as the code itself blurring.
-        ConnectQRSymbol(layout: layout)
+        ConnectQRSymbol(layout: layout, morph: morph)
           .blur(radius: isShielded ? 8 : 0)
-          .clipShape(.rect(cornerRadius: 12))
+          .clipShape(.rect(cornerRadius: 12 * (1 - morph)))
           .opacity(isShielded ? 0 : 1)
           .animation(Self.fade, value: isShielded)
           .accessibilityElement()
@@ -62,7 +64,7 @@ struct ConnectQRCode: View {
 
   private static var layouts: [String: ConnectQRLayout] = [:]
 
-  /// `layout(_:)`, kept: the code and its stand-in are drawn again on every change of state.
+  /// `layout(_:)`, kept: a code folding into its icon draws every frame.
   private static func cachedLayout(_ text: String) -> ConnectQRLayout? {
     if let layout = layouts[text] { return layout }
     let layout = Self.layout(text)
@@ -111,11 +113,31 @@ struct ConnectQRCode: View {
   }
 }
 
+/// The code's icon alone, the same whatever code folds into it: what stands for the code where
+/// there is room only for an icon.
+struct ConnectQRIcon: View {
+  /// A flagship connect link's length, so the icon is drawn from a symbol of a connect link's size.
+  private static let layout = ConnectQRCode.layout(
+    ConnectQRCode.standIn(
+      for: "https://opendiving.app/connect/" + String(repeating: "0", count: 32)))
+
+  var body: some View {
+    if let layout = Self.layout {
+      ConnectQRSymbol(layout: layout, morph: 1)
+    }
+  }
+}
+
 /// The symbol, drawn with its quiet zone on the surface behind it. Light: ink modules merged
 /// into soft shapes, with coral pupils. Dark: light dots, an inverted symbol, which the iPhone's
 /// camera reads, with teal pupils. The mark is coral in both.
+///
+/// Folding into its icon (`morph` above 0), the finders shrink into the icon's eyes and five of
+/// the bottom-right quarter's modules into its dots, in ink, while the rest of the code and the
+/// pupils' colour fade.
 struct ConnectQRSymbol: View {
   let layout: ConnectQRLayout
+  var morph = 0.0
 
   @Environment(\.colorScheme) private var colorScheme
 
@@ -129,41 +151,110 @@ struct ConnectQRSymbol: View {
   private static let darkInk = Color(red: 233 / 255, green: 239 / 255, blue: 244 / 255)
   private static let darkPupil = Color(red: 60 / 255, green: 198 / 255, blue: 192 / 255)
 
+  /// How far what the code sheds has faded, over the first two fifths of the fold; whatever else
+  /// leaves as the code folds fades with it.
+  nonisolated static func fadeShare(_ morph: Double) -> Double { min(morph / fadeEnd, 1) }
+  /// How far the eyes and dots have taken the icon's shape: ahead of the fold, three quarters of
+  /// the way at its middle.
+  nonisolated static func shapeShare(_ morph: Double) -> Double { 1 - (1 - morph) * (1 - morph) }
+
+  /// Where in the fold what the code sheds has gone.
+  nonisolated static let fadeEnd = 0.4
+  /// The size what the code sheds shrinks to as it goes, of its own; what fades with it shrinks
+  /// alike.
+  nonisolated static let fadeScale = 0.65
+
   var body: some View {
     let isDark = colorScheme == .dark
+    let dots = morph > 0 ? layout.iconDotModules : []
+    let moving = Set(dots.compactMap(\.self))
     Canvas { context, size in
       let extent = Double(layout.size) + Self.quietZone * 2
       let unit = size.width / extent
       let ink = isDark ? Self.darkInk : Self.lightInk
       let pupil = isDark ? Self.darkPupil : Self.lightPupil
+      // What only the code has fades over the first part of the fold, shrinking towards the
+      // code's centre as it goes.
+      let fade = Self.fadeShare(morph)
+      let shrink = 1 - (1 - Self.fadeScale) * fade
       var code = context
+      code.opacity = 1 - fade
+      code.translateBy(x: size.width / 2, y: size.height / 2)
+      code.scaleBy(x: shrink, y: shrink)
+      code.translateBy(x: -size.width / 2, y: -size.height / 2)
       code.scaleBy(x: unit, y: unit)
       code.translateBy(x: Self.quietZone, y: Self.quietZone)
-      code.fill(isDark ? dotsPath : fluidModules, with: .color(ink))
+      code.fill(
+        isDark ? dotsPath(skipping: moving) : fluidModules(skipping: moving), with: .color(ink))
       code.fill(alignmentRings, with: .color(ink), style: FillStyle(eoFill: true))
       code.fill(alignmentDots, with: .color(ink))
       if let mark = layout.mark {
         drawMark(mark, in: &code)
       }
 
-      // Each finder, 7 modules a side: a rounded ring round a rounded pupil.
+      // The eyes and dots take the icon's shape early, closing the air between them while what
+      // the code sheds is still fading between them.
+      let shape = Self.shapeShare(morph)
+      let place = {
+        (row: Double, column: Double, side: Double, icon: (x: Double, y: Double), iconSide: Double)
+        in
+        CGRect(
+          x: (column + Self.quietZone) * unit, y: (row + Self.quietZone) * unit,
+          width: side * unit, height: side * unit
+        ).interpolated(
+          to: CGRect(
+            x: icon.x * size.width, y: icon.y * size.height, width: iconSide * size.width,
+            height: iconSide * size.height),
+          by: shape)
+      }
+      // The code's finders, 7 modules a side, give way to the icon's proportions.
+      let ring = Self.mix(1 / 7, ConnectQRLayout.iconRingWidth, shape)
+      let pupilSide = Self.mix(3 / 7, ConnectQRLayout.iconPupilSide, shape)
+      let outerRadius = Self.mix(2.3 / 7, ConnectQRLayout.iconEyeRadius, shape)
+      let holeRadius = Self.mix(1.5 / 7, ConnectQRLayout.iconHoleRadius, shape)
+      let pupilRadius = Self.mix(1 / 7, ConnectQRLayout.iconPupilRadius, shape)
       var rings = Path()
       var pupils = Path()
-      for finder in layout.finders {
-        let outer = CGRect(x: finder.column, y: finder.row, width: 7, height: 7)
-        rings.addPath(Self.rounded(outer, radius: 2.3))
-        rings.addPath(Self.rounded(outer.insetBy(dx: 1, dy: 1), radius: 1.5))
-        pupils.addPath(Self.rounded(outer.insetBy(dx: 2, dy: 2), radius: 1))
+      for (finder, eye) in zip(layout.finders, ConnectQRLayout.iconEyes) {
+        let outer = place(
+          Double(finder.row), Double(finder.column), 7, eye, ConnectQRLayout.iconEyeSide)
+        let side = outer.width
+        let hole = outer.insetBy(dx: side * ring, dy: side * ring)
+        let pupilInset = side * (1 - pupilSide) / 2
+        rings.addPath(Self.rounded(outer, radius: side * outerRadius))
+        rings.addPath(Self.rounded(hole, radius: side * holeRadius))
+        pupils.addPath(
+          Self.rounded(outer.insetBy(dx: pupilInset, dy: pupilInset), radius: side * pupilRadius))
       }
-      code.fill(rings, with: .color(ink), style: FillStyle(eoFill: true))
-      code.fill(pupils, with: .color(pupil))
+      context.fill(rings, with: .color(ink), style: FillStyle(eoFill: true))
+      context.fill(pupils, with: .color(pupil.mix(with: ink, by: morph)))
+
+      var iconDots = Path()
+      for (module, dot) in zip(dots, ConnectQRLayout.iconDots) {
+        let to = CGRect(
+          x: dot.x * size.width, y: dot.y * size.height,
+          width: ConnectQRLayout.iconDotSide * size.width,
+          height: ConnectQRLayout.iconDotSide * size.height)
+        // A dot the quarter has no module for grows in where it sits.
+        let from =
+          module.map {
+            CGRect(
+              x: (Double($0.column) + Self.quietZone) * unit,
+              y: (Double($0.row) + Self.quietZone) * unit, width: unit, height: unit)
+          } ?? CGRect(x: to.midX, y: to.midY, width: 0, height: 0)
+        let rect = from.interpolated(to: to, by: shape)
+        let radius =
+          rect.width * Self.mix(isDark ? 0.44 : 0.25, ConnectQRLayout.iconDotRadius, shape)
+        iconDots.addPath(Self.rounded(rect, radius: radius))
+      }
+      context.fill(iconDots, with: .color(ink))
     }
-    .clipShape(.rect(cornerRadius: 12))
+    .clipShape(.rect(cornerRadius: 12 * (1 - morph)))
   }
 
-  private var fluidModules: Path {
+  private func fluidModules(skipping moving: Set<ConnectQRLayout.Module>) -> Path {
     var path = Path()
-    for module in layout.drawnModules {
+    for module in layout.drawnModules where !moving.contains(module) {
       let corners = layout.roundedCorners(row: module.row, column: module.column)
       let radius = { (corner: ConnectQRLayout.Corners) in corners.contains(corner) ? 0.5 : 0 }
       path.addPath(
@@ -176,16 +267,17 @@ struct ConnectQRSymbol: View {
     return path
   }
 
-  private var dotsPath: Path {
+  private func dotsPath(skipping moving: Set<ConnectQRLayout.Module>) -> Path {
     var path = Path()
-    for module in layout.drawnModules {
+    for module in layout.drawnModules where !moving.contains(module) {
       path.addPath(
         Self.circle(x: Double(module.column) + 0.5, y: Double(module.row) + 0.5, radius: 0.44))
     }
     return path
   }
 
-  /// The alignment patterns' rings, each a shape less its hole; the finders are drawn apart.
+  /// The alignment patterns' rings, each a shape less its hole; the finders are drawn apart, as
+  /// they become the icon's eyes.
   private var alignmentRings: Path {
     var path = Path()
     for alignment in layout.alignments {
@@ -231,6 +323,10 @@ struct ConnectQRSymbol: View {
 
   private static func rounded(_ rect: CGRect, radius: Double) -> Path {
     Path(roundedRect: rect, cornerRadius: min(radius, rect.width / 2), style: .circular)
+  }
+
+  private static func mix(_ from: Double, _ to: Double, _ share: Double) -> Double {
+    from + (to - from) * share
   }
 
   private static func circle(x: Double, y: Double, radius: Double) -> Path {

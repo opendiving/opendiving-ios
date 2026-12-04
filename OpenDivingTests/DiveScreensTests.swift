@@ -61,7 +61,9 @@ struct DiveScreensTests {
 
   @Test func theConnectLinkPaneAsksForTheLink() async throws {
     let transport = StubTransport(routes: [:])
-    let window = host(ConnectLinkSheet(), session: Session.stub(transport: transport))
+    let window = host(
+      ConnectLinkPane(buttonFrame: .zero, morph: ConnectLinkMorph()),
+      session: Session.stub(transport: transport))
     defer { window?.isHidden = true }
     #expect(await waitFor("GET user/connect-link", on: transport))
   }

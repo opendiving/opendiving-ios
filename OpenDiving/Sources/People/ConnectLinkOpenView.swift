@@ -15,7 +15,8 @@ struct ConnectLinkOpenView: View {
 
 private struct ConnectLinkOpenContent: View {
   @State var model: ConnectLinkOpenModel
-  @State private var showingOwnLink = false
+  @State private var ownLink = ConnectLinkMorph()
+  @State private var ownLinkFrame = CGRect.zero
   @Environment(\.dismiss) private var dismiss
 
   var body: some View {
@@ -35,15 +36,22 @@ private struct ConnectLinkOpenContent: View {
           .navigationTitle(ConnectLinkOpenModel.title)
           .navigationBarTitleDisplayMode(.inline)
           .toolbar {
-            ToolbarItem(placement: .topBarLeading) {
-              Button("Close", systemImage: "xmark") { dismiss() }
+            // The diver's own link's pane puts its own close there while it stands open.
+            if !ownLink.isOpen {
+              ToolbarItem(placement: .topBarLeading) {
+                Button("Close", systemImage: "xmark") { dismiss() }
+              }
+            }
+          }
+          .overlay {
+            if ownLink.isPresented {
+              ConnectLinkPane(buttonFrame: ownLinkFrame, morph: ownLink)
             }
           }
         }
       }
     }
     .task { await model.show() }
-    .sheet(isPresented: $showingOwnLink) { ConnectLinkSheet() }
   }
 
   @ViewBuilder private var status: some View {
@@ -73,8 +81,15 @@ private struct ConnectLinkOpenContent: View {
       title(ConnectLinkOpenModel.yoursTitle)
       Text(ConnectLinkOpenModel.yoursMessage)
         .foregroundStyle(.secondary)
-      Button(ConnectLinkOpenModel.openYours) { showingOwnLink = true }
+      // Grows into the pane, as the profile's QR button does.
+      Button(ConnectLinkOpenModel.openYours, action: ownLink.open)
         .brandBorderedButton()
+        .onGeometryChange(for: CGRect.self) {
+          $0.frame(in: .global)
+        } action: {
+          ownLinkFrame = $0
+        }
+        .opacity(ownLink.coversButton ? 0 : 1)
     case .alreadyIn(let person, let owner):
       picture(owner)
       title(ConnectLinkOpenModel.alreadyInTitle(owner))
