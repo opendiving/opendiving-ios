@@ -37,7 +37,9 @@ struct CheckinSheetView: View {
 
   private func sheet(_ content: CheckinSheetContent) -> some View {
     VStack(alignment: .leading, spacing: 16) {
-      status(content)
+      if model.lastUpdated != nil || model.refreshError != nil || !model.isSignedIn {
+        status
+      }
       header(content)
       SectionCard(title: "Diving") {
         rows(content.diving)
@@ -65,17 +67,13 @@ struct CheckinSheetView: View {
     }
   }
 
-  /// When the sheet was read, why the last refresh failed, and the way to refresh signed out.
-  private func status(_ content: CheckinSheetContent) -> some View {
+  /// When the sheet was read, as every list says it, why the last refresh failed, and the way to
+  /// refresh signed out.
+  private var status: some View {
     VStack(alignment: .leading, spacing: 4) {
-      HStack(spacing: 6) {
-        Text(content.lastUpdated)
-        if model.isRefreshing {
-          BubbleSpinner().controlSize(.small)
-        }
+      if let lastUpdated = model.lastUpdated {
+        LastUpdatedLine(date: lastUpdated)
       }
-      .font(.footnote)
-      .foregroundStyle(.secondary)
       if let error = model.refreshError {
         Text(error)
           .font(.footnote)

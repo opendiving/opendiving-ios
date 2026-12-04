@@ -21,6 +21,18 @@ struct CheckinSheetStoreTests {
     return (session, transport, CheckinSheetStore(store: session.store, origin: origin))
   }
 
+  /// Signed in over `route`, which a test switches off and on.
+  private func signedIn(over route: RouteSwitch) -> Session {
+    Session(
+      transport: server.transport(),
+      secrets: InMemorySecretStore([origin.description: "refresh"]),
+      activeOrigin: InMemoryActiveOriginStore(origin), background: NoBackgroundExecution(),
+      connectivity: route,
+      applicationSupport: FileManager.default.temporaryDirectory
+        .appendingPathComponent("CheckinSheetStoreTests-\(UUID().uuidString)", isDirectory: true),
+      userAgent: ClientHarness.userAgent, accessToken: "live")
+  }
+
   /// Everything under the sheet's folder, by relative path.
   private func snapshot(_ session: Session) throws -> [String: Data] {
     let root = session.store.directory(for: origin)
@@ -134,6 +146,7 @@ struct CheckinSheetStoreTests {
     let model = CheckinSheetModel(session: session)
     await model.refresh()
     let refreshed = try #require(model.sheet)
+    #expect(model.lastUpdated == nil)
 
     try await session.signOut()
     #expect(session.state == .signingIn(origin))
@@ -142,6 +155,8 @@ struct CheckinSheetStoreTests {
     signedOut.load()
     #expect(signedOut.sheet == refreshed)
     #expect(!signedOut.isSignedIn)
+    // Signed out the sheet can only be the phone's copy.
+    #expect(signedOut.lastUpdated == refreshed.updatedAt)
     #expect(signedOut.content?.diving[1] == Figure(label: "Max depth", value: "47.42 m"))
 
     try session.forget(origin)
@@ -171,6 +186,31 @@ struct CheckinSheetStoreTests {
     await model.refresh()
     #expect(model.sheet == cached)
     #expect(model.refreshError != nil)
+    #expect(model.lastUpdated == cached.updatedAt)
     #expect(!model.isRefreshing)
+  }
+
+  @Test func theSheetSaysHowOldItIsOnlyOnceARefreshLeavesIt() async throws {
+    let route = RouteSwitch(available: true)
+    let session = signedIn(over: route)
+    let model = CheckinSheetModel(session: session)
+    await model.refresh()
+    let refreshed = try #require(model.sheet)
+    #expect(model.lastUpdated == nil)
+
+    // Shown again from the phone's copy, it says nothing before a refresh has ended.
+    let shownAgain = CheckinSheetModel(session: session)
+    shownAgain.load()
+    #expect(shownAgain.sheet == refreshed)
+    #expect(shownAgain.lastUpdated == nil)
+
+    route.isRouteAvailable = false
+    await shownAgain.refresh()
+    #expect(shownAgain.lastUpdated == refreshed.updatedAt)
+    #expect(shownAgain.refreshError == nil)
+
+    route.isRouteAvailable = true
+    await shownAgain.refresh()
+    #expect(shownAgain.lastUpdated == nil)
   }
 }

@@ -7,7 +7,8 @@ import UIKit
 
 @testable import OpenDiving
 
-/// A pull on More's lists and pages reads them to the end while the screen draws again under it.
+/// A pull on More's lists and pages lets go of the page at once, and reads them to the end while
+/// the screen draws again under it.
 @MainActor
 struct PullRefreshTests {
   private typealias F = OfflineFixtures
@@ -34,8 +35,9 @@ struct PullRefreshTests {
       reading: "GET gear-item/\(Self.gearItemUUID)")
   }
 
-  /// Shows `view`, pulls it once it has settled, and expects `route` and every other read the
-  /// pull starts to be answered rather than cancelled. A list's pull reloads the account first.
+  /// Shows `view`, pulls it once it has settled, expects the control to let go before the read
+  /// answers, and `route` and every other read the pull starts to be answered rather than
+  /// cancelled. A list's pull reloads the account first.
   private func pull(
     _ view: some View, reading route: String = "GET user",
     sourceLocation: SourceLocation = #_sourceLocation
@@ -68,15 +70,22 @@ struct PullRefreshTests {
     // Between two reads nothing is in flight for a moment.
     try await Task.sleep(for: .milliseconds(500))
     let sent = transport.answered.count
+    transport.hold()
     control?.beginRefreshing()
     control?.sendActions(for: .valueChanged)
 
-    // A pull reads in steps, with nothing in flight between them, and is over when its control
-    // stops: the refresh action ends it once every read the pull started has been answered.
+    // Held open over its read, the page would be drawn lowered by the gap and hit-tested where it
+    // rests.
     #expect(
-      await F.eventually {
-        transport.answered.count > sent && transport.isIdle && control?.isRefreshing == false
-      }, sourceLocation: sourceLocation)
+      await F.eventually { control?.isRefreshing == false && !transport.isIdle },
+      sourceLocation: sourceLocation)
+    #expect(transport.answered.count == sent, sourceLocation: sourceLocation)
+    transport.release()
+
+    // A pull reads in steps, with nothing in flight between them.
+    #expect(
+      await F.eventually { transport.answered.count > sent && transport.isIdle },
+      sourceLocation: sourceLocation)
     try await Task.sleep(for: .milliseconds(500))
     #expect(transport.isIdle, sourceLocation: sourceLocation)
     #expect(transport.answered.dropFirst(sent).contains(route), sourceLocation: sourceLocation)
@@ -90,10 +99,14 @@ struct PullRefreshTests {
 }
 
 /// Answers each request after a moment, so a read cut short is cut short on the wire, and keeps
-/// the routes answered and cancelled.
+/// the routes answered and cancelled. Between ``hold()`` and ``release()`` it answers nothing.
 nonisolated private final class AnsweringLater: HTTPTransport {
   private let inner: StubTransport
-  private let state = Mutex((inFlight: 0, answered: [String](), cancelled: [String]()))
+  private let state = Mutex(
+    (
+      inFlight: 0, answered: [String](), cancelled: [String](),
+      held: [CheckedContinuation<Void, Never>]?.none
+    ))
 
   init(_ handler: @escaping StubTransport.Handler) {
     inner = StubTransport(handler)
@@ -103,10 +116,29 @@ nonisolated private final class AnsweringLater: HTTPTransport {
   var cancelled: [String] { state.withLock { $0.cancelled } }
   var isIdle: Bool { state.withLock { $0.inFlight == 0 } }
 
+  func hold() {
+    state.withLock { $0.held = $0.held ?? [] }
+  }
+
+  func release() {
+    let held = state.withLock { state in
+      defer { state.held = nil }
+      return state.held ?? []
+    }
+    for request in held { request.resume() }
+  }
+
   func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
     let route = StubTransport.routeKey(request)
     state.withLock { $0.inFlight += 1 }
     defer { state.withLock { $0.inFlight -= 1 } }
+    await withCheckedContinuation { request in
+      let isHeld = state.withLock { state in
+        state.held?.append(request)
+        return state.held != nil
+      }
+      if !isHeld { request.resume() }
+    }
     do {
       try await Task.sleep(for: .milliseconds(100))
     } catch {

@@ -88,11 +88,7 @@ private struct HeroUnderTopBar: ViewModifier {
   @ViewBuilder
   private func refreshable(_ content: Content) -> some View {
     if let refresh = pullRefresh {
-      content.refreshable {
-        isRefreshing = true
-        await RefreshRead.run(refresh)
-        isRefreshing = false
-      }
+      content.refreshable { @MainActor in RefreshRead.start($isRefreshing, refresh) }
     } else {
       content
     }

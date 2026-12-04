@@ -282,6 +282,16 @@ public final class PagedList<Item: Codable & Sendable> {
     isStale = true
   }
 
+  /// Shows the list, or shows it again on a return, then reads again each time a route appears,
+  /// until the calling task is cancelled: for the page that owns a `routed` list.
+  public func showFollowingRoute() async {
+    let seen = session.connectivity.routeAppearances
+    await rereadIfStale()
+    // A route that appeared while the read was skipped has no moment left to wait for.
+    if session.connectivity.routeAppearances != seen { await rereadIfStale() }
+    await session.connectivity.eachRouteAppearance { await rereadIfStale() }
+  }
+
   private func client() throws -> APIClient {
     try routed ? session.routedClient() : session.requireClient()
   }

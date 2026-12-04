@@ -85,10 +85,11 @@ struct CheckinSheetContentTests {
     #expect(content.diving[1].value?.hasSuffix(" ft") == true)
   }
 
-  @Test func lastUpdatedPrintsInTheGivenZone() throws {
+  @Test func lastUpdatedPrintsWhenTheSheetWasReadInTheGivenZone() throws {
     let utc = try #require(TimeZone(identifier: "UTC"))
-    let content = CheckinSheetContent(try Self.sheet(), today: Self.today, timeZone: utc)
-    #expect(content.lastUpdated == "Last updated Oct 23, 2025, 11:45")
+    #expect(
+      OfflineText.lastUpdated(try Self.sheet().updatedAt, in: utc)
+        == "Last updated Oct 23, 2025, 11:45")
   }
 
   @Test func aCardReadsLikeTheWebsDialog() throws {

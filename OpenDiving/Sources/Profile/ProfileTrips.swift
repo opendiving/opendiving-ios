@@ -13,7 +13,7 @@ struct ProfileTrips: View {
         EmptyOrErrorView(status: .loading)
           .padding(.top, 32)
       case .failed(let error):
-        EmptyOrErrorView(status: .failed(message: error.message)) {
+        EmptyOrErrorView(status: .failed(message: Self.failure(error))) {
           Task { await list.load() }
         }
       case .loaded where list.items.isEmpty:
@@ -41,11 +41,17 @@ struct ProfileTrips: View {
 }
 
 extension ProfileTrips {
-  /// The trips' list, over the account's copy of the pages it has shown.
+  /// The trips' list, over the account's copy of the pages it has shown; with no route it asks
+  /// for nothing.
   static func list(_ session: Session) -> PagedList<TripRead> {
-    PagedList(session: session, cache: .trips) { client, page, itemsPerPage in
+    PagedList(session: session, cache: .trips, routed: true) { client, page, itemsPerPage in
       try await client.trips(page: page, itemsPerPage: itemsPerPage)
     }
+  }
+
+  /// What a failed first page says: offline, that the trips show once they can be read.
+  static func failure(_ error: APIError) -> String {
+    error.isUnreachable ? OfflineText.tripsNotShown : error.message
   }
 }
 
