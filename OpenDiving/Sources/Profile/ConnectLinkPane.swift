@@ -97,10 +97,18 @@ private struct ConnectLinkPaneContent: View {
   private func pane(in window: CGSize) -> some View {
     VStack(spacing: 16) {
       main
-      extras
+      if !isScanning { extras }
     }
     .padding(24)
     .frame(width: min(window.width - 48, Self.codeSide + 64))
+    // The camera fills the whole pane, to its edges, while it reads a code.
+    .background {
+      if isScanning {
+        QRCodeScanner { give($0) }
+          .accessibilityLabel(ConnectLinkModel.scannerLabel)
+      }
+    }
+    .clipShape(.rect(cornerRadius: Self.corner, style: .continuous))
     // The whole pane takes a touch, so a tap on its blanks leaves it open rather than reaching
     // the dim behind it.
     .contentShape(.rect(cornerRadius: Self.corner))
@@ -122,11 +130,10 @@ private struct ConnectLinkPaneContent: View {
 
   @ViewBuilder private var main: some View {
     if isScanning {
-      QRCodeScanner { give($0) }
+      // The code's room, so the pane keeps its size under the camera.
+      Color.clear
         .aspectRatio(1, contentMode: .fit)
         .frame(maxWidth: Self.codeSide)
-        .clipShape(.rect(cornerRadius: 12))
-        .accessibilityLabel(ConnectLinkModel.scannerLabel)
     } else if model.linkAddress != nil {
       // The scene draws the code here, unfolding it from the button's icon.
       Color.clear
