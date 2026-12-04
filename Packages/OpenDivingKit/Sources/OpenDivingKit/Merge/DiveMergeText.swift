@@ -1,6 +1,6 @@
-/// What the merge sheet and the suggestion say, the web's words where one does not say otherwise.
-/// None states the server's thresholds: the surface times on the list are the figures, and a
-/// number here would be a second home for the rule.
+/// What the merge sheet and the suggestion say, worded after the web's. None states the server's
+/// thresholds: the surface times on the list are the figures, and a number here would be a second
+/// home for the rule.
 public enum DiveMergeText {
   /// Shorter than the web's, which adds "with this one", so the sheet's headline fits one line.
   public static let pickAnother = "Pick at least one more dive to merge."
