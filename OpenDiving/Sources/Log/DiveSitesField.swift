@@ -19,7 +19,7 @@ struct DiveSitesField: View {
       title: { model.row($0, .diveSites).title },
       row: { index, ref in
         HStack {
-          PickerRowLabel(row: model.row(ref, .diveSites))
+          PickerRowLabel(row: model.row(ref, .diveSites), showsCommons: false)
           if sites.count > 1 { DragHandle() }
         }
         .listRowSeparator(index == 0 ? .hidden : .automatic, edges: .top)
