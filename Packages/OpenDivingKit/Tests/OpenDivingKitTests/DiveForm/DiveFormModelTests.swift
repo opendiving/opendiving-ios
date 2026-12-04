@@ -387,7 +387,7 @@ struct DiveFormModelTests {
     #expect(item.waitsForConnection)
 
     let reopened = await world.form(.failed(item.id))
-    #expect(reopened.note == .offline)
+    #expect(reopened.note == .unreachable)
   }
 
   @Test func aRefusedEditReopensWithTheServersSentenceAndGoesAgain() async throws {

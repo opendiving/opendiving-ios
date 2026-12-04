@@ -107,7 +107,7 @@ struct RecordEditQueueTests {
     let waiting = try #require(outbox.items.first)
     #expect(waiting.waitsForConnection)
 
-    #expect(try form(outbox, failedItem: waiting.id).note == .offline)
+    #expect(try form(outbox, failedItem: waiting.id).note == .unreachable)
   }
 
   @Test func aRefusedEditTakenBackIsDiscarded() async throws {
