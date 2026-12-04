@@ -102,10 +102,9 @@ private struct ConnectLinkPane: View {
       }
     } else if let address = model.linkAddress {
       ConnectQRCode(address: address.absoluteString, label: ConnectLinkModel.qrLabel)
-      // Each as wide as its label at least, where an `HStack` would halve the row and break the
-      // longer one; over each other where both do not fit.
+      // Half the row each, over each other where the wider label does not fit in half.
       ViewThatFits(in: .horizontal) {
-        EqualPaddingRow(spacing: 12) { handOnButtons(address) }
+        EqualWidthRow(spacing: 12) { handOnButtons(address) }
         VStack(spacing: 12) { handOnButtons(address) }
       }
       .controlSize(.large)
@@ -264,17 +263,14 @@ private struct CopyLinkButton: View {
       withAnimation(.easeOut(duration: 0.15)) { showsCopied = true }
       copies += 1
     } label: {
-      // Both laid out, so the button keeps the wider's width and *Share* beside it stays still.
-      ZStack {
-        Label(ConnectLinkModel.copyButton, systemImage: "doc.on.doc")
-          .opacity(showsCopied ? 0 : 1)
-        Label(ConnectLinkModel.copied, systemImage: "checkmark")
-          .opacity(showsCopied ? 1 : 0)
-      }
+      Label(
+        showsCopied ? ConnectLinkModel.copied : ConnectLinkModel.copyButton,
+        systemImage: showsCopied ? "checkmark" : "doc.on.doc"
+      )
       .frame(maxWidth: .infinity)
     }
     .brandBorderedButton()
-    .accessibilityLabel(showsCopied ? ConnectLinkModel.copied : ConnectLinkModel.copyButton)
+    .contentTransition(.opacity)
     .sensoryFeedback(.success, trigger: copies)
     .task(id: copies) {
       guard copies > 0 else { return }
