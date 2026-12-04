@@ -7,6 +7,8 @@ struct PickerRowLabel: View {
   let row: FormPickerRow
   var isSelected = false
   var showsCredit = false
+  /// Off where the row is a site already on the dive, no longer a choice between records.
+  var showsCommons = true
 
   var body: some View {
     HStack {
@@ -14,7 +16,7 @@ struct PickerRowLabel: View {
         HStack(spacing: 6) {
           Text(row.title).foregroundStyle(Color.primary)
           if row.isPending { PendingMark() }
-          if row.isCommons {
+          if showsCommons, row.isCommons {
             BadgeView(DiveSiteSummary.commonsLabel, style: .outline) { CommonsMark() }
           }
         }

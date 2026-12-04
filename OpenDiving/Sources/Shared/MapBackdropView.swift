@@ -29,6 +29,8 @@ struct MapBackdropView: View {
   @State private var size = CGSize.zero
   @State private var images: [MapTileAddress: UIImage] = [:]
   @State private var isOnScreen = false
+  /// False while a screen pushed over this one covers it.
+  @State private var isAppeared = false
 
   /// Taller than any bar a list scrolls under.
   nonisolated private static let barAllowance: CGFloat = 120
@@ -68,18 +70,21 @@ struct MapBackdropView: View {
       } action: {
         isOnScreen = $0
       }
+      .onAppear { isAppeared = true }
+      .onDisappear { isAppeared = false }
       // A view of its own for each map wanted rather than `task(id:)`, which SwiftUI leaves on
       // the old id when a change comes too soon after another ("tried to update multiple times
       // per frame"): a card coming on screen changes it twice, and the window's appearance
       // reaches a screen just pushed right behind them.
       .background {
+        let asked = asked
         Color.clear
           .task {
-            guard isOnScreen else { return }
+            guard asked.isOnScreen else { return }
             if model == nil { model = MapBackdropModel(session: session) }
-            await model?.show(layout)
+            await model?.show(asked.layout)
           }
-          .id(Shown(layout: layout, isOnScreen: isOnScreen))
+          .id(asked)
       }
       .onChange(of: model?.shown, initial: true) { _, shown in
         images = (shown?.images ?? [:]).compactMapValues(UIImage.init(data:))
@@ -110,9 +115,17 @@ struct MapBackdropView: View {
     return CardCredit(text: text, isShown: model?.shown != nil)
   }
 
-  private struct Shown: Hashable {
+  private struct Asked: Hashable {
     let layout: MapBackdropLayout?
     let isOnScreen: Bool
+  }
+
+  /// Held while the screen is covered: when it comes back, SwiftUI starts the task of a map
+  /// replaced under the screen over it once more, after its replacement's, and the stale map,
+  /// asked for last, would stay.
+  private var asked: Asked {
+    isAppeared
+      ? Asked(layout: layout, isOnScreen: isOnScreen) : Asked(layout: nil, isOnScreen: false)
   }
 
   private func map(_ layout: MapBackdropLayout) -> some View {
