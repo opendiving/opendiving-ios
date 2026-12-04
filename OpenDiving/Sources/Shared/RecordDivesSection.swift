@@ -72,7 +72,8 @@ extension RecordDivesSection where EmptyAction == RecordDivesLogDive {
   }
 }
 
-/// The empty state's *Log a dive*, opening the dive form on `mode`.
+/// The empty state's *Log a dive*, in a dive's coral as a course's *Add dives* is, opening the
+/// dive form on `mode`.
 struct RecordDivesLogDive: View {
   let label: String
   let mode: DiveFormMode
@@ -83,7 +84,7 @@ struct RecordDivesLogDive: View {
     } label: {
       Label(label, systemImage: "plus")
     }
-    .brandProminentButton()
+    .brandProminentButton(.brandCoral)
   }
 }
 
