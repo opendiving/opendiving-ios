@@ -1,8 +1,8 @@
 import Foundation
 import Observation
 
-/// *Your connect link*: the diver's own link, which whoever opens it can connect to them by. Direct
-/// calls, online only; every refusal is the API's sentence as it is.
+/// The diver's own connect link, which whoever opens it can connect to them by. Direct calls,
+/// online only; every refusal is the API's sentence as it is.
 ///
 /// It shows the phone's copy at once while it is read, and keeps it standing under
 /// ``lastUpdated`` when the read fails. The token is a credential, so it is kept as a secret,
@@ -165,7 +165,6 @@ public final class ConnectLinkModel {
 
   // MARK: - What the pane says
 
-  public static let title = "Your connect link"
   public static let showButton = "Connect link"
   public static let loading = "Loading your connect link…"
   public static let linkLoadFailed = "Couldn't load your connect link."

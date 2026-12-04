@@ -4,10 +4,9 @@ import UIKit
 
 /// The profile's QR button's pane: the diver's connect link as a QR code to show, its share and
 /// copy under it and its reset and removal in the top bar's menu, or the way to make one while
-/// there is none; and
-/// under it a scanner for somebody else's link. A scanned link the app acts on closes the pane,
-/// its screen opening as it closes, and one it does not act on is answered here: a connect link
-/// on the flagship with the switch there, which closes the pane first.
+/// there is none; and under it a scanner for somebody else's link. A scanned link the app acts on
+/// closes the pane, its screen opening as it closes, and one it does not act on is answered here:
+/// a connect link on the flagship with the switch there, which closes the pane first.
 struct ConnectLinkSheet: View {
   @Environment(Session.self) private var session
 
@@ -42,14 +41,11 @@ private struct ConnectLinkPane: View {
       ScrollView {
         VStack(spacing: 16) {
           content
-          Divider()
           others
         }
         .frame(maxWidth: .infinity)
         .padding()
       }
-      .navigationTitle(ConnectLinkModel.title)
-      .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .topBarLeading) {
           Button("Close", systemImage: "xmark") { dismiss() }
@@ -69,6 +65,7 @@ private struct ConnectLinkPane: View {
         }
       }
     }
+    .presentationBackground(Color.basePageBackground)
     .onDisappear {
       if let handedOver { presenter?.open(handedOver) }
       if let switching, let signIn {

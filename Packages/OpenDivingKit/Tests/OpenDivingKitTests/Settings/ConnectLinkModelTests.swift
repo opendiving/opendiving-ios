@@ -2,7 +2,7 @@ import Foundation
 import OpenDivingKit
 import Testing
 
-/// *Your connect link*: read as the pane opens on every instance, made, reset and removed once
+/// The diver's connect link: read as the pane opens on every instance, made, reset and removed once
 /// confirmed, kept for the next visit with its token as a secret alone, and what a build before
 /// it kept of the invite link gone.
 @MainActor
