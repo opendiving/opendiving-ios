@@ -89,7 +89,7 @@ private struct TripSheetForm: View {
           message: model.message("name"))
       }
       // Named, or the section takes the spacing of the last part after it.
-      .listSectionSpacing(.default)
+      .listSectionSpacing(.form)
       if model.values.parts.isEmpty {
         Section {
           Text(
@@ -114,7 +114,7 @@ private struct TripSheetForm: View {
           remove: { model.values.parts.remove(at: index) }
         )
         // *Add a part* stays by the last part, where the next one appears.
-        .listSectionSpacing(index == model.values.parts.count - 1 ? .custom(8) : .default)
+        .listSectionSpacing(index == model.values.parts.count - 1 ? .custom(8) : .form)
       }
       Section {
         Button("Add a part", systemImage: "plus") {

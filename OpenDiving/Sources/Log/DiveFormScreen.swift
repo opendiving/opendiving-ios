@@ -25,7 +25,9 @@ struct DiveFormScreen: View {
         if let onContinueDraft, model.mode == .create, !model.isTouched,
           !model.draftRows.isEmpty
         {
-          DiveDraftChooser(rows: model.draftRows, onPick: onContinueDraft)
+          DiveDraftChooser(rows: model.draftRows, onPick: onContinueDraft) {
+            model.discardDraft($0)
+          }
         }
         if model.hasEditDraft {
           Section {
@@ -46,7 +48,7 @@ struct DiveFormScreen: View {
             }
             .id(group)
             // Named, or the section takes the spacing of the tank card after it.
-            .listSectionSpacing(.default)
+            .listSectionSpacing(.form)
           }
         }
         if model.draft != nil {
@@ -90,11 +92,11 @@ struct DiveFormScreen: View {
     .navigationTitle(model.title)
     .navigationBarTitleDisplayMode(.inline)
     .confirmationDialog(
-      "Discard draft", isPresented: $confirmsDiscard, titleVisibility: .visible
+      DiveFormModel.discardDraftTitle, isPresented: $confirmsDiscard, titleVisibility: .visible
     ) {
       Button("Discard", role: .destructive) { model.discardDraft() }
     } message: {
-      Text("This deletes the draft on every device. It cannot be undone.")
+      Text(DiveFormModel.discardDraftMessage)
     }
     // Here and not on a gear row: a row scrolled out of the form takes its sheets with it.
     .sheet(isPresented: $model.isChecklistOpen) {

@@ -1,9 +1,19 @@
-/// What a pull runs. SwiftUI cancels a refresh's task whenever the view it is applied to draws
-/// again — the spinner's own state, one list's page landing beside another's, the account
-/// reloading under the screen — which would cut short every read the pull starts. The read runs
-/// in a task of its own instead, and the pull waits for it, so the spinner stays until it answers.
+import SwiftUI
+
+/// What a pull runs. The pull lets go at once and the page shows its own spinner until the read
+/// answers: while a refresh holds its gap open SwiftUI draws the page lowered by it but hit-tests
+/// the page where it rests, so a tap lands on whatever lies beneath at rest — a tab's tap opens
+/// the row under it. The read runs in a task of its own, which no redraw of the page cancels.
+@MainActor
 enum RefreshRead {
-  static func run(_ action: @escaping @MainActor () async -> Void) async {
-    await Task { await action() }.value
+  /// Runs `action` unless a read is on its way already, with `isRefreshing` true until it answers.
+  static func start(_ isRefreshing: Binding<Bool>, _ action: @escaping @MainActor () async -> Void)
+  {
+    guard !isRefreshing.wrappedValue else { return }
+    isRefreshing.wrappedValue = true
+    Task {
+      await action()
+      isRefreshing.wrappedValue = false
+    }
   }
 }

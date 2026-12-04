@@ -242,6 +242,23 @@ struct DiveFormModelTests {
     #expect(reopened.outbox.items.isEmpty)
   }
 
+  @Test func aNewFormDiscardsADraftItOffersAndStaysOpen() async throws {
+    let world = try FormWorld()
+    try await world.loaded()
+    world.offline()
+    let outbox = OutboxModel(session: world.session)
+    let kept = try outbox.beginDraft(DiveDraftWrite())
+    let discarded = try outbox.beginDraft(DiveDraftWrite())
+
+    let model = await world.form(.create)
+    #expect(Set(model.draftRows.map(\.ref)) == [kept, discarded])
+    model.discardDraft(discarded)
+    #expect(model.draftRows.map(\.ref) == [kept])
+    #expect(!model.isDone)
+    #expect(model.draft == nil)
+    #expect(model.outbox.items.map(\.creates) == [kept])
+  }
+
   @Test func aDraftKeepsTheSetItNamesWhenThePhoneHasNotFetchedIt() async throws {
     let world = try FormWorld()
     try await world.loaded()

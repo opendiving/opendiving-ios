@@ -3,7 +3,7 @@ import Observation
 
 /// *Your Proposals*: whether the diver has proposed anything at all, the proposals of each tab a
 /// page at a time, the *Withdraw* on one that waits, and the switch that shows the diver's name
-/// beside one in the site's history.
+/// beside one in the site's history. With no route the lists ask for nothing.
 @MainActor
 @Observable
 public final class DiveSiteProposalsModel {
@@ -23,7 +23,8 @@ public final class DiveSiteProposalsModel {
   public init(session: Session) {
     self.session = session
     withdrawal = ProposalWithdrawal(session: session)
-    any = PagedList(session: session, itemsPerPage: 1) { client, page, itemsPerPage in
+    any = PagedList(session: session, itemsPerPage: 1, routed: true) {
+      client, page, itemsPerPage in
       try await client.diveSiteProposals(page: page, itemsPerPage: itemsPerPage)
     }
     lists = Dictionary(
@@ -31,7 +32,7 @@ public final class DiveSiteProposalsModel {
         let status = tab.status
         return (
           tab,
-          PagedList(session: session) { client, page, itemsPerPage in
+          PagedList(session: session, routed: true) { client, page, itemsPerPage in
             try await client.diveSiteProposals(
               status: status, page: page, itemsPerPage: itemsPerPage)
           }

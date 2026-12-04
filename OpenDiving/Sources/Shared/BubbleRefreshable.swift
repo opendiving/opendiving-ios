@@ -15,17 +15,16 @@ extension View {
 }
 
 /// The spinner hangs from the top of the refresh control SwiftUI gives the scroll view, whose own
-/// spinner it clears. A pull opens its gap above a large title rather than at the top of the safe
+/// spinner it clears: a pull opens its gap above a large title rather than at the top of the safe
 /// area, and the control's top is the only place that shows. Its height lags the scroll by a
-/// frame, so how far the spinner shows comes from the scroll itself, and while a refresh runs it
-/// follows the control instead: the gap held open then may count as inset rather than pull.
+/// frame, so how far the spinner shows comes from the scroll itself. Once the pull lets go it
+/// stays where the gap opened, over the rows, until the read answers.
 private struct BubbleRefreshable: ViewModifier {
   let action: @MainActor () async -> Void
 
   @State private var scrollView = WeakScrollView()
   @State private var pull: CGFloat = 0
   @State private var gapTop: CGFloat = 0
-  @State private var controlTop: CGFloat = 0
   @State private var origin: CGFloat = 0
   @State private var isRefreshing = false
   @Environment(\.pullsToRefresh) private var pullsToRefresh
@@ -41,22 +40,15 @@ private struct BubbleRefreshable: ViewModifier {
 
   private func refreshing(_ content: Content) -> some View {
     content
-      .refreshable {
-        isRefreshing = true
-        await RefreshRead.run(action)
-        isRefreshing = false
-      }
+      .refreshable { @MainActor in RefreshRead.start($isRefreshing, action) }
       .background(EnclosingScrollView(found: scrollView))
-      // Every scroll, not only a change in the pull: during a refresh the control moves with the
-      // rows while the pull stays at nothing.
-      .onScrollGeometryChange(for: ScrollPosition.self) {
-        ScrollPosition(offset: $0.contentOffset.y, inset: $0.contentInsets.top)
-      } action: { _, position in
-        pull = max(-position.offset - position.inset, 0)
-        guard let control = scrollView.view?.refreshControl else { return }
+      .onScrollGeometryChange(for: CGFloat.self) {
+        max(-$0.contentOffset.y - $0.contentInsets.top, 0)
+      } action: { _, pulled in
+        pull = pulled
+        guard pulled > 0, let control = scrollView.view?.refreshControl else { return }
         control.tintColor = .clear
-        controlTop = control.convert(control.bounds, to: nil).minY
-        if pull > 0 { gapTop = controlTop }
+        gapTop = control.convert(control.bounds, to: nil).minY
       }
       .onGeometryChange(for: CGFloat.self) {
         $0.frame(in: .global).minY
@@ -68,7 +60,9 @@ private struct BubbleRefreshable: ViewModifier {
           // Built only while it shows: hidden by opacity, its timeline would draw every frame.
           if opacity > 0 {
             BubbleSpinner()
-              .offset(y: center - origin - 10)
+              .frame(width: 32, height: 32)
+              .background(Color(.systemBackground).opacity(0.8), in: Circle())
+              .offset(y: center - origin - 16)
               .opacity(opacity)
               .transition(.opacity)
               .accessibilityHidden(true)
@@ -78,22 +72,16 @@ private struct BubbleRefreshable: ViewModifier {
       }
   }
 
-  /// While a refresh runs the spinner rides on the control, so it scrolls away with the rows.
+  /// Halfway down the gap as it opens, and where it opened while the read runs.
   private var center: CGFloat {
-    isRefreshing ? controlTop + 22 : gapTop + min(pull, 44) / 2
+    gapTop + (isRefreshing ? 22 : min(pull, 44) / 2)
   }
 
-  /// How far into a pull the spinner has faded in, or during a refresh how much of it is still
-  /// below the top of the gap, from none to whole.
+  /// How far into a pull the spinner has faded in, from none to whole, and whole while the read
+  /// runs.
   private var opacity: Double {
-    let shown = isRefreshing ? (controlTop + 44 - gapTop) / 44 : (pull - 8) / 40
-    return min(max(Double(shown), 0), 1)
+    isRefreshing ? 1 : min(max(Double(pull - 8) / 40, 0), 1)
   }
-}
-
-private struct ScrollPosition: Equatable {
-  var offset: CGFloat
-  var inset: CGFloat
 }
 
 @MainActor private final class WeakScrollView {

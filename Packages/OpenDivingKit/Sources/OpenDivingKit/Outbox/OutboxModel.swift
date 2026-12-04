@@ -84,6 +84,9 @@ public final class OutboxModel: AccountStoresObserver {
     return nil
   }
 
+  /// The items the pending card, the pending screen and the sign-in row list, in queue order.
+  public var listedItems: [OutboxItem] { items.filter(\.isListed) }
+
   /// The dive creates waiting, logs of drafts among them: what the offline number counts.
   public var queuedDiveCreates: Int {
     items.filter { $0.operation.diveCreate != nil }.count

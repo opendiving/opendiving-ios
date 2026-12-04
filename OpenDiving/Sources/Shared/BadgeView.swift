@@ -8,11 +8,17 @@ struct BadgeView<Icon: View>: View {
 
   let text: String
   let style: Style
+  /// The `.outline` style's rim.
+  let border: Color
   @ViewBuilder let icon: Icon
 
-  init(_ text: String, style: Style = .secondary, @ViewBuilder icon: () -> Icon) {
+  init(
+    _ text: String, style: Style = .secondary, border: Color = Color(.separator),
+    @ViewBuilder icon: () -> Icon
+  ) {
     self.text = text
     self.style = style
+    self.border = border
     self.icon = icon()
   }
 
@@ -28,7 +34,7 @@ struct BadgeView<Icon: View>: View {
     .foregroundStyle(foreground)
     .background {
       switch style {
-      case .outline: Capsule().strokeBorder(Color(.separator))
+      case .outline: Capsule().strokeBorder(border)
       default: Capsule().fill(fill)
       }
     }
@@ -88,8 +94,8 @@ extension BadgeView {
 }
 
 extension BadgeView where Icon == EmptyView {
-  init(_ text: String, style: Style = .secondary) {
-    self.init(text, style: style) { EmptyView() }
+  init(_ text: String, style: Style = .secondary, border: Color = Color(.separator)) {
+    self.init(text, style: style, border: border) { EmptyView() }
   }
 
   /// A badge as the Kit describes it.
