@@ -23,9 +23,9 @@ struct DiveMergeSheet: View {
           DiveMergePreviewView(preview: model.preview)
         }
         Section {
-          ForEach(model.rows) { row in
-            DiveMergeRowView(row: row) { model.toggle(row.id) }
-          }
+          DiveMergeList(rows: model.rows) { model.toggle($0) }
+            .listRowInsets(EdgeInsets())
+            .listRowBackground(Color.clear)
         } header: {
           if let day = model.day { Text(day) }
         } footer: {
@@ -61,61 +61,72 @@ struct DiveMergeSheet: View {
   }
 }
 
-/// One dive of the list: the surface time above it, then a tick, its number and start with its time
-/// and depth at the end, and its computer under them where there are several. The dive the sheet
-/// was opened from is ticked and cannot be unticked.
+/// The dives as tiles with the surface time between each two: a thread through a gap the server
+/// thinks one dive spans, a rule across the gap where it stops thinking so.
+private struct DiveMergeList: View {
+  let rows: [DiveMergeRow]
+  let toggle: (UUID) -> Void
+
+  var body: some View {
+    VStack(spacing: 0) {
+      ForEach(rows) { row in
+        if row.isBoundary {
+          BoundaryGap(surface: row.surfaceBefore)
+        } else if row.id != rows.first?.id {
+          ThreadGap(surface: row.surfaceBefore)
+        }
+        DiveMergeRowView(row: row) { toggle(row.id) }
+      }
+    }
+  }
+}
+
+/// One dive of the list: a tick, its number and start, its time and depth at the end, and its
+/// computer under them where there are several, on a tile tinted while it is checked. The dive the
+/// sheet was opened from is ticked and cannot be unticked.
 private struct DiveMergeRowView: View {
   let row: DiveMergeRow
   let toggle: () -> Void
 
+  static let inset: CGFloat = 16
+  static let tickWidth: CGFloat = 28
+  static let tickSpacing: CGFloat = 12
+
   var body: some View {
-    VStack(alignment: .leading, spacing: 6) {
-      if let surface = row.surfaceBefore {
-        // Where the server stops thinking the dives one, heavier, so it does not rest on colour.
-        Text(surface)
-          .font(row.isBoundary ? .footnote.weight(.semibold) : .footnote)
-          .foregroundStyle(row.isBoundary ? .primary : .secondary)
-      }
-      if row.isCurrent {
-        line
-          .accessibilityElement(children: .ignore)
-          .accessibilityLabel(row.accessibilityLabel + ", this dive")
-          .accessibilityAddTraits(.isSelected)
-      } else {
-        Button(action: toggle) { line }
-          .buttonStyle(.plain)
-          .accessibilityLabel(row.accessibilityLabel)
-          .accessibilityAddTraits(row.isChecked ? .isSelected : [])
-      }
+    if row.isCurrent {
+      tile
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(row.accessibilityLabel + ", this dive")
+        .accessibilityAddTraits(.isSelected)
+    } else {
+      Button(action: toggle) { tile }
+        .buttonStyle(.plain)
+        .accessibilityLabel(row.accessibilityLabel)
+        .accessibilityAddTraits(row.isChecked ? .isSelected : [])
     }
-    // Every separator from the row's edge, whether a surface time or the tick leads it.
-    .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
   }
 
-  private var line: some View {
-    HStack(spacing: 12) {
-      Group {
-        if row.isChecked {
-          Image(systemName: "checkmark.circle.fill")
-            .foregroundStyle(.white, row.isCurrent ? Color(.tertiaryLabel) : Color.brandTeal)
-        } else {
-          Image(systemName: "circle")
-            .foregroundStyle(Color(.tertiaryLabel))
-        }
-      }
-      .font(.title2)
-      .accessibilityHidden(true)
+  private var tile: some View {
+    HStack(spacing: Self.tickSpacing) {
+      tick
+        .font(.title2)
+        .frame(width: Self.tickWidth)
+        .accessibilityHidden(true)
       VStack(alignment: .leading, spacing: 2) {
         // Time and depth at the line's end, and under it where a start on another day or a large
         // text size leaves no room.
         ViewThatFits(in: .horizontal) {
           HStack(alignment: .firstTextBaseline, spacing: 8) {
-            heading
+            title
             Spacer(minLength: 8)
+            badge
             secondary(row.figures)
           }
           VStack(alignment: .leading, spacing: 2) {
-            HStack(alignment: .firstTextBaseline, spacing: 8) { heading }
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+              title
+              badge
+            }
             secondary(row.figures)
           }
         }
@@ -123,17 +134,41 @@ private struct DiveMergeRowView: View {
       }
       .frame(maxWidth: .infinity, alignment: .leading)
     }
+    .padding(.horizontal, Self.inset)
+    .padding(.vertical, 8)
     .frame(minHeight: 44)
+    .background {
+      let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
+      shape
+        .fill(Color(.secondarySystemGroupedBackground))
+        .overlay {
+          if row.isChecked { shape.fill(Color.brandTeal.opacity(0.12)) }
+        }
+    }
     .contentShape(.rect)
   }
 
-  @ViewBuilder private var heading: some View {
-    Text(row.number).fontWeight(.medium)
-    Text(row.start)
+  @ViewBuilder private var tick: some View {
+    if row.isChecked {
+      Image(systemName: "checkmark.circle.fill")
+        .foregroundStyle(.white, row.isCurrent ? Color(.tertiaryLabel) : Color.brandTeal)
+    } else {
+      Image(systemName: "circle")
+        .foregroundStyle(Color(.tertiaryLabel))
+    }
+  }
+
+  private var title: some View {
+    Text(row.number + " · " + row.start).fontWeight(.semibold)
+  }
+
+  @ViewBuilder private var badge: some View {
     if row.isCurrent {
       Text("This dive")
         .font(.caption.weight(.medium))
-        .foregroundStyle(.secondary)
+        .padding(.horizontal, 8)
+        .padding(.vertical, 2)
+        .background(.background, in: .capsule)
     }
   }
 
@@ -141,6 +176,64 @@ private struct DiveMergeRowView: View {
     Text(text)
       .font(.subheadline)
       .foregroundStyle(.secondary)
+  }
+}
+
+/// The surface time between two dives the server thinks one, on a thread from tick to tick; a short
+/// length of thread alone where the dives overlap.
+private struct ThreadGap: View {
+  let surface: String?
+
+  var body: some View {
+    Group {
+      if let surface {
+        Text(surface)
+          .font(.caption)
+          .foregroundStyle(.secondary)
+          .padding(.vertical, 4)
+      } else {
+        Color.clear.frame(height: 8)
+      }
+    }
+    .padding(
+      .leading,
+      DiveMergeRowView.inset + DiveMergeRowView.tickWidth + DiveMergeRowView.tickSpacing
+    )
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .background(alignment: .leading) {
+      Rectangle()
+        .fill(Color(.separator))
+        .frame(width: 1.5)
+        .padding(.leading, DiveMergeRowView.inset + (DiveMergeRowView.tickWidth - 1.5) / 2)
+    }
+  }
+}
+
+/// The surface time where the server stops thinking the dives one, across a rule, so the break
+/// does not rest on colour.
+private struct BoundaryGap: View {
+  let surface: String?
+
+  @Environment(\.displayScale) private var displayScale
+
+  var body: some View {
+    HStack(spacing: 8) {
+      rule
+      if let surface {
+        Text(surface)
+          .font(.caption)
+          .foregroundStyle(.secondary)
+          .fixedSize()
+      }
+      rule
+    }
+    .padding(.vertical, 12)
+  }
+
+  private var rule: some View {
+    Rectangle()
+      .fill(Color(.separator))
+      .frame(height: 1 / displayScale)
   }
 }
 
