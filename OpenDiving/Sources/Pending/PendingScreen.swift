@@ -156,13 +156,8 @@ struct PendingScreen: View {
     if !outbox.unreadable.isEmpty {
       Section {
         ForEach(outbox.unreadable, id: \.self) { name in
-          HStack {
-            Text(OutboxText.unreadableItem)
-            Spacer()
-            Button("Discard", role: .destructive) { discardingUnreadable = name }
-              .dangerRow()
-              .buttonStyle(.borderless)
-          }
+          Text(OutboxText.unreadableItem)
+            .pendingRow(trailing: .discard { discardingUnreadable = name })
         }
       }
     }
@@ -217,7 +212,8 @@ struct PendingScreen: View {
   }
 
   /// Each download that waits, with *Upload* where the server refused it and *Remove* for any
-  /// archive, after the warning that its dives are not taken again by themselves.
+  /// archive, after the warning that its dives are not taken again by themselves: a swipe right
+  /// and a swipe left, and the row's menu.
   @ViewBuilder private var downloads: some View {
     if !downloadRows.isEmpty {
       Section {
@@ -232,18 +228,8 @@ struct PendingScreen: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
             }
-            if let archive = row.archive {
-              HStack(spacing: 16) {
-                if archive.refusal != nil, signedIn {
-                  Button("Upload") { engine?.sendAgain(archive) }
-                    .accentRow()
-                }
-                Button("Remove", role: .destructive) { removingDownload = row }
-                  .dangerRow()
-              }
-              .buttonStyle(.borderless)
-            }
           }
+          .pendingRow(leading: upload(row), trailing: remove(row))
         }
       } header: {
         Text(DiveComputerText.screenTitle)
@@ -261,6 +247,20 @@ struct PendingScreen: View {
         Text(DiveComputerText.removeDownloadWarning(record: row.archive?.record))
       }
     }
+  }
+
+  private func upload(_ row: WaitingDownload) -> RowSwipeAction? {
+    guard let archive = row.archive, archive.refusal != nil, signedIn else { return nil }
+    return RowSwipeAction(
+      title: "Upload", image: Image(systemName: "arrow.up"), fill: .brandTeal
+    ) { engine?.sendAgain(archive) }
+  }
+
+  private func remove(_ row: WaitingDownload) -> RowSwipeAction? {
+    guard row.archive != nil else { return nil }
+    return RowSwipeAction(
+      title: "Remove", image: Image(systemName: "trash"), fill: .dangerFill
+    ) { removingDownload = row }
   }
 
   /// Beneath the files: why they cannot go as one import.
@@ -416,7 +416,8 @@ enum PendingSheet: Hashable, Identifiable {
 }
 
 /// One queued write: what it is, when it was queued, what the server last said or why it
-/// failed, what it waits behind, and its *Edit* and *Discard* where it has them.
+/// failed, and what it waits behind. Its *Edit* and *Discard*, where it has them, are a swipe
+/// right and a swipe left, and the row's menu.
 struct PendingItemRow: View {
   let item: OutboxItem
   let title: String
@@ -451,23 +452,60 @@ struct PendingItemRow: View {
           .font(.footnote)
           .foregroundStyle(Color.danger)
       }
-      if edit != nil || discard != nil {
-        HStack(spacing: 16) {
-          if let edit {
-            Button("Edit", action: edit)
-              .accentRow()
-          }
-          if let discard {
-            Button("Discard", role: .destructive, action: discard)
-              .dangerRow()
+    }
+    .pendingRow(
+      leading: edit.map {
+        RowSwipeAction(
+          title: "Edit", image: Image(systemName: "pencil"), fill: .brandTeal, action: $0)
+      },
+      trailing: discard.map { .discard($0) })
+  }
+}
+
+extension RowSwipeAction {
+  fileprivate static func discard(_ action: @escaping () -> Void) -> RowSwipeAction {
+    RowSwipeAction(
+      title: "Discard", image: Image(systemName: "trash"), fill: .dangerFill, action: action)
+  }
+}
+
+extension View {
+  /// A row of the screen's: `leading`, which sends or opens, under a swipe right and `trailing`,
+  /// which takes the row away, under a swipe left, both in the row's menu too, where VoiceOver
+  /// reaches them. It slides on the cell's own fill, so it draws the list's insets itself.
+  fileprivate func pendingRow(leading: RowSwipeAction? = nil, trailing: RowSwipeAction? = nil)
+    -> some View
+  {
+    frame(maxWidth: .infinity, alignment: .leading)
+      .padding(.horizontal, 16)
+      .padding(.vertical, 12)
+      .background(Color(.secondarySystemGroupedBackground))
+      .contextMenu {
+        if let leading {
+          Button(action: leading.action) {
+            Label {
+              Text(leading.title)
+            } icon: {
+              leading.image
+            }
           }
         }
-        .buttonStyle(.borderless)
-        .font(.subheadline)
-        .padding(.top, 4)
+        if let trailing {
+          Button(role: .destructive, action: trailing.action) {
+            Label {
+              Text(trailing.title)
+            } icon: {
+              trailing.image
+            }
+          }
+        }
       }
-    }
-    .padding(.vertical, 2)
+      // The gear service list's swipe rather than the list's own, which draws its buttons apart
+      // from the row.
+      .rowSwipeActions(
+        leading: leading.map { [$0] } ?? [], trailing: trailing.map { [$0] } ?? []
+      )
+      .listRowInsets(EdgeInsets())
   }
 }
 
