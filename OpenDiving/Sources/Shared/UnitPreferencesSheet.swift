@@ -20,7 +20,9 @@ private struct UnitPreferencesForm: View {
   var body: some View {
     NavigationStack {
       Form {
-        UnitChoiceSections(units: model.units, isSaving: model.write.isSaving) { system in
+        UnitChoiceSections(
+          units: model.units, isSaving: model.write.isSaving, showsHeader: false
+        ) { system in
           model.chooseAll(system)
         } choose: { family, system in
           model.units[family] = system

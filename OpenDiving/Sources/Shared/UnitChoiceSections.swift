@@ -7,47 +7,48 @@ import SwiftUI
 struct UnitChoiceSections<Footer: View>: View {
   let units: UnitPreferences
   let isSaving: Bool
+  /// Off where the screen's own title already says *Units*.
+  var showsHeader = true
   let chooseAll: (UnitSystem) -> Void
   let choose: (UnitFamily, UnitSystem) -> Void
   @ViewBuilder let footer: () -> Footer
 
   var body: some View {
     Section {
-      VStack(spacing: 6) {
-        SystemToggle(shared: units.shared, isSaving: isSaving, choose: chooseAll)
-        // Each under its own segment, which the control draws at equal widths.
-        HStack(spacing: 0) {
-          ForEach(UnitSystem.allCases, id: \.self) { system in
-            Text(UnitsText.summary(system))
-              .multilineTextAlignment(.center)
-              .frame(maxWidth: .infinity)
-          }
-        }
-        .font(.footnote)
-        .foregroundStyle(.secondary)
-      }
-      .listRowBackground(Color.clear)
-      .listRowInsets(EdgeInsets())
+      systems
     } header: {
-      Text("Units")
+      if showsHeader {
+        Text("Units")
+      }
     }
     Section {
       ForEach(UnitFamily.allCases, id: \.self) { family in
-        Picker(
-          UnitsText.label(family),
-          selection: Binding(get: { units[family] }, set: { choose(family, $0) })
-        ) {
-          ForEach(UnitSystem.allCases, id: \.self) { system in
-            Text(UnitsText.label(system, of: family)).tag(system)
-          }
-        }
-        .pickerStyle(.menu)
-        .tint(Color.accentText)
+        FamilyRow(
+          family: family,
+          system: Binding(get: { units[family] }, set: { choose(family, $0) }))
       }
       .disabled(isSaving)
     } footer: {
       footer()
     }
+  }
+
+  private var systems: some View {
+    VStack(spacing: 6) {
+      SystemToggle(shared: units.shared, isSaving: isSaving, choose: chooseAll)
+      // Each under its own segment, which the control draws at equal widths.
+      HStack(spacing: 0) {
+        ForEach(UnitSystem.allCases, id: \.self) { system in
+          Text(UnitsText.summary(system))
+            .multilineTextAlignment(.center)
+            .frame(maxWidth: .infinity)
+        }
+      }
+      .font(.footnote)
+      .foregroundStyle(.secondary)
+    }
+    .listRowBackground(Color.clear)
+    .listRowInsets(EdgeInsets())
   }
 }
 
@@ -85,6 +86,33 @@ private struct SystemToggle: View {
     .onChange(of: chosen) { _, chosen in
       guard let chosen, chosen != shared else { return }
       if isSaving { self.chosen = shared } else { choose(chosen) }
+    }
+  }
+}
+
+/// A family's row: its system in the accent, with the chevron of the app's other selects, opening a
+/// menu of the two. Only the system opens it, since the menu grows out of what opens it and hides
+/// that while it is up.
+private struct FamilyRow: View {
+  let family: UnitFamily
+  @Binding var system: UnitSystem
+
+  var body: some View {
+    LabeledContent(UnitsText.label(family)) {
+      Menu {
+        Picker(UnitsText.label(family), selection: $system) {
+          ForEach(UnitSystem.allCases, id: \.self) { system in
+            Text(UnitsText.label(system, of: family)).tag(system)
+          }
+        }
+      } label: {
+        HStack(spacing: 6) {
+          Text(UnitsText.label(system, of: family)).accentRow()
+          Image(systemName: "chevron.up.chevron.down")
+            .font(.caption)
+            .foregroundStyle(.tertiary)
+        }
+      }
     }
   }
 }
