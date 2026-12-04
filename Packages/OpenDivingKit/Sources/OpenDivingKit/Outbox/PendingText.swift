@@ -4,11 +4,24 @@ import Foundation
 /// does not have yet, said in plain words. The server's own sentences are shown as it wrote
 /// them, never through here.
 public enum PendingText {
-  public static let title = "Waiting to Sync"
+  public static let title = "Sync"
   public static let syncNow = "Sync now"
   public static let signInToSync = "Sign in to sync"
   public static let signInToSyncDetail =
     "Everything here stays on this phone and is sent once you are signed in."
+  public static let offline = "You're offline"
+  public static let offlineDetail =
+    "What you save stays on this phone and syncs once it is back online."
+
+  /// *Last synced today, 14:02*, its day set against `now`'s; *Not synced on this phone yet*
+  /// before the first.
+  public static func lastSynced(
+    _ at: Date?, in timeZone: TimeZone = .current, relativeTo now: Date = Date()
+  ) -> String {
+    guard let at else { return "Not synced on this phone yet" }
+    return "Last synced "
+      + DateText.inSentence(DateText.dateTime(at, in: timeZone, relativeTo: now))
+  }
   public static let unreadableDiscard =
     "This version of the app cannot read it, so it cannot be sent. Discarding removes it from this"
     + " phone."

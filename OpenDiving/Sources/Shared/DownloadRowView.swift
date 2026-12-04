@@ -2,7 +2,7 @@ import OpenDivingKit
 import SwiftUI
 
 /// A dive of a download on its way to the logbook, as a dive card that opens where the diver can
-/// act on what holds it: *Dive Computers* or *Waiting to Sync*.
+/// act on what holds it: *Dive Computers* or *Sync*.
 struct DownloadRowView: View {
   let row: DownloadRow
 

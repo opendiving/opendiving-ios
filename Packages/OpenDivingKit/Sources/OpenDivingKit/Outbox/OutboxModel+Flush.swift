@@ -40,9 +40,12 @@ extension OutboxModel {
         let outcome = await flush.run(retryAll: retryAll)
         if outcome.changedLists { hub.listsChanged() }
         // A flush stopped for want of a route is followed by one at the next moment, which
-        // reads the drafts then.
-        if outcome.reachedServer {
-          await OutboxModel.refreshDrafts(session)
+        // reads the drafts then. The drafts answering is what marks the account synced: a flush
+        // with nothing to send makes no request of its own.
+        if outcome.reachedServer, await OutboxModel.refreshDrafts(session),
+          stores.sameAccount(AccountStores.current(session))
+        {
+          stores.outbox.recordSynced(at: Date())
         }
         if outcome.landedRecord {
           await LookupsModel.refresh(session)

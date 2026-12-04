@@ -58,6 +58,7 @@ public enum Icon: String, CaseIterable, Hashable, Sendable {
   case paperclip
   case phone
   case plus
+  case refreshCw = "refresh-cw"
   case search
   case ship
   case slidersHorizontal = "sliders-horizontal"

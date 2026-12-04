@@ -46,7 +46,7 @@ public struct DownloadRow: Hashable, Sendable, Identifiable {
   public enum Opens: Hashable, Sendable {
     /// *Dive Computers*: the walk in flight, or the question that holds the dive.
     case diveComputers
-    /// *Waiting to Sync*, whose downloads section sends again or removes the archive.
+    /// *Sync*, whose downloads section sends again or removes the archive.
     case waitingToSync
   }
 

@@ -22,7 +22,7 @@ import Foundation
 /// - Any other 4xx but a 409 and a 429: kept as refused, and not sent again by itself.
 /// - A 409, a 429, a 5xx or no answer: tried again at the next occasion, as the outbox treats
 ///   them; with no route, iOS is left a request to the server whose completion wakes the app.
-///   *Waiting to Sync* shows what the last try met.
+///   *Sync* shows what the last try met.
 /// - Signed out, the session's 401 among it: the archive waits for a sign-in to its account.
 ///
 /// - The computer awaits *Which computer comes first?*: the archive stays, unsent and unsaid, with
@@ -387,7 +387,7 @@ extension DiveComputerEngine {
     return downloads.archives().filter { $0.refusal == nil && !awaiting.contains($0.record) }
   }
 
-  /// *Upload* on *Waiting to Sync*: a refused archive is sent again, and goes with the next
+  /// *Upload* on *Sync*: a refused archive is sent again, and goes with the next
   /// occasion from now on.
   public func sendAgain(_ archive: DownloadArchive) {
     guard let downloads = keptDownloads(),

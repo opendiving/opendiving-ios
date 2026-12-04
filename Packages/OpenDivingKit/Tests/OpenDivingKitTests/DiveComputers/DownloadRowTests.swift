@@ -52,7 +52,7 @@ struct DownloadRowTests {
   }
 
   /// A row of the walk in flight, or one a question holds, opens *Dive Computers*; an archive's
-  /// opens *Waiting to Sync*.
+  /// opens *Sync*.
   @Test func aRowOpensWhereTheDiverCanAct() {
     let rows = DownloadRow.rows(
       onComputer: [],

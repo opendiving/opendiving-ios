@@ -1,16 +1,16 @@
 import OpenDivingKit
 import SwiftUI
 
-/// Everything the phone holds that the server does not have yet, item by item, with what the
-/// server last said about each and the way out of each: the writes waiting, what this build
-/// cannot read, what is done but said once, the files waiting to import and the downloads
-/// waiting to upload, each with where it stands. A dive draft is the dive form's alone, and its
-/// writes show here only once one fails.
+/// *Sync*, a row of Settings: everything the phone holds that the server does not have yet, item
+/// by item, with what the server last said about each and the way out of each: the writes
+/// waiting, what this build cannot read, what is done but said once, the files waiting to import
+/// and the downloads waiting to upload, each with where it stands. A dive draft is the dive
+/// form's alone, and its writes show here only once one fails.
 ///
-/// Signed in it ends in *Sync now*, which sends the writes and the downloads and leaves the files
-/// to *Upload* on the Import screen. Signed
-/// out — a sheet off the email screen, over the stores of the account last loaded here — it says
-/// that signing in syncs.
+/// Signed in it opens on the phone being offline, while it is, and ends in *Sync now*, which sends
+/// the writes and the downloads and leaves the files to *Upload* on the Import screen, over when
+/// the account last synced. Signed out — a sheet off the email screen, over the stores of the
+/// account last loaded here — it says that signing in syncs.
 struct PendingScreen: View {
   @Environment(Session.self) private var session
   @Environment(OutboxModel.self) private var outbox
@@ -50,6 +50,15 @@ struct PendingScreen: View {
             Text(PendingText.signInToSyncDetail)
           }
         }
+      } else if !session.hasRoute {
+        Section {
+        } footer: {
+          VStack(alignment: .leading, spacing: 4) {
+            Label(PendingText.offline, systemImage: "wifi.slash")
+              .font(.footnote.weight(.semibold))
+            Text(PendingText.offlineDetail)
+          }
+        }
       }
       if isEmpty {
         Section {
@@ -79,6 +88,8 @@ struct PendingScreen: View {
           }
           .accentRow()
           .disabled(isSyncing)
+        } footer: {
+          Text(PendingText.lastSynced(outbox.lastSynced))
         }
       }
     }

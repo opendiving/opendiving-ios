@@ -115,14 +115,15 @@ extension OutboxModel {
     reload()
   }
 
-  static func refreshDrafts(_ session: Session) async {
+  /// Whether the server answered with every page.
+  @discardableResult
+  static func refreshDrafts(_ session: Session) async -> Bool {
     guard let stores = AccountStores.current(session), stores.loaded,
       let client = try? session.requireClient()
-    else { return }
+    else { return false }
     let hub = OutboxHub.hub(for: stores.directory)
     if let running = hub.draftsRefresh {
-      await running.value
-      return
+      return await running.value
     }
     let task = Task { @MainActor in
       let drafts = try? await APIClient.allPages(itemsPerPage: 100) {
@@ -134,9 +135,10 @@ extension OutboxModel {
       }
       hub.draftsRefresh = nil
       hub.changed()
+      return drafts != nil
     }
     hub.draftsRefresh = task
-    await task.value
+    return await task.value
   }
 
   /// A log or a discard supersedes the draft's queued state; one being sent goes on.
