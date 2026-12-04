@@ -188,6 +188,6 @@ public final class ConnectLinkModel {
   }
 
   public static let scanButton = "Scan a code"
-  public static let showCode = "Show code"
+  public static let showMyCode = "Show my code"
   public static let scannerLabel = "Camera, reading a QR code"
 }

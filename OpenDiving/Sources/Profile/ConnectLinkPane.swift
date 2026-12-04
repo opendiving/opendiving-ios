@@ -232,7 +232,7 @@ private struct ConnectLinkPaneContent: View {
       // Not a `Label`, which the bar draws as its icon alone.
       HStack(spacing: 6) {
         Image(systemName: isScanning ? "qrcode" : "qrcode.viewfinder")
-        Text(isScanning ? ConnectLinkModel.showCode : ConnectLinkModel.scanButton)
+        Text(isScanning ? ConnectLinkModel.showMyCode : ConnectLinkModel.scanButton)
       }
     }
   }
@@ -373,9 +373,13 @@ private struct ConnectLinkMorphScene<Pane: View, Camera: View>: View {
       width: ConnectQRToolbarItem.iconSide, height: ConnectQRToolbarItem.iconSide)
     ZStack(alignment: .topLeading) {
       if let camera {
+        // Black until its first frame, which the view leaves clear: the page would show through
+        // the pane's window. In at once, under the glass and code fading over it.
         camera
           .frame(maxWidth: .infinity, maxHeight: .infinity)
+          .background(Color.black)
           .accessibilityLabel(ConnectLinkModel.scannerLabel)
+          .transition(.identity)
       }
       BackdropBlur(amount: 0.3)
         .opacity(progress)
