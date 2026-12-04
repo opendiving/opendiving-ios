@@ -1,0 +1,143 @@
+{
+  "dives": [
+    {
+      "uuid": "01a24055-bfb4-724a-8e49-f2526ebd3e6d",
+      "dive_number": 9,
+      "start_time": "2026-11-21T09:30:00+02:00",
+      "max_depth": 8.0,
+      "submerged_time": 420,
+      "likely_same_dive": true,
+      "surface_time_before": null,
+      "start_on_axis": 0,
+      "end_on_axis": 420000,
+      "device": {
+        "brand": "Shearwater",
+        "model": "Perdix 2",
+        "serial": "WALKP001",
+        "firmware": null,
+        "name": "P",
+        "dive_number": null
+      },
+      "depth_outline": {
+        "span": 420000,
+        "values": [0, 89, 178, 267, 356, 444, 533, 622, 711, 800, 787, 773, 760, 747, 733, 720, 707, 693, 680, 693, 707, 720, 733, 747, 760, 773, 787, 800, 787, 773, 760, 747, 733, 720, 707, 693, 680, 693, 707, 720, 733, 747, 760, 773, 787, 800, 747, 693, 640, 587, 533, 480, 427, 373, 320, 284, 249, 213, 178, 142, 107, 71, 36, 0]
+      }
+    },
+    {
+      "uuid": "01a24055-bfb8-715e-8483-39baf47364b2",
+      "dive_number": 13,
+      "start_time": "2026-11-21T09:30:00+02:00",
+      "max_depth": 9.0,
+      "submerged_time": 1140,
+      "likely_same_dive": true,
+      "surface_time_before": 0,
+      "start_on_axis": 0,
+      "end_on_axis": 1140000,
+      "device": {
+        "brand": "Suunto",
+        "model": "Suunto Ocean",
+        "serial": "WALKO001",
+        "firmware": null,
+        "name": "O",
+        "dive_number": null
+      },
+      "depth_outline": {
+        "span": 1140000,
+        "values": [0, 300, 600, 900, 855, 810, 765, 799, 833, 866, 900, 855, 810, 765, 810, 855, 900, 866, 832, 799, 765, 810, 855, 900, 855, 810, 765, 799, 833, 866, 900, 855, 810, 765, 799, 833, 866, 900, 855, 810, 765, 810, 855, 900, 866, 832, 799, 765, 810, 855, 900, 855, 810, 765, 799, 833, 866, 900, 720, 540, 360, 240, 120, 0]
+      }
+    },
+    {
+      "uuid": "01a24055-bfb5-7e88-afb1-ddcfaa2a8d32",
+      "dive_number": 10,
+      "start_time": "2026-11-21T09:39:00+02:00",
+      "max_depth": 7.0,
+      "submerged_time": 300,
+      "likely_same_dive": true,
+      "surface_time_before": 0,
+      "start_on_axis": 540000,
+      "end_on_axis": 840000,
+      "device": {
+        "brand": "Shearwater",
+        "model": "Perdix 2",
+        "serial": "WALKP001",
+        "firmware": null,
+        "name": "P",
+        "dive_number": null
+      },
+      "depth_outline": {
+        "span": 300000,
+        "values": [0, 58, 117, 175, 233, 292, 350, 408, 467, 525, 583, 642, 700, 692, 684, 676, 668, 660, 652, 643, 635, 627, 619, 611, 603, 595, 603, 611, 619, 627, 635, 643, 652, 660, 668, 676, 684, 692, 700, 668, 635, 603, 571, 538, 506, 474, 442, 409, 377, 345, 312, 280, 257, 233, 210, 187, 163, 140, 117, 93, 70, 47, 23, 0]
+      }
+    },
+    {
+      "uuid": "01a24055-bfb6-737d-86fd-28173d13ed92",
+      "dive_number": 11,
+      "start_time": "2026-11-21T09:46:00+02:00",
+      "max_depth": 6.0,
+      "submerged_time": 180,
+      "likely_same_dive": true,
+      "surface_time_before": 0,
+      "start_on_axis": 960000,
+      "end_on_axis": 1140000,
+      "device": {
+        "brand": "Shearwater",
+        "model": "Perdix 2",
+        "serial": "WALKP001",
+        "firmware": null,
+        "name": "P",
+        "dive_number": null
+      },
+      "depth_outline": {
+        "span": 180000,
+        "values": [0, 29, 57, 86, 114, 143, 171, 200, 229, 257, 286, 314, 343, 371, 400, 429, 457, 486, 514, 543, 571, 600, 583, 566, 549, 531, 514, 497, 480, 463, 446, 429, 411, 394, 377, 360, 343, 326, 309, 291, 274, 257, 240, 229, 217, 206, 194, 183, 171, 160, 149, 137, 126, 114, 103, 91, 80, 69, 57, 46, 34, 23, 11, 0]
+      }
+    },
+    {
+      "uuid": "01a24055-bfb9-7e18-bdb7-e90bdb9b0b0d",
+      "dive_number": 14,
+      "start_time": "2026-11-21T09:55:00+02:00",
+      "max_depth": 10.0,
+      "submerged_time": 840,
+      "likely_same_dive": true,
+      "surface_time_before": 360,
+      "start_on_axis": 1500000,
+      "end_on_axis": 2340000,
+      "device": {
+        "brand": "Suunto",
+        "model": "Suunto Ocean",
+        "serial": "WALKO001",
+        "firmware": null,
+        "name": "O",
+        "dive_number": null
+      },
+      "depth_outline": {
+        "span": 840000,
+        "values": [0, 250, 500, 750, 1000, 970, 940, 910, 880, 850, 888, 925, 962, 1000, 970, 940, 910, 880, 850, 888, 925, 962, 1000, 970, 940, 910, 880, 850, 880, 910, 940, 970, 1000, 962, 925, 888, 850, 880, 910, 940, 970, 1000, 962, 925, 888, 850, 880, 910, 940, 970, 1000, 962, 925, 888, 850, 760, 670, 580, 490, 400, 300, 200, 100, 0]
+      }
+    },
+    {
+      "uuid": "01a24055-bfb7-741b-8c94-efec4c4f194d",
+      "dive_number": 12,
+      "start_time": "2026-11-21T09:56:00+02:00",
+      "max_depth": 10.0,
+      "submerged_time": 780,
+      "likely_same_dive": true,
+      "surface_time_before": 0,
+      "start_on_axis": 1560000,
+      "end_on_axis": 2340000,
+      "device": {
+        "brand": "Shearwater",
+        "model": "Perdix 2",
+        "serial": "WALKP001",
+        "firmware": null,
+        "name": "P",
+        "dive_number": null
+      },
+      "depth_outline": {
+        "span": 780000,
+        "values": [0, 250, 500, 750, 1000, 970, 940, 910, 880, 850, 880, 910, 940, 970, 1000, 970, 940, 910, 880, 850, 880, 910, 940, 970, 1000, 970, 940, 910, 880, 850, 880, 910, 940, 970, 1000, 970, 940, 910, 880, 850, 880, 910, 940, 970, 1000, 970, 940, 910, 880, 850, 880, 910, 940, 970, 1000, 880, 760, 640, 520, 400, 300, 200, 100, 0]
+      }
+    }
+  ],
+  "merge_suggested": true
+}

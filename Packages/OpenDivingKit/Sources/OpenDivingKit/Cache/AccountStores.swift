@@ -44,6 +44,23 @@ struct AccountStores: Sendable {
     OutboxHub.hub(for: directory).listsChanged()
   }
 
+  /// A merge absorbed dives into the one that survived: the cache drops each absorbed dive, every
+  /// list on screen leaves their rows out at once and fetches again for the survivor's new
+  /// figures, and a copy the phone keeps of the survivor becomes the merge's.
+  @MainActor
+  func forgetMerged(_ result: DiveMergeResult) {
+    let cache = cache
+    for uuid in result.removedDiveUuids { cache.removeDive(uuid) }
+    if var kept = cache.dive(result.dive.uuid)?.value {
+      kept.replace(result.dive)
+      cache.writeDive(kept)
+    }
+    let hub = OutboxHub.hub(for: directory)
+    for uuid in result.removedDiveUuids { hub.gone(uuid) }
+    hub.changed()
+    hub.listsChanged()
+  }
+
   /// The server answered 404 for one of More's records, so it no longer has it: the cache drops
   /// it with its page's lists, every list on screen leaves its row out at once, as after a landed
   /// delete, and every list fetches again.

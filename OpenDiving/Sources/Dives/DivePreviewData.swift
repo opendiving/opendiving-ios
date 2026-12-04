@@ -5,8 +5,8 @@ import OpenDivingKit
 enum DivePreviewData {
   static let diveUUID = UUID(uuidString: "01a20000-0000-7000-8000-000000000001")!
 
-  /// Signed in, answering the list, the dive and its neighbours, and the log's numbering and its
-  /// renumber.
+  /// Signed in, answering the list, the dive, its neighbours and the dives a merge is offered
+  /// over, and the log's numbering and its renumber.
   static var session: Session {
     Session.stub(
       transport: StubTransport(routes: [
@@ -21,8 +21,46 @@ enum DivePreviewData {
         "GET dive/01a20000-0000-7000-8000-000000000001": .json(dive),
         "GET dive/01a20000-0000-7000-8000-000000000001/neighbors": .json(
           #"{"previous":null,"next":null}"#),
+        "GET dive/01a20000-0000-7000-8000-000000000001/merge-candidates": .json(
+          mergeCandidatesJSON),
       ]))
   }
+
+  /// Three pieces of one dive and a dive after lunch, the second of the pieces this dive.
+  static var mergeCandidates: DiveMergeCandidates {
+    try! APICoding.decoder().decode(DiveMergeCandidates.self, from: Data(mergeCandidatesJSON.utf8))
+  }
+
+  private static func candidate(
+    _ uuid: String, number: Int, start: String, minutes: Int, depth: Double, likely: Bool,
+    surface: Int?, axis: Int
+  ) -> String {
+    #"{"uuid":"\#(uuid)","dive_number":\#(number),"start_time":"2026-11-20T\#(start):00+02:00","#
+      + #""max_depth":\#(depth),"submerged_time":\#(minutes * 60),"likely_same_dive":\#(likely),"#
+      + #""surface_time_before":\#(surface.map(String.init) ?? "null"),"#
+      + #""start_on_axis":\#(axis * 60_000),"end_on_axis":\#((axis + minutes) * 60_000),"#
+      + #""device":{"brand":"Shearwater","model":"Perdix 2","serial":null,"firmware":null,"#
+      + #""name":null,"dive_number":null},"#
+      + #""depth_outline":{"span":\#(minutes * 60_000),"values":[0,\#(Int(depth * 90)),"#
+      + #"\#(Int(depth * 100)),\#(Int(depth * 80)),\#(Int(depth * 95)),\#(Int(depth * 40)),0]}}"#
+  }
+
+  private static let mergeCandidatesJSON =
+    #"{"merge_suggested":true,"dives":["#
+    + [
+      candidate(
+        "01a20000-0000-7000-8000-0000000000a1", number: 211, start: "10:41", minutes: 6,
+        depth: 5, likely: true, surface: nil, axis: 0),
+      candidate(
+        "01a20000-0000-7000-8000-000000000001", number: 212, start: "10:49", minutes: 9,
+        depth: 8, likely: true, surface: 120, axis: 8),
+      candidate(
+        "01a20000-0000-7000-8000-0000000000a2", number: 213, start: "11:01", minutes: 11,
+        depth: 9, likely: true, surface: 180, axis: 20),
+      candidate(
+        "01a20000-0000-7000-8000-0000000000a3", number: 214, start: "12:06", minutes: 24,
+        depth: 12, likely: false, surface: 2100, axis: 85),
+    ].joined(separator: ",") + "]}"
 
   /// A course for the course screens' previews: completed, with no people.
   static var course: CourseRead {

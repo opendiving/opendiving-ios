@@ -51,6 +51,7 @@ public enum Icon: String, CaseIterable, Hashable, Sendable {
   case mail
   case mapPin = "map-pin"
   case menu
+  case merge
   case monitor
   case moon
   case mountain

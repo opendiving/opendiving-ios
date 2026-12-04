@@ -1,0 +1,51 @@
+{
+  "dives": [
+    {
+      "uuid": "01a24055-bfba-7c52-acfb-95312f8430f9",
+      "dive_number": 15,
+      "start_time": "2026-11-22T10:00:00+02:00",
+      "max_depth": 12.0,
+      "submerged_time": 1200,
+      "likely_same_dive": true,
+      "surface_time_before": null,
+      "start_on_axis": 0,
+      "end_on_axis": 1200000,
+      "device": {
+        "brand": "Shearwater",
+        "model": "Perdix 2",
+        "serial": "WALKP001",
+        "firmware": null,
+        "name": "P",
+        "dive_number": null
+      },
+      "depth_outline": {
+        "span": 1200000,
+        "values": [0, 400, 800, 1200, 1140, 1080, 1020, 1080, 1140, 1200, 1140, 1080, 1020, 1065, 1110, 1155, 1200, 1140, 1080, 1020, 1080, 1140, 1200, 1140, 1080, 1020, 1080, 1140, 1200, 1155, 1110, 1065, 1020, 1080, 1140, 1200, 1140, 1080, 1020, 1080, 1140, 1200, 1140, 1080, 1020, 1065, 1110, 1155, 1200, 1140, 1080, 1020, 1080, 1140, 1200, 1140, 1080, 1020, 840, 660, 480, 320, 160, 0]
+      }
+    },
+    {
+      "uuid": "01a24055-bfbb-7afd-8e10-a7c4c7b2ccc0",
+      "dive_number": 16,
+      "start_time": "2026-11-22T10:25:00+02:00",
+      "max_depth": 11.0,
+      "submerged_time": 1200,
+      "likely_same_dive": true,
+      "surface_time_before": 300,
+      "start_on_axis": 1500000,
+      "end_on_axis": 2700000,
+      "device": {
+        "brand": "Shearwater",
+        "model": "Perdix 2",
+        "serial": "WALKP001",
+        "firmware": null,
+        "name": "P",
+        "dive_number": null
+      },
+      "depth_outline": {
+        "span": 1200000,
+        "values": [0, 367, 733, 1100, 1045, 990, 935, 990, 1045, 1100, 1045, 990, 935, 976, 1017, 1059, 1100, 1045, 990, 935, 990, 1045, 1100, 1045, 990, 935, 990, 1045, 1100, 1059, 1018, 976, 935, 990, 1045, 1100, 1045, 990, 935, 990, 1045, 1100, 1045, 990, 935, 976, 1017, 1059, 1100, 1045, 990, 935, 990, 1045, 1100, 1045, 990, 935, 770, 605, 440, 293, 147, 0]
+      }
+    }
+  ],
+  "merge_suggested": false
+}

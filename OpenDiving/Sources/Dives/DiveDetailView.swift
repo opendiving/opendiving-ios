@@ -4,7 +4,9 @@ import SwiftUI
 /// One dive's page, pushed from any list of dive cards: the hero, then its cards in four tabs —
 /// Info, Data, Gear and Aquatic life. The pager in the navigation bar
 /// steps to the dive before or after in place. A dive the phone has opened before shows at
-/// once from its copy, under when that was fetched, and an edit waiting to sync is marked.
+/// once from its copy, under when that was fetched, and an edit waiting to sync is marked. A dive
+/// a computer logged in pieces offers *Merge Dives* in the menu beside *Edit*, and a card below
+/// the hero suggests it where the server thinks the pieces one dive.
 struct DiveDetailView: View {
   let diveUUID: UUID
 
@@ -34,6 +36,7 @@ private struct DiveDetailScreen: View {
   let model: DiveDetailModel
 
   @Environment(\.dismiss) private var dismiss
+  @State private var merging: DiveMergeModel?
 
   var body: some View {
     page
@@ -57,9 +60,30 @@ private struct DiveDetailScreen: View {
             } label: {
               Label("Edit dive", systemImage: "pencil")
             }
+            if model.offersMerge {
+              Menu {
+                Button(action: openMerge) {
+                  Label(menuItem: "Merge Dives…", icon: .merge)
+                }
+              } label: {
+                Label(
+                  "Actions for dive " + (model.content?.navigationTitle ?? ""),
+                  systemImage: "ellipsis")
+              }
+            }
           }
         }
       }
+      .sheet(item: $merging) { merge in
+        DiveMergeSheet(model: merge) { result in
+          Task { await model.merged(result) }
+        }
+      }
+  }
+
+  /// Each opening starts from the server's group, as the web's dialog does.
+  private func openMerge() {
+    merging = model.mergeModel()
   }
 
   @ViewBuilder private var page: some View {
@@ -79,6 +103,13 @@ private struct DiveDetailScreen: View {
         DiveDetailPage(
           content: content, diveUUID: dive.uuid, lastUpdated: model.lastUpdated,
           fromCopy: model.fetchedAt != nil, hasPendingEdit: model.hasPendingEdit,
+          notice: model.notice,
+          suggestion: model.mergeSuggestion.map { suggestion in
+            DiveMergeSuggestionCard(
+              suggestion: suggestion, isKeepingSeparate: model.isKeepingSeparate,
+              error: model.keepSeparateError, review: openMerge,
+              keepSeparate: { Task { await model.keepSeparate() } })
+          },
           refresh: { await model.refresh() }
         ) { uuid, version in
           await model.speciesPhoto(uuid, version: version)
@@ -121,6 +152,9 @@ private struct DiveDetailPage: View {
   /// What is shown is the phone's copy rather than this visit's.
   let fromCopy: Bool
   let hasPendingEdit: Bool
+  /// What the page just did: a merge, or keeping dives separate.
+  let notice: String?
+  let suggestion: DiveMergeSuggestionCard?
   let refresh: @Sendable () async -> Void
   let speciesPhoto: (UUID, String) async -> Data?
 
@@ -141,7 +175,7 @@ private struct DiveDetailPage: View {
     ScrollView {
       VStack(spacing: 12) {
         HeroView(content: content.hero, detailsOnGlass: true)
-        if lastUpdated != nil || hasPendingEdit {
+        if lastUpdated != nil || hasPendingEdit || notice != nil || suggestion != nil {
           VStack(spacing: 12) {
             if let lastUpdated {
               LastUpdatedLine(date: lastUpdated)
@@ -149,6 +183,13 @@ private struct DiveDetailPage: View {
             if hasPendingEdit {
               PendingEditLine()
             }
+            if let notice {
+              NoticeRow(notice: notice, systemImage: "checkmark.circle")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            suggestion
           }
           .padding(.horizontal)
         }
