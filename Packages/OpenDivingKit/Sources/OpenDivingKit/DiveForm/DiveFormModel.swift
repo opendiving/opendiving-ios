@@ -60,6 +60,9 @@ public final class DiveFormModel: AccountStoresObserver {
   public private(set) var attempted = false
   /// The server's sentence over a failed item, verbatim.
   public private(set) var serverSentence: String?
+  /// Whether the item the form reopened only waits for a connection, which the form says in
+  /// place of a sentence.
+  public private(set) var waitsForConnection = false
   /// Why the last change or save could not be kept.
   public private(set) var saveError: String?
   /// What the server suggested for the number, for the note when another dive carries it.
@@ -314,7 +317,9 @@ public final class DiveFormModel: AccountStoresObserver {
       phase = .unavailable(Self.itemGone)
       return
     }
-    serverSentence = item.failure?.message ?? item.lastAnswer?.sentence
+    waitsForConnection = item.waitsForConnection
+    serverSentence =
+      waitsForConnection ? nil : item.failure?.message ?? item.lastAnswer?.sentence
     switch item.operation {
     case .createDive(let dive), .logDive(_, let dive):
       values = DiveFormValues(create: dive)

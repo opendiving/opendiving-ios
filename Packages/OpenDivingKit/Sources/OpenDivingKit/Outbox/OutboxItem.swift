@@ -69,6 +69,9 @@ public struct OutboxItem: Codable, Hashable, Sendable, Identifiable {
     if case .failed(let failure) = state { failure } else { nil }
   }
 
+  /// Whether its last try found no server: nothing to fix, only a connection to wait for.
+  public var waitsForConnection: Bool { lastAnswer == .unreachable }
+
   /// Whether the pending screen offers *Edit*: any update but one to a record the server answered
   /// 404 for, which is gone; a create never sent, or one the server refused with a 4xx, which it
   /// holds nothing for. A create sent once and answered any other way may have committed under

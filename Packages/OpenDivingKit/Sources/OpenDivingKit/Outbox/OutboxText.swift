@@ -14,6 +14,9 @@ public enum OutboxText {
   public static let unreadableItem = "Saved by another version of the app"
   /// A write naming a record that was discarded before it could be sent.
   public static let namesNothing = "It changes a record that was never saved to the server."
+  /// Over a form opened on a write whose last try found no server.
+  public static let offline = "Offline"
+  public static let offlineDetail = "Saved changes will be synced when you connect to the internet"
 
   /// A write moved out of another account's stores that is about that account's record.
   public static func writtenForAnotherAccount(_ label: String?) -> String {
