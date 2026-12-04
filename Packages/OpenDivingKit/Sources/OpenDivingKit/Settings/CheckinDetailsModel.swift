@@ -73,10 +73,11 @@ public final class CheckinDetailsModel {
     let found = draft.problems(for: group, today: today)
     problems = problems.filter { $0.key.group != group }.merging(found) { $1 }
     guard found.isEmpty else { return false }
-    guard case .signedIn(let origin) = session.state else {
+    guard case .signedIn = session.state else {
       failures[group] = APIError.signedOut.message
       return false
     }
+    let saver = AccountStores.current(session)
     saving.insert(group)
     defer { saving.remove(group) }
     let answer: CheckinDetailsRead
@@ -88,21 +89,21 @@ public final class CheckinDetailsModel {
     }
     details = answer
     draft.reset(group, to: answer)
-    // The kept sheet is the server's, not the account's, so it is written only while the
-    // account that saved is still the one signed in there. A sheet that could not be rewritten
-    // shows the old details until its next refresh, which is no worse than before the save; the
-    // save itself landed.
-    let sheets = CheckinSheetStore(store: session.store, origin: origin)
-    if session.state == .signedIn(origin) {
-      try? sheets.replaceDetails(with: answer)
-    }
+    // The kept sheet is the saving account's, written only while that account is the one signed
+    // in. A sheet that could not be rewritten shows the old details until its next refresh,
+    // which is no worse than before the save; the save itself landed.
+    try? storesForAnswer(fetchedUnder: saver, session: session)?.checkinSheet
+      .replaceDetails(with: answer)
     if group == .about, portrait.edit != nil {
       if let failure = await portrait.send() {
         failures[group] = portrait.kind.notSaved(failure, afterFields: true)
         return true
       }
-      if session.state == .signedIn(origin), let client = try? session.routedClient() {
-        try? await sheets.replacePortrait(version: session.user?.portraitSha256, using: client)
+      if let stores = storesForAnswer(fetchedUnder: saver, session: session),
+        let client = try? session.routedClient()
+      {
+        try? await stores.checkinSheet.replacePortrait(
+          version: session.user?.portraitSha256, using: client)
       }
     }
     saved.insert(group)

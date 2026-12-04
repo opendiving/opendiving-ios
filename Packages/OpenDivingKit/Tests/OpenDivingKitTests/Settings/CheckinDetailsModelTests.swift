@@ -168,7 +168,9 @@ struct CheckinDetailsModelTests {
   @Test func theKeptSheetShowsTheSavedDetailsWithItsPicturesWhole() async throws {
     let server = try SettingsServer()
     let session = session(server)
-    let store = CheckinSheetStore(store: session.store, origin: origin)
+    try await session.loadAccount()
+    let store = CheckinSheetStore(
+      store: session.store, origin: origin, account: try #require(session.user).uuid)
     let portrait = CheckinSheetFile(
       name: "portrait", version: "sha", etag: "\"1\"", contentType: "image/jpeg")
     let kept = CheckinSheet(
@@ -193,11 +195,14 @@ struct CheckinDetailsModelTests {
   @Test func withNoKeptSheetASaveKeepsNone() async throws {
     let server = try SettingsServer()
     let session = session(server)
+    try await session.loadAccount()
     let model = await loaded(session)
     model.draft.phone = "+1 555 0100"
 
     #expect(await model.save(.about, today: today))
 
-    #expect(CheckinSheetStore(store: session.store, origin: origin).load() == nil)
+    let account = try #require(session.user).uuid
+    #expect(
+      CheckinSheetStore(store: session.store, origin: origin, account: account).load() == nil)
   }
 }

@@ -125,7 +125,7 @@ struct OutboxAccountTests {
     #expect(world.storesA.items().count == 1)
   }
 
-  @Test func nothingFlushesBetweenTheCodeAndTheLoad() async throws {
+  @Test func betweenTheCodeAndTheLoadTheQueueIsNobodysAndSendsNothing() async throws {
     let first = try OutboxWorld()
     try await first.load()
     first.offline()
@@ -141,13 +141,20 @@ struct OutboxAccountTests {
     _ = try await first.session.verifyCode(requestID: request, code: "123456")
     let mark = first.server.mark
     model.sessionChanged()
-    try model.queue(.createDiveSite(DiveSiteCreate(name: "Canyon")))
+    // Account A's dive is not shown to a token nothing says is A's, nor is anything kept for it.
+    #expect(model.account == nil)
+    #expect(model.items.isEmpty)
+    #expect(throws: OutboxModel.OutboxError.noAccount) {
+      try model.queue(.createDiveSite(DiveSiteCreate(name: "Canyon")))
+    }
     await model.settled()
     #expect(first.server.writes(since: mark).isEmpty)
 
     try await first.load(model)
-    // Account A's dive is A's, and stays with it; B's site moved to B and lands.
-    #expect(first.server.writes(since: mark).map(\.route) == ["POST dive-site"])
+    // Account A's dive is A's, and stays with it.
+    #expect(model.account == OutboxServer.accountB)
+    #expect(model.items.isEmpty)
+    #expect(first.server.writes(since: mark).isEmpty)
     #expect(first.storesA.items().count == 1)
   }
 

@@ -355,7 +355,8 @@ struct PictureFieldTests {
   @Test func thePortraitRidesAboutYouAfterItsFieldsAndReachesTheKeptSheet() async throws {
     let server = try SettingsServer()
     let session = try await loaded(server)
-    let store = CheckinSheetStore(store: session.store, origin: origin)
+    let store = CheckinSheetStore(
+      store: session.store, origin: origin, account: try #require(session.user).uuid)
     let old = CheckinSheetFile(
       name: "portrait", version: "old", etag: "\"old\"", contentType: "image/webp")
     let kept = CheckinSheet(
@@ -400,7 +401,8 @@ struct PictureFieldTests {
   @Test func aRemovedPortraitLeavesTheKeptSheet() async throws {
     let server = try SettingsServer()
     let session = try await loaded(server)
-    let store = CheckinSheetStore(store: session.store, origin: origin)
+    let store = CheckinSheetStore(
+      store: session.store, origin: origin, account: try #require(session.user).uuid)
     let version = try #require(session.user?.portraitSha256)
     let staging = try store.beginStaging()
     try staging.write(Data("portrait".utf8), name: "portrait")
@@ -458,7 +460,8 @@ struct PictureFieldTests {
     let server = try SettingsServer()
     let session = try await loaded(server)
     let version = try #require(session.user?.portraitSha256)
-    let store = CheckinSheetStore(store: session.store, origin: origin)
+    let store = CheckinSheetStore(
+      store: session.store, origin: origin, account: try #require(session.user).uuid)
     let staging = try store.beginStaging()
     try staging.write(Data("kept portrait".utf8), name: "portrait")
     try store.commit(

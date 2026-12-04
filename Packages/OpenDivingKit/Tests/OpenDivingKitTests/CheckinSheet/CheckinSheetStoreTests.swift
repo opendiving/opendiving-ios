@@ -1,5 +1,6 @@
 import Foundation
 import OpenDivingKit
+import Synchronization
 import Testing
 
 #if canImport(FoundationNetworking)
@@ -10,6 +11,8 @@ import Testing
 struct CheckinSheetStoreTests {
   private let server: CheckinSheetServer
   private let origin = ServerOrigin("https://dive.example.org")!
+  /// The account the user fixture is.
+  private let account = UUID(uuidString: "01a0a51f-afe3-7363-a0bc-b0d634c35923")!
 
   init() throws {
     server = try CheckinSheetServer()
@@ -18,7 +21,13 @@ struct CheckinSheetStoreTests {
   private func signedIn() throws -> (Session, StubTransport, CheckinSheetStore) {
     let transport = server.transport()
     let session = Session.stub(origin: origin, transport: transport)
-    return (session, transport, CheckinSheetStore(store: session.store, origin: origin))
+    return (
+      session, transport, CheckinSheetStore(store: session.store, origin: origin, account: account)
+    )
+  }
+
+  private func refresh(_ session: Session, now: Date = Date()) async throws -> CheckinSheet {
+    try await CheckinSheetStore.refresh(with: session, now: now).sheet
   }
 
   /// Signed in over `route`, which a test switches off and on.
@@ -49,7 +58,7 @@ struct CheckinSheetStoreTests {
 
   @Test func theFirstRefreshReadsEverythingAndStoresTheBytes() async throws {
     let (session, transport, store) = try signedIn()
-    let sheet = try await store.refresh(with: session)
+    let sheet = try await refresh(session)
 
     #expect(
       transport.requests.map(\.route) == [
@@ -86,10 +95,9 @@ struct CheckinSheetStoreTests {
 
   @Test func aSecondRefreshAsksConditionallyAndKeepsTheBytesOnA304() async throws {
     let (session, transport, store) = try signedIn()
-    _ = try await store.refresh(with: session)
+    _ = try await refresh(session)
     let before = transport.requests.count
-    let sheet = try await store.refresh(
-      with: session, now: Date(timeIntervalSince1970: 2_000_000_000))
+    let sheet = try await refresh(session, now: Date(timeIntervalSince1970: 2_000_000_000))
 
     let second = transport.requests.dropFirst(before)
     let conditional = second.compactMap { $0.value(forHTTPHeaderField: "If-None-Match") }
@@ -102,11 +110,11 @@ struct CheckinSheetStoreTests {
 
   @Test func aReplacedPictureIsFetchedAnew() async throws {
     let (session, _, store) = try signedIn()
-    _ = try await store.refresh(with: session)
+    _ = try await refresh(session)
     server.pictures.withLock {
       $0[CheckinSheetServer.frontRoute] = (Data("front-2".utf8), "\"f2\"")
     }
-    let sheet = try await store.refresh(with: session)
+    let sheet = try await refresh(session)
     let front = try #require(sheet.cards[0].front)
     #expect(front.etag == "\"f2\"")
     #expect(store.data(for: front) == Data("front-2".utf8))
@@ -114,14 +122,14 @@ struct CheckinSheetStoreTests {
 
   @Test func aFailedLastSideLeavesTheCachedSheetByteForByte() async throws {
     let (session, _, store) = try signedIn()
-    let cached = try await store.refresh(with: session)
+    let cached = try await refresh(session)
     let before = try snapshot(session)
     server.pictures.withLock {
       $0[CheckinSheetServer.frontRoute] = (Data("front-2".utf8), "\"f2\"")
     }
     server.failing.withLock { _ = $0.insert(CheckinSheetServer.backRoute) }
 
-    await #expect(throws: APIError.self) { try await store.refresh(with: session) }
+    await #expect(throws: APIError.self) { try await refresh(session) }
     #expect(try snapshot(session) == before)
     #expect(store.load() == cached)
   }
@@ -134,8 +142,7 @@ struct CheckinSheetStoreTests {
         : try server.answer(request)
     }
     let session = Session.stub(origin: origin, transport: gone)
-    let store = CheckinSheetStore(store: session.store, origin: origin)
-    let sheet = try await store.refresh(with: session)
+    let sheet = try await refresh(session)
     #expect(sheet.cards[0].courseName == nil)
     #expect(sheet.cards[0].diveCenterName == nil)
     #expect(sheet.cards[0].instructorName == "Ivy Instructor")
@@ -164,6 +171,48 @@ struct CheckinSheetStoreTests {
     forgotten.load()
     #expect(forgotten.sheet == nil)
     #expect(!session.hasState(origin))
+  }
+
+  @Test func anotherAccountSignedInSeesNoneOfTheLastOnesSheet() async throws {
+    let accountB = UUID(uuidString: "01a0a51f-afe3-7363-a0bc-b0d634c3592b")!
+    let userB = try KitFixture.text("user")
+      .replacingOccurrences(
+        of: account.uuidString.lowercased(), with: accountB.uuidString.lowercased()
+      )
+      .replacingOccurrences(of: "Test Diver", with: "Other Diver")
+    let outcome = try KitFixture.text("auth-outcome-authenticated")
+    let signedInAsB = Switch()
+    let server = server
+    let transport = StubTransport { request in
+      switch request.route {
+      case "GET user" where signedInAsB.isOn: return .json(userB)
+      case "POST auth/email/request":
+        return .json(#"{"message":"Check your email.","request_id":"\#(UUID().uuidString)"}"#)
+      case "POST auth/email/verify-code":
+        return .json(outcome, headers: ["Set-Cookie": "refresh_token=fresh; Path=/"])
+      default: return try server.answer(request)
+      }
+    }
+    let session = Session.stub(origin: origin, transport: transport)
+    let first = CheckinSheetModel(session: session)
+    await first.refresh()
+    let sheetA = try #require(first.sheet)
+
+    try await session.signOut()
+    signedInAsB.isOn = true
+    let request = try await session.requestCode(email: "other@example.com")
+    _ = try await session.verifyCode(requestID: request, code: "123456")
+    let model = CheckinSheetModel(session: session)
+    model.load()
+    #expect(model.sheet == nil)
+
+    await model.refresh()
+    #expect(model.sheet?.name == "Other Diver")
+    #expect(model.data(for: try #require(model.sheet?.portrait)) == Data("portrait-1".utf8))
+    let store = session.store
+    #expect(CheckinSheetStore(store: store, origin: origin, account: account).load() == sheetA)
+    #expect(
+      CheckinSheetStore(store: store, origin: origin, account: accountB).load() == model.sheet)
   }
 
   @Test func signedOutTheModelAsksNothing() async throws {
@@ -214,5 +263,14 @@ struct CheckinSheetStoreTests {
     route.isRouteAvailable = true
     await shownAgain.refresh()
     #expect(shownAgain.lastUpdated == nil)
+  }
+}
+
+/// A flag a stub's answers read, which the test turns on.
+private final class Switch: Sendable {
+  private let on = Mutex(false)
+  var isOn: Bool {
+    get { on.withLock { $0 } }
+    set { on.withLock { $0 = newValue } }
   }
 }

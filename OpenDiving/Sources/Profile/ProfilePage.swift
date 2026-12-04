@@ -16,8 +16,8 @@ final class ProfilePage {
   let checkin: CheckinSheetModel
   let pictures = PictureCache()
   var section = ProfileSection.dives
-  /// Built before the session's account had loaded, when the phone's copy it read may be the last
-  /// account's.
+  /// Built before the session's account had loaded, when the phone may have shown none of its
+  /// copy.
   let isBeforeAccount: Bool
 
   init(session: Session, avatar: AvatarModel) {

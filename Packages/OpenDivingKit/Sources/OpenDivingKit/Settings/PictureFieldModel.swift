@@ -288,14 +288,12 @@ public final class PictureFieldModel {
       return
     }
     if portrait?.version == version { return }
-    if let origin = session.state.origin {
-      let sheets = CheckinSheetStore(store: session.store, origin: origin)
-      if let file = sheets.load()?.portrait, file.version == version,
-        let data = sheets.data(for: file)
-      {
-        portrait = (version, data)
-        return
-      }
+    if let sheets = AccountStores.current(session)?.checkinSheet,
+      let file = sheets.load()?.portrait, file.version == version,
+      let data = sheets.data(for: file)
+    {
+      portrait = (version, data)
+      return
     }
     guard
       let client = try? session.routedClient(),

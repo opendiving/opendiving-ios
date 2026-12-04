@@ -48,10 +48,9 @@ public final class Session {
 
   public private(set) var state: State
   /// Whether ``loadAccount()`` has read the account in this session since ``state`` last
-  /// changed, whichever caller ran it. Until it has, a signed-in session does not know which
-  /// account its token is — a sign-in's answer names none — so the last-account pointer and
-  /// the account's directory may still be the previous account's, and nothing that writes to
-  /// the server on an account's behalf should run.
+  /// changed, whichever caller ran it. Until it has, a signed-in session knows its account only
+  /// as it last read it, and after a sign-in not at all — a sign-in's answer names none — so
+  /// nothing that writes to the server on an account's behalf should run.
   public private(set) var accountLoaded = false
   /// Whether a route is believed to exist, as what the screens offer draws it: kept current by
   /// ``followRouteChanges()``.
@@ -154,6 +153,7 @@ public final class Session {
     self.userAgent = userAgent
     self.now = now
     store = ServerStateStore(root: applicationSupport, secrets: secrets, activeOrigin: activeOrigin)
+    CheckinSheetStore.removeServerSheets(store: store)
     state = .noServer
     if let origin = activeOrigin.load() {
       // The active server of an install from before the list was kept.
@@ -642,6 +642,11 @@ public final class Session {
   /// A sign-in completed in the app: the diver's sign-out there no longer stands.
   private func startSession(on origin: ServerOrigin, by means: SignInMeans) {
     try? store.setDiverSignedOut(false, for: origin)
+    // The new token's account is unknown until its load: an account remembered from before
+    // would name the stores another account's token reads under.
+    try? store.forgetUser(for: origin)
+    user = nil
+    people = [:]
     transition(to: .signedIn(origin))
     signedInWith = means
   }

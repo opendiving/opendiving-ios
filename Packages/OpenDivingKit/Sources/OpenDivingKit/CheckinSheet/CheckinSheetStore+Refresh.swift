@@ -1,23 +1,41 @@
 import Foundation
 
 extension CheckinSheetStore {
-  /// Reads the whole sheet from the session's server and swaps it in for the cached one,
-  /// or throws and leaves the cached one whole.
+  /// Reads the whole sheet from the session's server and swaps it in for the one kept for the
+  /// account the load names, or throws and leaves that one whole. Returns the sheet and the
+  /// store it is kept in.
   ///
-  /// It starts with ``Session/loadAccount()``, which reloads the people table the instructor
-  /// names come from: at a cold start that table is empty until it has loaded, and a sheet
-  /// built from it then would lose every instructor. Pictures go with the stored `ETag`, and
-  /// a 304 keeps the bytes already on the phone.
+  /// It starts with ``Session/loadAccount()``, which says whose sheet it is and reloads the
+  /// people table the instructor names come from: at a cold start that table is empty until it
+  /// has loaded, and a sheet built from it then would lose every instructor. Pictures go with
+  /// the stored `ETag`, and a 304 keeps the bytes already on the phone.
   @MainActor
-  public func refresh(with session: Session, now: Date = Date()) async throws -> CheckinSheet {
+  public static func refresh(with session: Session, now: Date = Date()) async throws -> (
+    sheet: CheckinSheet, store: CheckinSheetStore
+  ) {
     guard case .signedIn(let origin) = session.state else { throw APIError.signedOut }
     let client = try session.requireClient()
     try await session.loadAccount()
     // `loadAccount()` returns quietly when the session ended under it.
-    guard session.state == .signedIn(origin), let user = session.user else {
-      throw APIError.signedOut
+    guard session.state == .signedIn(origin), let user = session.user,
+      let stores = AccountStores.current(session), stores.loaded
+    else { throw APIError.signedOut }
+    let store = stores.checkinSheet
+    let sheet = try await store.refresh(
+      user: user, people: session.people, client: client, now: now
+    ) {
+      stores.sameAccount(AccountStores.current(session))
     }
-    let people = session.people
+    return (sheet, store)
+  }
+
+  /// The sheet of `user`, written here only while `stillTheAccount` says the session names the
+  /// account this store is kept for.
+  @MainActor
+  private func refresh(
+    user: UserRead, people: [UUID: PersonRead], client: APIClient, now: Date,
+    stillTheAccount: () -> Bool
+  ) async throws -> CheckinSheet {
     let cached = load()
 
     let details = try await client.checkinDetails()
@@ -89,6 +107,9 @@ extension CheckinSheetStore {
         totalDives: stats.totalDives,
         maxDepth: stats.maxDepth, lastDiveStart: lastDive?.startTime, portrait: portrait,
         cards: cards, updatedAt: now)
+      // A sign-out and a sign-in while the reads were on their way would make some of them
+      // another account's.
+      guard stillTheAccount() else { throw APIError.signedOut }
       try commit(sheet)
       return sheet
     } catch {

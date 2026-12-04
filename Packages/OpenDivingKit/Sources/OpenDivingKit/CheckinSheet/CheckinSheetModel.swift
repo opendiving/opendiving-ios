@@ -1,13 +1,16 @@
 import Foundation
 import Observation
 
-/// What the check-in sheet shows: the active server's cached sheet, refreshed on every visit to
-/// the profile's *Cards*. Signed out it reads the cache and nothing else — it depends on the
-/// session only for which server is active and whether a refresh may run.
+/// What the check-in sheet shows: the cached sheet of the account whose stores the session
+/// names, refreshed on every visit to the profile's *Cards*. Signed out it reads the cache and
+/// nothing else — it depends on the session only for whose sheet it is and whether a refresh
+/// may run.
 @MainActor
 @Observable
 public final class CheckinSheetModel {
   public private(set) var sheet: CheckinSheet?
+  /// Where ``sheet`` was read, which its pictures are read from too.
+  @ObservationIgnored private var shownFrom: CheckinSheetStore?
   public private(set) var isRefreshing = false
   /// Why the last refresh failed, shown under the *last updated* line; nil once one lands.
   public private(set) var refreshError: String?
@@ -41,16 +44,17 @@ public final class CheckinSheetModel {
     sheet.map { CheckinSheetContent($0, today: CalendarDate.today()) }
   }
 
-  /// Reads the cached sheet of the active server.
+  /// Reads the cached sheet of the account whose stores the session names.
   public func load() {
-    sheet = store?.load()
+    shownFrom = AccountStores.current(session)?.checkinSheet
+    sheet = shownFrom?.load()
   }
 
   /// Refreshes the sheet when signed in, keeping the cached one whole on any failure. With no
   /// route nothing is asked for: a kept sheet stands as it is, and without one the sheet says
   /// it needs a connection.
   public func refresh() async {
-    guard isSignedIn, !isRefreshing, let store else { return }
+    guard isSignedIn, !isRefreshing else { return }
     guard session.connectivity.isRouteAvailable else {
       sheetOutlivedRefresh = true
       if sheet == nil { refreshError = APIError.noRoute.message }
@@ -59,7 +63,9 @@ public final class CheckinSheetModel {
     isRefreshing = true
     defer { isRefreshing = false }
     do {
-      sheet = try await store.refresh(with: session)
+      let refreshed = try await CheckinSheetStore.refresh(with: session)
+      shownFrom = refreshed.store
+      sheet = refreshed.sheet
       sheetOutlivedRefresh = false
       refreshError = nil
     } catch {
@@ -77,10 +83,6 @@ public final class CheckinSheetModel {
 
   /// A cached picture's bytes.
   public func data(for file: CheckinSheetFile) -> Data? {
-    store?.data(for: file)
-  }
-
-  private var store: CheckinSheetStore? {
-    session.state.origin.map { CheckinSheetStore(store: session.store, origin: $0) }
+    shownFrom?.data(for: file)
   }
 }

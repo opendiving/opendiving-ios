@@ -22,8 +22,8 @@ public struct DownloadArchive: Codable, Hashable, Sendable, Identifiable {
   public let record: String
   /// The dives it holds, by their derived uuids.
   public let dives: [UUID]
-  /// Kept while signed in before the account had loaded, under the last account: it moves if
-  /// the load names another.
+  /// Kept while signed in before the account had loaded, under the account the session last
+  /// read: it moves if the load names another.
   public var receivedBeforeAccountKnown: Bool
   public var refusal: Refusal?
   /// The diver has been told the dives were downloaded and wait — for a route or a sign-in.

@@ -132,8 +132,8 @@ public final class InboxModel {
 
   /// Takes files handed to the app into the inbox the session names, as one arrival:
   /// `moving` for the copy iOS made for the app, otherwise copied. Signed in before the
-  /// account has loaded, the inbox is the last account's and the files are marked; with no
-  /// such account, or no server, they are kept nowhere.
+  /// account has loaded, the inbox is the account's as the session last read it and the files
+  /// are marked; with no such account, or no server, they are kept nowhere.
   @discardableResult
   public func receive(_ urls: [URL], moving: Bool) -> Intake {
     guard let destination else {
@@ -486,16 +486,10 @@ public final class InboxModel {
 
   // MARK: - Internals
 
-  /// The inbox the session names: the loaded account's; while signed in before the load, the
-  /// last account's, marked; signed out, the last account's.
+  /// The inbox of the account whose stores the session names (``AccountStores``), and whether
+  /// what it takes now is marked.
   private var destination: (store: InboxStore, marked: Bool)? {
-    guard let origin = session.state.origin else { return nil }
-    if case .signedIn = session.state, session.accountLoaded, let user = session.user {
-      return (InboxStore(store: session.store, origin: origin, account: user.uuid), false)
-    }
-    guard let last = session.store.lastAccount(for: origin) else { return nil }
-    let marked = if case .signedIn = session.state { true } else { false }
-    return (InboxStore(store: session.store, origin: origin, account: last), marked)
+    AccountStores.current(session).map { ($0.inbox, $0.marked) }
   }
 
   private func reload() {
