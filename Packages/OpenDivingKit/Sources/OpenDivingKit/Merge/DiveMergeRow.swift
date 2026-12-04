@@ -16,7 +16,7 @@ public struct DiveMergeRow: Hashable, Sendable, Identifiable {
   public let isChecked: Bool
   /// `4min at the surface` above it; nil for the first row and where the dives overlap.
   public let surfaceBefore: String?
-  /// The server stops, or starts, thinking the dives one here: the gap above is drawn heavier.
+  /// The server stops, or starts, thinking the dives one here: the gap above is set apart.
   public let isBoundary: Bool
   /// Number, start with its day, time in the water and depth.
   public let accessibilityLabel: String

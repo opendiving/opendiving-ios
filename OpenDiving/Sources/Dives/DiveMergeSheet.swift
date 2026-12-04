@@ -11,9 +11,10 @@ struct DiveMergeSheet: View {
 
   @Environment(\.dismiss) private var dismiss
 
-  /// The gap a form leaves between two sections.
+  /// The gaps the form this sheet was laid out against left between two sections and above a
+  /// section's header, measured on iOS 26 and 27. Not `ListSectionSpacing.form`: sections with no
+  /// header or footer kept 35 there.
   private static let sectionSpacing: CGFloat = 35
-  /// The gap a form leaves between a section and the next one's header.
   private static let headerSpacing: CGFloat = 28
 
   // Cards on a scroll view rather than a form, which clips a row to its section's corners and so
@@ -75,8 +76,8 @@ struct DiveMergeSheet: View {
   }
 }
 
-/// The dives as tiles with the surface time between each two: a thread through a gap the server
-/// thinks one dive spans, a rule across the gap where it stops thinking so.
+/// The dives as tiles with the surface time between each two, on a thread from tick to tick, and
+/// across a rule where the server starts or stops thinking the dives one.
 private struct DiveMergeList: View {
   let rows: [DiveMergeRow]
   let toggle: (UUID) -> Void
@@ -187,8 +188,8 @@ private struct DiveMergeRowView: View {
   }
 }
 
-/// The surface time between two dives the server thinks one, on a thread from tick to tick; a short
-/// length of thread alone where the dives overlap.
+/// The surface time between two dives, on a thread from tick to tick; a short length of thread
+/// alone where the dives overlap.
 private struct ThreadGap: View {
   let surface: String?
 
@@ -217,8 +218,8 @@ private struct ThreadGap: View {
   }
 }
 
-/// The surface time where the server stops thinking the dives one, across a rule, so the break
-/// does not rest on colour.
+/// The surface time where the server starts or stops thinking the dives one, across a rule, so the
+/// break does not rest on colour.
 private struct BoundaryGap: View {
   let surface: String?
 
