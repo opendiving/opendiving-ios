@@ -15,7 +15,7 @@ struct ProfileDives: View {
     let rows = engine?.downloadRows(units: units) ?? []
     LazyVStack(spacing: 12) {
       // What is waiting to sync, and the dives on their way, show however the list stands:
-      // offline with nothing kept, the first page is a minute away.
+      // offline with nothing kept, the logbook has only a sentence to show.
       PendingSection(countsDownloads: Self.pendingCountsDownloads)
       // Above the logbook rather than among its dives by date, which a paged list cannot place
       // without every page.
