@@ -104,8 +104,11 @@ private struct DiveMergeRowView: View {
   let toggle: () -> Void
 
   static let inset: CGFloat = 16
-  static let tickWidth: CGFloat = 28
+  /// The tick's column at the default text size; it grows with the tick's `.title2`.
+  static let tickColumn: CGFloat = 28
   static let tickSpacing: CGFloat = 12
+
+  @ScaledMetric(relativeTo: .title2) private var tickWidth = Self.tickColumn
 
   var body: some View {
     if row.isCurrent {
@@ -125,7 +128,7 @@ private struct DiveMergeRowView: View {
     HStack(spacing: Self.tickSpacing) {
       tick
         .font(.title2)
-        .frame(width: Self.tickWidth)
+        .frame(width: tickWidth)
         .accessibilityHidden(true)
       VStack(alignment: .leading, spacing: 2) {
         // Time and depth at the line's end, and under it where a start on another day or a large
@@ -138,10 +141,8 @@ private struct DiveMergeRowView: View {
             secondary(row.figures)
           }
           VStack(alignment: .leading, spacing: 2) {
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-              title
-              badge
-            }
+            title
+            badge
             secondary(row.figures)
           }
         }
@@ -193,6 +194,8 @@ private struct DiveMergeRowView: View {
 private struct ThreadGap: View {
   let surface: String?
 
+  @ScaledMetric(relativeTo: .title2) private var tickWidth = DiveMergeRowView.tickColumn
+
   var body: some View {
     Group {
       if let surface {
@@ -206,14 +209,14 @@ private struct ThreadGap: View {
     }
     .padding(
       .leading,
-      DiveMergeRowView.inset + DiveMergeRowView.tickWidth + DiveMergeRowView.tickSpacing
+      DiveMergeRowView.inset + tickWidth + DiveMergeRowView.tickSpacing
     )
     .frame(maxWidth: .infinity, alignment: .leading)
     .background(alignment: .leading) {
       Rectangle()
         .fill(Color(.separator))
         .frame(width: 1.5)
-        .padding(.leading, DiveMergeRowView.inset + (DiveMergeRowView.tickWidth - 1.5) / 2)
+        .padding(.leading, DiveMergeRowView.inset + (tickWidth - 1.5) / 2)
     }
   }
 }
