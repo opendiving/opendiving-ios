@@ -20,7 +20,7 @@ private struct UnitPreferencesForm: View {
   var body: some View {
     NavigationStack {
       Form {
-        UnitChoiceSections(units: model.units) { system in
+        UnitChoiceSections(units: model.units, isSaving: model.write.isSaving) { system in
           model.chooseAll(system)
         } choose: { family, system in
           model.units[family] = system
@@ -32,7 +32,6 @@ private struct UnitPreferencesForm: View {
             Text(UnitsText.toggleSheetDescription)
           }
         }
-        .disabled(model.write.isSaving)
         .needsServer()
       }
       .navigationTitle("Units")

@@ -21,7 +21,7 @@ private struct PreferencesList: View {
 
   var body: some View {
     List {
-      UnitChoiceSections(units: model.units) { system in
+      UnitChoiceSections(units: model.units, isSaving: model.write.isSaving) { system in
         Task { await model.setUnits(system) }
       } choose: { family, system in
         Task { await model.setUnit(family, to: system) }
@@ -30,7 +30,6 @@ private struct PreferencesList: View {
           FieldMessage(failure)
         }
       }
-      .disabled(model.write.isSaving)
       .needsServer()
       TagsSection(model: model.tags)
     }

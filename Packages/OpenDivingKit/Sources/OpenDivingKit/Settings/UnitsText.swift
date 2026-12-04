@@ -16,15 +16,12 @@ public enum UnitsText {
     }
   }
 
-  /// What the quick choices read as when the families differ.
-  public static let custom = "Custom"
-
   /// A family's row.
   public static func label(_ family: UnitFamily) -> String {
     switch family {
     case .depth: "Distance"
     case .pressure: "Pressure"
-    case .volume: "Gas"
+    case .volume: "Volume"
     case .weight: "Weight"
     case .temperature: "Temperature"
     }
