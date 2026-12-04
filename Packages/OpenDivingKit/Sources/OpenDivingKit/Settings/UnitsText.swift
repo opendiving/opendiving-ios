@@ -22,9 +22,9 @@ public enum UnitsText {
   /// A family's row.
   public static func label(_ family: UnitFamily) -> String {
     switch family {
-    case .depth: "Depth and distance"
+    case .depth: "Distance"
     case .pressure: "Pressure"
-    case .volume: "Gas volume"
+    case .volume: "Gas"
     case .weight: "Weight"
     case .temperature: "Temperature"
     }

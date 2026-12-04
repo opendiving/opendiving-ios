@@ -19,6 +19,8 @@ struct UnitChoiceSections<Footer: View>: View {
       }
       .pickerStyle(.segmented)
       .labelsHidden()
+      .listRowBackground(Color.clear)
+      .listRowInsets(EdgeInsets())
     } header: {
       Text("Units")
     } footer: {
@@ -37,8 +39,6 @@ struct UnitChoiceSections<Footer: View>: View {
         .pickerStyle(.menu)
         .tint(Color.accentText)
       }
-    } header: {
-      Text("Each measurement")
     } footer: {
       footer()
     }
