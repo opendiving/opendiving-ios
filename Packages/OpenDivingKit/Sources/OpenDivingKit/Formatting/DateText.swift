@@ -127,6 +127,21 @@ public enum DateText {
     hoursMinutes(seconds: Double(seconds))
   }
 
+  /// How far one clock read from another, `1h ahead`, `45min behind`, `3 days 2h ahead`: whole
+  /// minutes, hours and days, positive `seconds` ahead; nil where it is under half a minute.
+  public static func clockApart(seconds: Int) -> String? {
+    let total = Int(NumberText.round(Double(abs(seconds)) / 60))
+    guard total > 0 else { return nil }
+    let days = total / 1_440
+    let hours = total % 1_440 / 60
+    let minutes = total % 60
+    var parts: [String] = []
+    if days > 0 { parts.append(days == 1 ? "1 day" : "\(days) days") }
+    if hours > 0 { parts.append("\(hours)h") }
+    if minutes > 0 { parts.append("\(minutes)min") }
+    return parts.joined(separator: " ") + (seconds > 0 ? " ahead" : " behind")
+  }
+
   /// How long ago a day was, coarsening as it recedes: `today`, `yesterday`, `3 days ago`,
   /// `last week`, `4 months ago`, `2 years ago`. A day ahead reads as today.
   public static func daysAgo(_ days: Int) -> String {

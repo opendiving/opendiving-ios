@@ -10,6 +10,7 @@
       "surface_time_before": null,
       "start_on_axis": 0,
       "end_on_axis": 1200000,
+      "clock_ahead": 0,
       "device": {
         "brand": "Shearwater",
         "model": "Perdix 2",
@@ -33,6 +34,7 @@
       "surface_time_before": 300,
       "start_on_axis": 1500000,
       "end_on_axis": 2700000,
+      "clock_ahead": 0,
       "device": {
         "brand": "Shearwater",
         "model": "Perdix 2",

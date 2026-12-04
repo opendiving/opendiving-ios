@@ -57,6 +57,7 @@
         "salinity": null,
         "started_at": "2026-11-22T10:00:00+02:00",
         "start_on_dive_axis": 0,
+        "clock_ahead": 0,
         "files": [],
         "profile": {
           "uuid": "01a24055-f3e7-76fc-8efb-2c8dfed896d6",

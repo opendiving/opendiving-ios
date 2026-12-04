@@ -544,4 +544,39 @@ struct DiveDetailContentTests {
     page.sightings = []
     #expect(!page.hasSections(in: .gear) && !page.hasSections(in: .aquaticLife))
   }
+
+  // MARK: - A computer's clock
+
+  private func twoRecordings(_ change: (inout [String: Any]) -> Void) throws
+    -> DiveReadWithMixtures
+  {
+    var object =
+      try JSONSerialization.jsonObject(with: KitFixture.data("dive-two-recordings"))
+      as? [String: Any] ?? [:]
+    var recordings = object["recordings"] as? [[String: Any]] ?? []
+    change(&recordings[1])
+    object["recordings"] = recordings
+    return try APICoding.decoder().decode(
+      DiveReadWithMixtures.self, from: JSONSerialization.data(withJSONObject: object))
+  }
+
+  @Test func aRecordingSaysHowFarItsClockReadFromTheDivesTime() throws {
+    let ahead = try twoRecordings {
+      $0["started_at"] = "2021-04-04T11:05:10"
+      $0["clock_ahead"] = 3_600
+    }
+    #expect(content(ahead).recordings[1].started == "Started 11:05 · clock 1h ahead")
+    let behind = try twoRecordings {
+      $0["started_at"] = "2021-04-04T09:19:10"
+      $0["clock_ahead"] = -2_700
+    }
+    #expect(content(behind).recordings[1].started == "Started 09:19 · clock 45min behind")
+    #expect(content(try dive("dive-two-recordings")).recordings[1].started == "Started 10:05")
+  }
+
+  @Test func aRecordingFromAServerThatPredatesTheClockKeepsItsClockAsRead() throws {
+    let read = try twoRecordings { $0["clock_ahead"] = nil }
+    #expect(read.recordings[1].clockAhead == nil)
+    #expect(content(read).recordings[1].started == "Started 10:05")
+  }
 }
