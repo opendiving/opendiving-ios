@@ -25,9 +25,9 @@ public struct QueuedWriteChanges: Hashable, Sendable {
     /// What VoiceOver reads: *Maximum depth, was empty, becomes 32 m*, or the label and what
     /// is sent where the phone keeps no copy.
     public var spoken: String {
-      guard let before else { return label + ", " + after }
-      let was = before == QueuedWriteChanges.empty ? "empty" : before
-      return label + ", was " + was + ", becomes " + after
+      let said = { $0 == QueuedWriteChanges.empty ? "empty" : $0 }
+      guard let before else { return label + ", " + said(after) }
+      return label + ", was " + said(before) + ", becomes " + said(after)
     }
   }
 
@@ -40,7 +40,9 @@ extension OutboxModel {
   /// What `item` sends, against the phone's copies and lookups as they are now.
   public func changes(_ item: OutboxItem) -> QueuedWriteChanges {
     let stores = AccountStores.current(session)
-    let names = stores.map { QueuedWriteChanges.names(LookupTables(cache: $0.cache, items: items)) }
+    let names = stores.map {
+      QueuedWriteChanges.names(LookupTables(cache: $0.cache, items: items), items: items)
+    }
     let copy = stores.flatMap { QueuedWriteChanges.copy(of: item.operation, in: $0.cache) }
     return QueuedWriteChanges(
       item.operation, copy: copy, names: names ?? [:], units: session.units)
@@ -83,7 +85,7 @@ extension QueuedWriteChanges {
 
   /// Every record the lookups name, by the spelling a body gives its reference. A copy's
   /// references are `UUID`s, which encode in capitals, so a reference is looked up lowercased.
-  static func names(_ tables: LookupTables) -> [String: String] {
+  static func names(_ tables: LookupTables, items: [OutboxItem]) -> [String: String] {
     var names: [String: String] = [:]
     func add(_ ref: RecordRef, _ name: String) {
       switch ref {
@@ -98,6 +100,13 @@ extension QueuedWriteChanges {
     for row in tables.contacts { add(row.ref, row.name) }
     for row in tables.gearItems { add(row.ref, row.name) }
     for row in tables.gearSets { add(row.ref, row.name) }
+    // The lookups leave a refused create out, but what waits behind it still names it.
+    for item in items where item.isFailed {
+      guard let ref = item.creates, let body = item.operation.body,
+        case .string(let name) = fields(body)["name"]
+      else { continue }
+      add(ref, name)
+    }
     return names
   }
 
@@ -199,8 +208,11 @@ private struct Format {
   let units: UnitPreferences
   let kind: OutboxRecordKind
 
+  /// A dive's write or its draft's, which share the dive form's fields and words.
+  private var isDive: Bool { kind == .dive || kind == .diveDraft }
+
   func label(_ key: String) -> String {
-    if kind == .dive || kind == .diveDraft, let field = DiveFormField(rawValue: key) {
+    if isDive, let field = DiveFormField(rawValue: key) {
       return field.label
     }
     switch key {
@@ -275,7 +287,7 @@ private struct Format {
     if value.isEmpty { return QueuedWriteChanges.empty }
     switch key {
     case "water_type": return VocabularyLabels.waterType(value)
-    case "type" where kind == .dive: return VocabularyLabels.diveType(value)
+    case "type" where isDive: return VocabularyLabels.diveType(value)
     case "type" where kind == .gearItem: return VocabularyLabels.gearType(value) ?? value
     case "current": return VocabularyLabels.current(value)
     case "waves": return VocabularyLabels.waves(value)

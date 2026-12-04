@@ -30,6 +30,34 @@ struct QueuedWriteChangesTests {
     #expect(depth.after == UnitFormat.depth(32, .metric))
     #expect(depth.spoken == "Maximum depth, was \(depth.before!), becomes \(depth.after)")
     #expect(changes.rows.last?.after == QueuedWriteChanges.empty)
+    #expect(changes.rows.last?.spoken.hasSuffix(", becomes empty") == true)
+  }
+
+  @Test func aWriteHeldBehindARefusedCreateStillNamesIt() async throws {
+    let world = try OutboxWorld()
+    try await world.load()
+    world.server.override { request, _ in
+      request.route == "POST dive-site" ? .status(422, "Taken") : nil
+    }
+    let model = world.outbox()
+    let site = try model.queue(.createDiveSite(DiveSiteCreate(name: "Blue Hole")))
+    await model.settled()
+    #expect(model.item(site.id)?.isFailed == true)
+    let dive = try model.queue(.createDive(Bodies.dive(sites: [try #require(site.creates)])))
+    await model.settled()
+
+    let rows = model.changes(try #require(model.item(dive.id))).rows
+    #expect(rows.first { $0.label == "Dive site(s)" }?.after == "Blue Hole")
+  }
+
+  @Test func aDraftsDiveTypeReadsAsTheDiveFormsWord() {
+    var values = DiveDraftValues()
+    values.type = "closed_circuit"
+    let changes = QueuedWriteChanges(
+      .createDiveDraft(DiveDraftWrite(values: values)), copy: nil, names: [:], units: .metric)
+    let type = changes.rows.first { $0.label == "Dive type" }
+    #expect(type?.after == VocabularyLabels.diveType("closed_circuit"))
+    #expect(type?.after != "closed_circuit")
   }
 
   @Test func aMovedDiveNamesItsTripOnBothSides() async throws {
