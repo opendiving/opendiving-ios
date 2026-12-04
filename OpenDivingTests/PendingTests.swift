@@ -248,8 +248,8 @@ struct PendingTests {
     let inbox = InboxModel(session: session)
     #expect(
       PendingText.signedOutWaiting(
-        drafts: outbox.drafts.count, items: outbox.items, unreadable: outbox.unreadable.count,
-        files: inbox.files.count) == "1 dive waiting to sync")
+        items: outbox.listedItems, unreadable: outbox.unreadable.count, files: inbox.files.count)
+        == "1 dive waiting to sync")
     #expect(
       PendingSection.summary(outbox, inbox).rows.map(\.text) == ["A dive waiting to sync"])
     #expect(outbox.items.allSatisfy { !$0.writtenBeforeAccountKnown })

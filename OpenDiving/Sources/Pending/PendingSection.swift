@@ -1,10 +1,10 @@
 import OpenDivingKit
 import SwiftUI
 
-/// What the phone holds that the server does not have yet, above the Dives list: the drafts,
-/// the writes waiting, what could not be saved, what is done but said once, the files waiting
-/// to import and the downloaded dives waiting to upload — each row omitted when it counts nothing, and the whole section when
-/// they all do. Tapping it opens the pending screen. Where the downloaded dives stand as rows of
+/// What the phone holds that the server does not have yet, above the Dives list: the writes
+/// waiting, what could not be saved, what is done but said once, the files waiting to import and
+/// the downloaded dives waiting to upload — each row omitted when it counts nothing, and the
+/// whole section when they all do. A dive draft is the dive form's alone, so none is counted. Tapping it opens the pending screen. Where the downloaded dives stand as rows of
 /// their own, as on the Dives tab, the card does not count them too.
 struct PendingSection: View {
   var countsDownloads = true
@@ -36,8 +36,8 @@ extension PendingSection {
       (counted?.archives ?? []).reduce(0) { $0 + $1.summary.dives }
       + (counted?.held ?? []).reduce(0) { $0 + $1.dives }
     return PendingSummary(
-      drafts: outbox.drafts, items: outbox.items, notices: outbox.notices,
-      unreadable: outbox.unreadable.count, files: inbox.files.count, downloads: downloads)
+      items: outbox.listedItems, notices: outbox.notices, unreadable: outbox.unreadable.count,
+      files: inbox.files.count, downloads: downloads)
   }
 }
 
@@ -68,7 +68,6 @@ struct PendingSummaryCard: View {
 
   private static func systemImage(_ row: PendingSummary.Row) -> String {
     switch row {
-    case .drafts: "doc.text"
     case .waiting: "arrow.triangle.2.circlepath"
     case .failed: "exclamationmark.triangle"
     case .notice: "info.circle"

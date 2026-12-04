@@ -112,6 +112,16 @@ extension OutboxItem {
   /// Whether the pending screen offers *Discard*: any item but the one being sent, whose answer
   /// is on its way.
   public var isDiscardable: Bool { state != .inFlight }
+
+  /// Whether the pending surfaces list the item. A draft lives in the dive form alone, so its
+  /// own writes are listed only once one fails: a refused create can hold a dive logged from the
+  /// draft, which has left the form's list, and only the pending screen reaches it then.
+  public var isListed: Bool {
+    switch operation {
+    case .createDiveDraft, .updateDiveDraft, .deleteDiveDraft: isFailed
+    default: true
+    }
+  }
 }
 
 /// Where an item stands.

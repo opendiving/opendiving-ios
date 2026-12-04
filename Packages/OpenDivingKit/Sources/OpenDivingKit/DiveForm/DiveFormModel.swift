@@ -535,6 +535,17 @@ public final class DiveFormModel: AccountStoresObserver {
     }
   }
 
+  /// *Discard* on a draft the new form offers, after the confirmation: the draft goes on every
+  /// device and leaves the list, and the form stays open.
+  public func discardDraft(_ ref: RecordRef) {
+    do {
+      try outbox.discardDraft(ref)
+      saveError = nil
+    } catch {
+      saveError = Self.noStores
+    }
+  }
+
   /// Whether *Delete dive* is offered: on a dive the account has, and not over a refused edit,
   /// which the pending screen discards.
   public var canDelete: Bool {
@@ -654,6 +665,10 @@ public final class DiveFormModel: AccountStoresObserver {
   }
 
   // MARK: - Sentences
+
+  public static let discardDraftTitle = "Discard draft"
+  public static let discardDraftMessage =
+    "This deletes the draft on every device. It cannot be undone."
 
   /// The web's, for a draft logged or discarded elsewhere.
   static let draftGone =
