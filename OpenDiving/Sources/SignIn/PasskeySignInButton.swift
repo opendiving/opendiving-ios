@@ -31,12 +31,14 @@ struct PasskeySignInButton: View {
     .listRowBackground(Color.clear)
   }
 
-  // Beside the title at the accessibility sizes, the icon leaves the words too little width to
-  // wrap between. Loaded, because a form row finds a symbol by name only in the system's set.
+  // Not a `Label`, which a form row draws as a list row's: its icon set apart in a column of its
+  // own, in the default tint that Increase Contrast brightens. Over the title at the accessibility
+  // sizes, where beside it the key leaves the words too little width to wrap between.
   @ViewBuilder private var label: some View {
     if typeSize.isAccessibilitySize {
       VStack(spacing: 6) {
-        // A loaded symbol is a plain image, which the text size does not reach by itself.
+        // Loaded, since in this stack the key by name draws nothing; and a loaded symbol is a
+        // plain image, which the text size does not reach by itself.
         Image(loaded: .keyRound)
           .resizable()
           .scaledToFit()
@@ -46,10 +48,9 @@ struct PasskeySignInButton: View {
           .fixedSize(horizontal: false, vertical: true)
       }
     } else {
-      Label {
+      HStack {
+        Image(.keyRound)
         Text(SignInFlow.passkeyButton)
-      } icon: {
-        Image(loaded: .keyRound)
       }
     }
   }
