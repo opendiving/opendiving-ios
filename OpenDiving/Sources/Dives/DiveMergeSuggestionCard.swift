@@ -25,9 +25,10 @@ struct DiveMergeSuggestionCard: View {
             .foregroundStyle(.secondary)
         }
       }
+      // Across the card, each as wide as its label at least; over each other where both do not fit.
       ViewThatFits(in: .horizontal) {
-        HStack(spacing: 8) { buttons }
-        VStack(alignment: .leading, spacing: 8) { buttons }
+        EqualPaddingRow(spacing: 8) { buttons }
+        VStack(spacing: 8) { buttons }
       }
       .controlSize(.small)
       .disabled(isKeepingSeparate)
@@ -53,10 +54,14 @@ struct DiveMergeSuggestionCard: View {
         }
         Text("Keep them separate")
       }
+      .frame(maxWidth: .infinity)
     }
     .brandBorderedButton(.danger)
-    Button("Review and merge", action: review)
-      .brandBorderedButton()
+    Button(action: review) {
+      Text("Review and merge")
+        .frame(maxWidth: .infinity)
+    }
+    .brandBorderedButton()
   }
 }
 

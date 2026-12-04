@@ -2,10 +2,6 @@
 /// thresholds: the surface times on the list are the figures, and a number here would be a second
 /// home for the rule.
 public enum DiveMergeText {
-  public static let intro =
-    "The dives that look like one dive are already picked. Check or uncheck a dive to change "
-    + "where the merged dive starts and ends."
-
   public static let pickAnother = "Pick at least one more dive to merge."
 
   public static let keptSeparate =

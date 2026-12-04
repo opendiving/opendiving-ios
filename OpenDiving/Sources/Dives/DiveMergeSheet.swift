@@ -22,13 +22,8 @@ struct DiveMergeSheet: View {
     NavigationStack {
       ScrollView {
         VStack(alignment: .leading, spacing: 0) {
-          Text(DiveMergeText.intro)
-            .font(.footnote)
-            .foregroundStyle(.secondary)
-            .formCard()
           DiveMergePreviewView(preview: model.preview)
             .formCard()
-            .padding(.top, Self.sectionSpacing)
           VStack(alignment: .leading, spacing: 0) {
             if let day = model.day {
               SectionTitle(title: day)
