@@ -1,0 +1,65 @@
+import Foundation
+import Testing
+
+@testable import OpenDivingKit
+
+/// What a queued write's page lists: an update against the phone's copy, a create naming the
+/// records it points at, and a delete that sends nothing.
+@MainActor
+struct QueuedWriteChangesTests {
+  @Test func anUpdateListsWhatItSendsBesideThePhonesCopy() async throws {
+    let world = try OutboxWorld()
+    try await world.load()
+    let read = try APICoding.decoder().decode(
+      DiveReadWithMixtures.self, from: KitFixture.data("dive-detail"))
+    world.cacheA.writeDive(AccountCache.Dive(dive: read), fetchedAt: Date())
+    world.offline()
+    let model = world.outbox()
+    var update = DiveUpdate()
+    update.notes = "Turtle at the wall"
+    update.maxDepth = .value(32)
+    update.weather = .null
+    let item = try model.queue(.updateDive(.server(read.dive.uuid), update))
+    await model.settled()
+
+    let changes = model.changes(item)
+    #expect(changes.hasCopy)
+    #expect(changes.note == nil)
+    #expect(changes.rows.map(\.label) == ["Notes", "Max depth", "Weather"])
+    let depth = try #require(changes.rows.first { $0.label == "Max depth" })
+    #expect(depth.before == UnitFormat.depth(try #require(read.dive.maxDepth), .metric))
+    #expect(depth.after == UnitFormat.depth(32, .metric))
+    #expect(changes.rows.last?.after == "None")
+  }
+
+  @Test func aCreateNamesTheRecordsItPointsAt() async throws {
+    let world = try OutboxWorld()
+    try await world.load()
+    world.offline()
+    let model = world.outbox()
+    let site = try model.queue(.createDiveSite(DiveSiteCreate(name: "Blue Hole")))
+    let dive = try model.queue(.createDive(Bodies.dive(sites: [try #require(site.creates)])))
+    await model.settled()
+
+    let changes = model.changes(dive)
+    #expect(!changes.hasCopy)
+    let rows = Dictionary(uniqueKeysWithValues: changes.rows.map { ($0.label, $0) })
+    #expect(rows["Dive sites"]?.after == "Blue Hole")
+    #expect(rows["Dive time"]?.after == DateText.minutes(seconds: 3000))
+    #expect(rows["Dive number"]?.after == "1")
+    #expect(changes.rows.allSatisfy { $0.before == nil })
+  }
+
+  @Test func aDeleteSaysWhatItDoes() async throws {
+    let world = try OutboxWorld()
+    try await world.load()
+    world.offline()
+    let model = world.outbox()
+    let item = try model.queue(.deleteTrip(.server(UUID())))
+    await model.settled()
+
+    let changes = model.changes(item)
+    #expect(changes.rows.isEmpty)
+    #expect(changes.note == "Deletes it from the server. Nothing else is sent.")
+  }
+}

@@ -110,6 +110,7 @@ struct PendingScreen: View {
       case .serviceRecord(let gearItem, let mode, let failedItem):
         ServiceRecordFormView(gearItem: gearItem, mode: mode, failedItem: failedItem)
       case .importFiles: ImportView()
+      case .changes(let id): QueuedWriteChangesScreen(itemID: id)
       }
     }
     .sheet(item: $sheet) { sheet in
@@ -145,6 +146,7 @@ struct PendingScreen: View {
           PendingItemRow(
             item: item, title: title(of: item),
             heldBehind: outbox.heldBehind(item).map { title(of: $0) },
+            open: { route = .changes(item.id) },
             edit: Self.edit(item).map { edit in { open(edit) } },
             discard: item.isDiscardable ? { discarding = item } : nil)
         }
@@ -384,6 +386,8 @@ enum PendingRoute: Hashable {
   case serviceSchedule(gearItem: RecordRef, RecordFormMode<UUID>, failedItem: UUID?)
   case serviceRecord(gearItem: RecordRef, RecordFormMode<UUID>, failedItem: UUID?)
   case importFiles
+  /// What a queued write sends, by the item's id.
+  case changes(UUID)
 }
 
 /// What *Edit* on a queued write opens.
@@ -416,18 +420,41 @@ enum PendingSheet: Hashable, Identifiable {
 }
 
 /// One queued write: what it is, when it was queued, what the server last said or why it
-/// failed, and what it waits behind. Its *Edit* and *Discard*, where it has them, are a swipe
-/// right and a swipe left, and the row's menu.
+/// failed, and what it waits behind. A tap opens what it sends; its *Edit* and *Discard*, where
+/// it has them, are a swipe right and a swipe left, and the row's menu.
 struct PendingItemRow: View {
   let item: OutboxItem
   let title: String
   let heldBehind: String?
+  let open: () -> Void
   let edit: (() -> Void)?
   let discard: (() -> Void)?
 
   var body: some View {
+    Button(action: open) {
+      HStack(spacing: 12) {
+        details
+          .frame(maxWidth: .infinity, alignment: .leading)
+        Image(systemName: "chevron.right")
+          .font(.footnote.weight(.semibold))
+          .foregroundStyle(.tertiary)
+          .accessibilityHidden(true)
+      }
+      .contentShape(.rect)
+    }
+    .buttonStyle(PlainRowButtonStyle())
+    .pendingRow(
+      leading: edit.map {
+        RowSwipeAction(
+          title: "Edit", image: Image(systemName: "pencil"), fill: .brandTeal, action: $0)
+      },
+      trailing: discard.map { .discard($0) })
+  }
+
+  private var details: some View {
     VStack(alignment: .leading, spacing: 4) {
       Text(title)
+        .foregroundStyle(Color.primary)
       Text(PendingText.queued(item.queuedAt))
         .font(.caption)
         .foregroundStyle(.secondary)
@@ -453,12 +480,6 @@ struct PendingItemRow: View {
           .foregroundStyle(Color.danger)
       }
     }
-    .pendingRow(
-      leading: edit.map {
-        RowSwipeAction(
-          title: "Edit", image: Image(systemName: "pencil"), fill: .brandTeal, action: $0)
-      },
-      trailing: discard.map { .discard($0) })
   }
 }
 
