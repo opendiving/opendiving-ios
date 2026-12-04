@@ -2,40 +2,30 @@ import OpenDivingKit
 import SwiftUI
 
 /// The profile's *More*: the rest of the logbook, a row each in the web's navigation order less
-/// what the other tabs and the sites map hold, ruled off where the web's menu rules them. Each row
-/// pushes its own screen, and the menu reads nothing of its own.
+/// what the other tabs and the sites map hold, in one card. Each row pushes its own screen, and the
+/// menu reads nothing of its own.
 struct MoreMenu: View {
   var body: some View {
-    VStack(spacing: 16) {
-      ForEach(Array(MoreRow.sections.enumerated()), id: \.offset) { _, rows in
-        VStack(spacing: 0) {
-          ForEach(Array(rows.enumerated()), id: \.element) { index, row in
-            if index > 0 {
-              ListRowDivider(leading: 52, trailing: 16)
-            }
-            NavigationLink {
-              row.destination
-            } label: {
-              MoreRowLabel(row: row)
-            }
-            .buttonStyle(.plain)
-          }
+    VStack(spacing: 0) {
+      ForEach(Array(MoreRow.allCases.enumerated()), id: \.element) { index, row in
+        if index > 0 {
+          ListRowDivider(leading: 52, trailing: 16)
         }
-        .background(Color.cardFill, in: .formSection)
+        NavigationLink {
+          row.destination
+        } label: {
+          MoreRowLabel(row: row)
+        }
+        .buttonStyle(.plain)
       }
     }
+    .background(Color.cardFill, in: .formSection)
   }
 }
 
-/// One of the menu's rows.
+/// One of the menu's rows, declared in the menu's order.
 enum MoreRow: Hashable, CaseIterable {
   case aquaticLife, gear, certifications, courses, people, contacts
-
-  /// The rows in their groups: the web's first rule falls before Gear.
-  static let sections: [[MoreRow]] = [
-    [.aquaticLife],
-    [.gear, .certifications, .courses, .people, .contacts],
-  ]
 
   var title: String {
     switch self {
