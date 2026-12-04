@@ -46,20 +46,6 @@ public enum UnitsText {
     }
   }
 
-  public static let description =
-    "Applies throughout the app, on every device you sign in from. Depth also controls"
-    + " visibility, altitude and distance. Gas volume controls gas totals and RMV. SAC follows"
-    + " pressure."
-
-  public static let storedDescription =
-    "Your dives and exports stay in metric. Cylinder water capacity stays in liters; cubic-foot"
-    + " cylinder ratings need a working pressure."
-
-  public static let entryDescription =
-    "While logging a dive you can switch individual fields — depth, pressure, weight and the"
-    + " rest — without changing this. Those choices are remembered on this phone only, and"
-    + " affect what you type in, not what you read back."
-
   /// Under the units sheet a long press on a field's unit toggle opens.
   public static let toggleSheetDescription =
     "Your account's units, as Preferences sets them on every device you sign in from. Saving"

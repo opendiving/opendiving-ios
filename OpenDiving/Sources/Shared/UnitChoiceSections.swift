@@ -53,7 +53,7 @@ struct UnitChoiceSections<Footer: View>: View {
     } choose: {
       units[$0] = $1
     } footer: {
-      Text(UnitsText.description)
+      EmptyView()
     }
   }
 }
