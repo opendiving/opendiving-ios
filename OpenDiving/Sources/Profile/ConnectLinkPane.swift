@@ -13,7 +13,7 @@ import UIKit
 /// not act on is answered in the pane: a connect link on the flagship with the switch there, which
 /// closes the pane first.
 struct ConnectLinkPane: View {
-  /// Where the QR button is drawn, in the window's space.
+  /// Where the QR button is drawn, in the window's space, as the pane opens.
   let buttonFrame: CGRect
   let morph: ConnectLinkMorph
   @Environment(Session.self) private var session
@@ -24,7 +24,10 @@ struct ConnectLinkPane: View {
 }
 
 private struct ConnectLinkPaneContent: View {
-  let buttonFrame: CGRect
+  /// Where the button was as the pane opened, which it grows from and folds back into. Kept rather
+  /// than followed: the button leaves the bar and rejoins it as the pane folds, and followed there,
+  /// the fold landed at the bar's far end on iOS 26.
+  @State private var buttonFrame: CGRect
   let morph: ConnectLinkMorph
   @Environment(Session.self) private var session
   /// The root's; absent only where a test or a preview hosts the pane alone.
@@ -49,7 +52,7 @@ private struct ConnectLinkPaneContent: View {
   @State private var copies = 0
 
   init(session: Session, buttonFrame: CGRect, morph: ConnectLinkMorph) {
-    self.buttonFrame = buttonFrame
+    _buttonFrame = State(initialValue: buttonFrame)
     self.morph = morph
     _model = State(initialValue: ConnectLinkModel(session: session))
   }
