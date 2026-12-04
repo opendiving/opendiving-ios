@@ -32,41 +32,53 @@ struct PendingTextTests {
     #expect(PendingText.waiting([Self.site]) == "A site waiting to sync")
   }
 
-  @Test func theWritesRowLeavesFailuresAndADraftsOwnWritesToTheirRows() {
+  @Test func theWritesRowLeavesOutFailuresAndADraftsOwnWrites() {
     let failed = Self.item(.createDiveSite(DiveSiteCreate(name: "")), state: Self.refused)
     let draft = Self.item(.createDiveDraft(DiveDraftWrite()))
-    #expect(PendingText.waiting([failed, draft]) == nil)
     let discard = Self.item(.deleteDiveDraft(.server(UUID())))
-    #expect(PendingText.waiting([discard, draft]) == "A discarded draft waiting to sync")
+    #expect(PendingText.waiting([failed, draft, discard]) == nil)
+  }
+
+  @Test func aDraftsOwnWritesAreListedOnlyOnceOneFails() {
+    let ref = RecordRef.server(UUID())
+    let writes: [OutboxOperation] = [
+      .createDiveDraft(DiveDraftWrite()), .updateDiveDraft(ref, DiveDraftWrite()),
+      .deleteDiveDraft(ref),
+    ]
+    for write in writes {
+      #expect(!Self.item(write).isListed)
+      #expect(Self.item(write, state: Self.refused).isListed)
+    }
+    #expect(Self.dive.isListed)
+    #expect(
+      Self.item(
+        .logDive(fromDraft: ref, DiveCreate(diveNumber: 1, startTime: Self.start, submergedTime: 0))
+      )
+      .isListed)
   }
 
   @Test func theSummaryOmitsEveryRowThatCountsNothing() {
-    #expect(PendingSummary(drafts: [], items: [], notices: [], unreadable: 0, files: 0).isEmpty)
+    #expect(PendingSummary(items: [], notices: [], unreadable: 0, files: 0).isEmpty)
     let failed = Self.item(.createDiveSite(DiveSiteCreate(name: "")), state: Self.refused)
     let notice = OutboxNotice(kind: .dive, sentence: OutboxText.landedUnreadable)
-    let draft = DiveDraftEntry(
-      ref: .local(UUID()), write: DiveDraftWrite(), changedAt: Date(), hasPendingChange: true)
     let summary = PendingSummary(
-      drafts: [draft, draft], items: [Self.dive, Self.site, Self.person, failed],
-      notices: [notice], unreadable: 1, files: 2, downloads: 3)
+      items: [Self.dive, Self.site, Self.person, failed], notices: [notice], unreadable: 1,
+      files: 2, downloads: 3)
     #expect(
       summary.rows.map(\.text) == [
-        "2 drafts", "A dive, a site and a person waiting to sync", "1 could not be saved",
+        "A dive, a site and a person waiting to sync", "1 could not be saved",
         "Saved, but this version could not read the server's answer.",
         "Saved by another version of the app", "2 files waiting", "3 dives waiting to upload",
       ])
   }
 
   @Test func theSignInRowCountsDivesThenAnythingElseThenHides() {
-    func row(drafts: Int = 0, items: [OutboxItem] = [], unreadable: Int = 0, files: Int = 0)
-      -> String?
-    {
-      PendingText.signedOutWaiting(
-        drafts: drafts, items: items, unreadable: unreadable, files: files)
+    func row(items: [OutboxItem] = [], unreadable: Int = 0, files: Int = 0) -> String? {
+      PendingText.signedOutWaiting(items: items, unreadable: unreadable, files: files)
     }
     #expect(row() == nil)
     #expect(row(items: [Self.dive]) == "1 dive waiting to sync")
-    #expect(row(drafts: 1, items: [Self.dive, Self.site], files: 2) == "2 dives waiting to sync")
+    #expect(row(items: [Self.dive, Self.dive, Self.site], files: 2) == "2 dives waiting to sync")
     #expect(row(items: [Self.site]) == "1 item waiting to sync")
     #expect(row(items: [Self.site], unreadable: 1, files: 1) == "3 items waiting to sync")
   }

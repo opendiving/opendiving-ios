@@ -2,9 +2,10 @@ import OpenDivingKit
 import SwiftUI
 
 /// Everything the phone holds that the server does not have yet, item by item, with what the
-/// server last said about each and the way out of each: the drafts, the writes waiting, what
-/// this build cannot read, what is done but said once, the files waiting to import and the
-/// downloads waiting to upload, each with where it stands.
+/// server last said about each and the way out of each: the writes waiting, what this build
+/// cannot read, what is done but said once, the files waiting to import and the downloads
+/// waiting to upload, each with where it stands. A dive draft is the dive form's alone, and its
+/// writes show here only once one fails.
 ///
 /// Signed in it ends in *Sync now*, which sends the writes and the downloads and leaves the files
 /// to *Upload* on the Import screen. Signed
@@ -27,7 +28,7 @@ struct PendingScreen: View {
   }
 
   private var isEmpty: Bool {
-    outbox.drafts.isEmpty && outbox.items.isEmpty && outbox.unreadable.isEmpty
+    outbox.listedItems.isEmpty && outbox.unreadable.isEmpty
       && outbox.notices.isEmpty && inbox.files.isEmpty && downloadRows.isEmpty
   }
 
@@ -56,7 +57,6 @@ struct PendingScreen: View {
             .foregroundStyle(.secondary)
         }
       }
-      drafts
       waiting
       unreadable
       notices
@@ -123,36 +123,14 @@ struct PendingScreen: View {
     } message: { _ in
       Text(PendingText.unreadableDiscard)
     }
-    // Whenever the drafts are shown; the outbox refreshes nothing before the account loads.
-    .task { await outbox.refreshDrafts() }
   }
 
   // MARK: - Sections
 
-  @ViewBuilder private var drafts: some View {
-    if !outbox.drafts.isEmpty {
-      Section("Drafts") {
-        ForEach(outbox.drafts) { entry in
-          Button {
-            route = .form(.draft(entry.ref))
-          } label: {
-            VStack(alignment: .leading, spacing: 2) {
-              Text(PendingText.draftTitle(entry.write))
-              Text(PendingText.draftChanged(entry))
-                .font(.caption)
-                .foregroundStyle(.secondary)
-            }
-          }
-          .foregroundStyle(.primary)
-        }
-      }
-    }
-  }
-
   @ViewBuilder private var waiting: some View {
-    if !outbox.items.isEmpty {
+    if !outbox.listedItems.isEmpty {
       Section("Waiting to Sync") {
-        ForEach(outbox.items) { item in
+        ForEach(outbox.listedItems) { item in
           PendingItemRow(
             item: item, title: title(of: item),
             heldBehind: outbox.heldBehind(item).map { title(of: $0) },

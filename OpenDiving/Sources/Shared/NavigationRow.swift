@@ -19,15 +19,7 @@ struct NavigationRow<Label: View>: View {
       }
       .contentShape(Rectangle())
     }
-    .buttonStyle(NavigationRowButtonStyle())
-  }
-}
-
-/// Dims on a press and otherwise keeps the label's own colours, where the default style would
-/// tint it as a button's.
-private struct NavigationRowButtonStyle: ButtonStyle {
-  func makeBody(configuration: Configuration) -> some View {
-    configuration.label.opacity(configuration.isPressed ? 0.5 : 1)
+    .buttonStyle(PlainRowButtonStyle())
   }
 }
 

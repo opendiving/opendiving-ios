@@ -13,13 +13,8 @@ public enum PendingText {
     "This version of the app cannot read it, so it cannot be sent. Discarding removes it from this"
     + " phone."
 
-  /// *2 drafts*.
-  public static func drafts(_ count: Int) -> String {
-    count == 1 ? "1 draft" : "\(count) drafts"
-  }
-
   /// *A dive, a site and a person waiting to sync*: the writes that have not failed, a draft's
-  /// own create and changes left to the drafts row. Nil when there are none.
+  /// own left out. Nil when there are none.
   public static func waiting(_ items: [OutboxItem]) -> String? {
     var counts: [Noun: Int] = [:]
     var order: [Noun] = []
@@ -36,14 +31,13 @@ public enum PendingText {
     return capitalized(list(phrases)) + " waiting to sync"
   }
 
-  /// The sign-in screen's row: *3 dives waiting to sync*, drafts and dives to create alike, or
-  /// *2 items waiting to sync* when what waits is only other records and files, which the row
-  /// still has to reach. Nil when nothing waits.
-  public static func signedOutWaiting(
-    drafts: Int, items: [OutboxItem], unreadable: Int, files: Int
-  ) -> String? {
-    let creates = items.filter { $0.operation.diveCreate != nil }.count
-    let dives = drafts + creates
+  /// The sign-in screen's row over the listed items: *3 dives waiting to sync*, or *2 items
+  /// waiting to sync* when what waits is only other records and files, which the row still has
+  /// to reach. Nil when nothing waits.
+  public static func signedOutWaiting(items: [OutboxItem], unreadable: Int, files: Int)
+    -> String?
+  {
+    let dives = items.filter { $0.operation.diveCreate != nil }.count
     if dives > 0 { return dives == 1 ? "1 dive waiting to sync" : "\(dives) dives waiting to sync" }
     let others = items.count + unreadable + files
     if others == 0 { return nil }
@@ -197,25 +191,16 @@ public enum PendingText {
     write.values.startTime.map { DateText.diveDateTime($0) } ?? "Untitled draft"
   }
 
-  /// *Changed Oct 25, 2026, 14:02*, and whether the change is still to reach the server.
-  public static func draftChanged(_ entry: DiveDraftEntry, in timeZone: TimeZone = .current)
-    -> String
-  {
-    let changed = "Changed " + DateText.inSentence(DateText.dateTime(entry.changedAt, in: timeZone))
-    return entry.hasPendingChange ? changed + ", waiting to sync" : changed
-  }
-
   // MARK: - Words
 
   /// What a queued write is about, in the pending section's words, in the order it lists them.
   private enum Noun: Int, Comparable {
     case dive, site, person, trip, course, contact, gear, gearSet, serviceSchedule, serviceRecord,
-      certification, cardImage, discardedDraft, deletion
+      certification, cardImage, deletion
 
     init?(_ operation: OutboxOperation) {
       switch operation {
-      case .createDiveDraft, .updateDiveDraft: return nil
-      case .deleteDiveDraft: self = .discardedDraft
+      case .createDiveDraft, .updateDiveDraft, .deleteDiveDraft: return nil
       case .deleteCertificationFile: self = .deletion
       case .putCertificationFile: self = .cardImage
       case _ where operation.deletedRecordRef != nil: self = .deletion
@@ -232,7 +217,7 @@ public enum PendingText {
         case .serviceSchedule: self = .serviceSchedule
         case .serviceRecord: self = .serviceRecord
         case .certification: self = .certification
-        case .diveDraft: self = .discardedDraft
+        case .diveDraft: return nil
         }
       }
     }
@@ -251,7 +236,6 @@ public enum PendingText {
       case .serviceRecord: "service record"
       case .certification: "certification"
       case .cardImage: "card image"
-      case .discardedDraft: "discarded draft"
       case .deletion: "deletion"
       }
     }
@@ -303,13 +287,12 @@ public enum PendingText {
   }
 }
 
-/// The rows above the Dives list, each omitted when it would count nothing: the drafts, the
-/// writes waiting, the failures, each done-but-unreadable notice until dismissed, the items
+/// The rows above the Dives list, each omitted when it would count nothing: the listed writes
+/// waiting, their failures, each done-but-unreadable notice until dismissed, the items
 /// this build cannot read, the files waiting to import, and the downloaded dives waiting to
 /// upload.
 public struct PendingSummary: Hashable, Sendable {
   public enum Row: Hashable, Sendable, Identifiable {
-    case drafts(String)
     case waiting(String)
     case failed(String)
     case notice(id: UUID, String)
@@ -319,7 +302,6 @@ public struct PendingSummary: Hashable, Sendable {
 
     public var id: String {
       switch self {
-      case .drafts: "drafts"
       case .waiting: "waiting"
       case .failed: "failed"
       case .notice(let id, _): "notice-\(id)"
@@ -331,7 +313,7 @@ public struct PendingSummary: Hashable, Sendable {
 
     public var text: String {
       switch self {
-      case .drafts(let text), .waiting(let text), .failed(let text), .notice(_, let text),
+      case .waiting(let text), .failed(let text), .notice(_, let text),
         .unreadable(let text), .files(let text), .downloads(let text):
         text
       }
@@ -341,11 +323,9 @@ public struct PendingSummary: Hashable, Sendable {
   public let rows: [Row]
 
   public init(
-    drafts: [DiveDraftEntry], items: [OutboxItem], notices: [OutboxNotice], unreadable: Int,
-    files: Int, downloads: Int = 0
+    items: [OutboxItem], notices: [OutboxNotice], unreadable: Int, files: Int, downloads: Int = 0
   ) {
     var rows: [Row] = []
-    if !drafts.isEmpty { rows.append(.drafts(PendingText.drafts(drafts.count))) }
     if let waiting = PendingText.waiting(items) { rows.append(.waiting(waiting)) }
     let failed = items.filter(\.isFailed).count
     if failed > 0 { rows.append(.failed(PendingText.failed(failed))) }

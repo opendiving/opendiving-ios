@@ -130,8 +130,6 @@ struct EmailScreen: View {
     .task { await flow.session.loadServerInfo() }
     .task { await flow.readInvitation() }
     .task { await flow.arriveAtEmail() }
-    // Whenever the row is shown; the outbox refreshes nothing before the account loads.
-    .task { await outbox.refreshDrafts() }
   }
 
   private var logo: some View {
@@ -154,8 +152,7 @@ struct EmailScreen: View {
 
   private var waiting: String? {
     PendingText.signedOutWaiting(
-      drafts: outbox.drafts.count, items: outbox.items, unreadable: outbox.unreadable.count,
-      files: inbox.files.count)
+      items: outbox.listedItems, unreadable: outbox.unreadable.count, files: inbox.files.count)
   }
 
   private func send() {
