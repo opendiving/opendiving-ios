@@ -61,8 +61,9 @@ struct DiveMergeSheet: View {
   }
 }
 
-/// One dive of the list: the surface time above it, then a tick, its number and start, and what
-/// tells it from the others. The dive the sheet was opened from is ticked and cannot be unticked.
+/// One dive of the list: the surface time above it, then a tick, its number and start with its time
+/// and depth at the end, and its computer under them where there are several. The dive the sheet
+/// was opened from is ticked and cannot be unticked.
 private struct DiveMergeRowView: View {
   let row: DiveMergeRow
   let toggle: () -> Void
@@ -105,23 +106,41 @@ private struct DiveMergeRowView: View {
       .font(.title2)
       .accessibilityHidden(true)
       VStack(alignment: .leading, spacing: 2) {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
-          Text(row.number).fontWeight(.medium)
-          Text(row.start)
-          if row.isCurrent {
-            Text("This dive")
-              .font(.caption.weight(.medium))
-              .foregroundStyle(.secondary)
+        // Time and depth at the line's end, and under it where a start on another day or a large
+        // text size leaves no room.
+        ViewThatFits(in: .horizontal) {
+          HStack(alignment: .firstTextBaseline, spacing: 8) {
+            heading
+            Spacer(minLength: 8)
+            secondary(row.figures)
+          }
+          VStack(alignment: .leading, spacing: 2) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) { heading }
+            secondary(row.figures)
           }
         }
-        Text(row.figures)
-          .font(.subheadline)
-          .foregroundStyle(.secondary)
+        if let device = row.device { secondary(device) }
       }
       .frame(maxWidth: .infinity, alignment: .leading)
     }
     .frame(minHeight: 44)
     .contentShape(.rect)
+  }
+
+  @ViewBuilder private var heading: some View {
+    Text(row.number).fontWeight(.medium)
+    Text(row.start)
+    if row.isCurrent {
+      Text("This dive")
+        .font(.caption.weight(.medium))
+        .foregroundStyle(.secondary)
+    }
+  }
+
+  private func secondary(_ text: String) -> some View {
+    Text(text)
+      .font(.subheadline)
+      .foregroundStyle(.secondary)
   }
 }
 

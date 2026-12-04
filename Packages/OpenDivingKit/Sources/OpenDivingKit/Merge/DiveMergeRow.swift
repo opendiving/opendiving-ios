@@ -7,8 +7,10 @@ public struct DiveMergeRow: Hashable, Sendable, Identifiable {
   public let number: String
   /// `10:41`, or `Nov 21, 2026, 09:30` on another day than the list's first row.
   public let start: String
-  /// `6min · 5 m`, and the computer where the rows come from more than one.
+  /// `6min · 5 m`.
   public let figures: String
+  /// `Shearwater Perdix 2 · WALKP001 (P)`, where the rows come from more than one computer.
+  public let device: String?
   /// The dive the sheet was opened from, whose row never leaves the span.
   public let isCurrent: Bool
   public let isChecked: Bool
@@ -38,13 +40,13 @@ public struct DiveMergeRow: Hashable, Sendable, Identifiable {
       // 0 m is a reading.
       if let depth = row.maxDepth { figures.append(UnitFormat.depth(depth, units, decimals: 0)) }
       let measured = figures.joined(separator: " · ")
-      if labelsDevices { figures.append(DiveMergeAxis.device(row)) }
       let surface = row.surfaceTimeBefore ?? 0
       return DiveMergeRow(
         id: row.uuid,
         number: "#\(row.diveNumber)",
         start: day == firstDay ? time : "\(day), \(time)",
-        figures: figures.joined(separator: " · "),
+        figures: measured,
+        device: labelsDevices ? DiveMergeAxis.device(row) : nil,
         isCurrent: index == current,
         isChecked: span.contains(index),
         surfaceBefore: index > 0 && surface > 0 ? DiveMergeText.surfaceTime(seconds: surface) : nil,

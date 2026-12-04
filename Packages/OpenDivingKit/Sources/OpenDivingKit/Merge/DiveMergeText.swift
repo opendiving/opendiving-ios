@@ -6,7 +6,7 @@ public enum DiveMergeText {
     "The dives that look like one dive are already picked. Check or uncheck a dive to change "
     + "where the merged dive starts and ends."
 
-  public static let pickAnother = "Pick at least one more dive to merge with this one."
+  public static let pickAnother = "Pick at least one more dive to merge."
 
   public static let keptSeparate =
     "Kept separate. These dives will not be suggested for merging again."
