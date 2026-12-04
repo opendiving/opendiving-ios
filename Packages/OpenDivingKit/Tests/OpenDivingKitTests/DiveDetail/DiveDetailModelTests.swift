@@ -86,12 +86,15 @@ struct DiveDetailModelTests {
     await model.load()
 
     #expect(model.content != nil)
+    let routes = transport.requests.map(StubTransport.routeKey)
+    #expect(routes.first == "GET dive/\(other.uuidString.lowercased())")
+    // Asked side by side once the dive lands, in no set order.
     #expect(
-      transport.requests.map(StubTransport.routeKey) == [
-        "GET dive/\(other.uuidString.lowercased())",
+      Set(routes.dropFirst()) == [
         "GET dive/\(other.uuidString.lowercased())/neighbors",
         "GET dive/\(other.uuidString.lowercased())/merge-candidates",
       ])
+    #expect(routes.count == 3)
   }
 
   @Test func fetchesASpeciesPhotoByItsVersion() async throws {

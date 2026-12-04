@@ -63,7 +63,7 @@ private struct DiveDetailScreen: View {
             if model.offersMerge {
               Menu {
                 Button(action: openMerge) {
-                  Label(menuItem: "Merge Dives", icon: .merge)
+                  Label(menuItem: "Merge Dives…", icon: .merge)
                 }
               } label: {
                 Label(
