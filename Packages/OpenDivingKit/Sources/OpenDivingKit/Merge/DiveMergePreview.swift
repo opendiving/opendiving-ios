@@ -4,14 +4,13 @@ import Foundation
 /// to. Scaled to the checked rows alone, so the first block starts at the left edge and the last
 /// ends at the right.
 public struct DiveMergePreview: Hashable, Sendable {
-  /// One dive on its lane, every measure a fraction of the lane.
+  /// One dive on its lane, the lane's full depth, every measure a fraction of the lane.
   public struct Block: Hashable, Sendable, Identifiable {
     public let id: UUID
     public let start: Double
     public let width: Double
-    /// Its depth against the deepest checked, never under a sliver that still shows.
-    public let height: Double
-    /// Its depth curve, each point a fraction of its own deepest; empty draws none.
+    /// Its depth curve, each point a fraction of the deepest any checked dive's curve reaches, so
+    /// the blocks read as one profile with gaps; empty draws none.
     public let outline: [Double]
   }
 
@@ -33,9 +32,6 @@ public struct DiveMergePreview: Hashable, Sendable {
   public let facts: String?
   public let accessibilityLabel: String
 
-  /// The shortest block drawn, as a fraction of the lane, so a shallow dive still shows.
-  static let minimumHeight = 0.08
-
   /// The preview of `rows[span]`, its clocks read off every row's shared axis.
   public static func of(
     _ rows: [DiveMergeCandidate], span: DiveMergeSpan, units: UnitPreferences
@@ -46,6 +42,7 @@ public struct DiveMergePreview: Hashable, Sendable {
     let lanes = DiveMergeAxis.lanes(checked)
     let depths = checked.compactMap(\.maxDepth)
     let deepest = depths.max()
+    let deepestOutline = checked.compactMap { $0.depthOutline?.values.max() }.max() ?? 0
 
     var facts = lanes.map { lane in
       DateText.minutes(seconds: lane.rows.reduce(0) { $0 + $1.submergedTime }) + " in the water"
@@ -65,15 +62,12 @@ public struct DiveMergePreview: Hashable, Sendable {
         Lane(
           device: lane.device,
           blocks: lane.rows.map { row in
-            let outline = row.depthOutline?.values ?? []
-            let depth = row.maxDepth ?? Double(max(0, outline.max() ?? 0)) / 100
-            let height = deepest.flatMap { $0 > 0 ? depth / $0 : nil } ?? 1
-            return Block(
+            Block(
               id: row.uuid,
               start: Double(row.startOnAxis - start) / length,
               width: Double(row.endOnAxis - row.startOnAxis) / length,
-              height: max(height, minimumHeight),
-              outline: DiveCardContent.normalizedOutline(outline))
+              outline: deepestOutline > 0
+                ? (row.depthOutline?.values ?? []).map { Double($0) / Double(deepestOutline) } : [])
           })
       },
       startClock: startClock,

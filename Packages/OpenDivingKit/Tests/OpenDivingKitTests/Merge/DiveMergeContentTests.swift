@@ -80,10 +80,10 @@ struct DiveMergeContentTests {
     #expect(abs(last.start + last.width - 1) < 1e-9)
     // The 11:13 dive is 11 of the 50 minutes from 10:41 to 11:31.
     #expect(abs(blocks[4].width - 0.22) < 1e-9)
-    // The deepest fills the lane; a 5 m dive five ninths of it.
-    #expect(blocks[4].height == 1)
-    #expect(abs(blocks[0].height - 5.0 / 9) < 1e-9)
-    #expect(blocks[0].outline.max() == 1)
+    // One depth scale for every block: the deepest curve reaches the lane's foot, a 5 m dive's
+    // five ninths of the way down.
+    #expect(blocks[4].outline.max() == 1)
+    #expect(abs((blocks[0].outline.max() ?? 0) - 5.0 / 9) < 1e-9)
     #expect(preview.startClock == "10:41")
     #expect(preview.endClock == "11:31")
     #expect(preview.facts == "38min in the water · 12min at the surface · 9 m")
