@@ -58,6 +58,7 @@ private struct ConnectLinkPaneContent: View {
   }
 
   static let corner = 32.0
+  private static let cameraFade = Animation.easeInOut(duration: 0.25)
   nonisolated private static let space = "ConnectLinkPane.scene"
   /// The code's side at rest.
   static let codeSide = 256.0
@@ -71,7 +72,8 @@ private struct ConnectLinkPaneContent: View {
           progress: morph.progress(at: timeline.date), isOpen: morph.isOpen,
           buttonFrame: buttonFrame.offsetBy(dx: -origin.x, dy: -origin.y), paneFrame: paneFrame,
           codeFrame: codeFrame, address: isScanning ? nil : model.linkAddress, dimming: dimming,
-          close: close, pane: pane(in: scene.size))
+          close: close, camera: isScanning ? QRCodeScanner { give($0) } : nil,
+          pane: pane(in: scene.size))
       }
     }
     .coordinateSpace(.named(Self.space))
@@ -101,14 +103,6 @@ private struct ConnectLinkPaneContent: View {
     }
     .padding(24)
     .frame(width: min(window.width - 48, Self.codeSide + 64))
-    // The camera fills the whole pane, to its edges, while it reads a code.
-    .background {
-      if isScanning {
-        QRCodeScanner { give($0) }
-          .accessibilityLabel(ConnectLinkModel.scannerLabel)
-      }
-    }
-    .clipShape(.rect(cornerRadius: Self.corner, style: .continuous))
     // The whole pane takes a touch, so a tap on its blanks leaves it open rather than reaching
     // the dim behind it.
     .contentShape(.rect(cornerRadius: Self.corner))
@@ -130,7 +124,7 @@ private struct ConnectLinkPaneContent: View {
 
   @ViewBuilder private var main: some View {
     if isScanning {
-      // The code's room, so the pane keeps its size under the camera.
+      // The code's room, so the pane keeps its size as the camera's window.
       Color.clear
         .aspectRatio(1, contentMode: .fit)
         .frame(maxWidth: Self.codeSide)
@@ -230,7 +224,7 @@ private struct ConnectLinkPaneContent: View {
   private var scanButton: some View {
     Button {
       if isScanning {
-        isScanning = false
+        withAnimation(Self.cameraFade) { isScanning = false }
       } else {
         Task { await startScanning() }
       }
@@ -281,11 +275,11 @@ private struct ConnectLinkPaneContent: View {
   private func startScanning() async {
     answer = nil
     scannerUnavailable = await QRCodeScanner.unavailable()
-    isScanning = scannerUnavailable == nil
+    withAnimation(Self.cameraFade) { isScanning = scannerUnavailable == nil }
   }
 
   private func give(_ text: String) {
-    isScanning = false
+    withAnimation(Self.cameraFade) { isScanning = false }
     guard let url = AppLink.url(given: text) else {
       answer = .notALink
       return
@@ -324,6 +318,21 @@ private struct ConnectLinkPaneContent: View {
   }
 }
 
+/// The whole of a rectangle less a rounded hole, filled even-odd.
+private nonisolated struct Cutout: Shape {
+  let hole: CGRect?
+  let corner: CGFloat
+
+  func path(in rect: CGRect) -> Path {
+    var path = Path(rect)
+    if let hole {
+      path.addRoundedRect(
+        in: hole, cornerSize: CGSize(width: corner, height: corner), style: .continuous)
+    }
+    return path
+  }
+}
+
 /// The bottom bar's two ends apart.
 private struct BottomBarGap: ToolbarContent {
   var body: some ToolbarContent {
@@ -337,8 +346,10 @@ private struct BottomBarGap: ToolbarContent {
 
 /// The presentation at one point of its progress: the glass grows from the button's circle to the
 /// pane, the button's icon unfolds into the code as it moves to the code's place, the page dims,
-/// and what else the pane holds fades in over the second half of the way.
-private struct ConnectLinkMorphScene<Pane: View>: View {
+/// and what else the pane holds fades in over the second half of the way. While the camera reads a
+/// code it fills the screen in the page's place, softened like it everywhere but the pane, which
+/// is a window onto it.
+private struct ConnectLinkMorphScene<Pane: View, Camera: View>: View {
   let progress: CGFloat
   let isOpen: Bool
   let buttonFrame: CGRect
@@ -348,6 +359,7 @@ private struct ConnectLinkMorphScene<Pane: View>: View {
   let address: URL?
   let dimming: Double
   let close: () -> Void
+  let camera: Camera?
   let pane: Pane
 
   var body: some View {
@@ -360,17 +372,28 @@ private struct ConnectLinkMorphScene<Pane: View>: View {
       y: buttonFrame.midY - ConnectQRToolbarItem.iconSide / 2,
       width: ConnectQRToolbarItem.iconSide, height: ConnectQRToolbarItem.iconSide)
     ZStack(alignment: .topLeading) {
+      if let camera {
+        camera
+          .frame(maxWidth: .infinity, maxHeight: .infinity)
+          .accessibilityLabel(ConnectLinkModel.scannerLabel)
+      }
       BackdropBlur(amount: 0.3)
         .opacity(progress)
         .overlay(Color.black.opacity(progress * dimming))
+        .mask {
+          Cutout(hole: camera == nil ? nil : glass, corner: corner)
+            .fill(style: FillStyle(eoFill: true))
+        }
         .contentShape(.rect)
         .onTapGesture(perform: close)
         .accessibilityLabel("Close")
         .accessibilityAddTraits(.isButton)
-      Self.glass(in: shape)
-        .frame(width: glass.width, height: glass.height)
-        .position(x: glass.midX, y: glass.midY)
-        .allowsHitTesting(false)
+      if camera == nil {
+        Self.glass(in: shape)
+          .frame(width: glass.width, height: glass.height)
+          .position(x: glass.midX, y: glass.midY)
+          .allowsHitTesting(false)
+      }
       pane
         .opacity(min(max((progress - 0.5) / 0.5, 0), 1))
         .mask {
