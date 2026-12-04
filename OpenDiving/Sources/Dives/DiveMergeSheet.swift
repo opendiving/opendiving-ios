@@ -82,8 +82,8 @@ private struct DiveMergeList: View {
 }
 
 /// One dive of the list: a tick, its number and start, its time and depth at the end, and its
-/// computer under them where there are several, on a tile tinted while it is checked. The dive the
-/// sheet was opened from is ticked and cannot be unticked.
+/// computer under them where there are several, on a tile of its own. The dive the sheet was opened
+/// from is ticked and cannot be unticked.
 private struct DiveMergeRowView: View {
   let row: DiveMergeRow
   let toggle: () -> Void
@@ -137,14 +137,9 @@ private struct DiveMergeRowView: View {
     .padding(.horizontal, Self.inset)
     .padding(.vertical, 8)
     .frame(minHeight: 44)
-    .background {
-      let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
-      shape
-        .fill(Color(.secondarySystemGroupedBackground))
-        .overlay {
-          if row.isChecked { shape.fill(Color.brandTeal.opacity(0.12)) }
-        }
-    }
+    // A form row's fill and a form section's corners: the section clips the first and last tile to
+    // its own, so every other tile takes them too.
+    .background(Color(.secondarySystemGroupedBackground), in: .formSection)
     .contentShape(.rect)
   }
 
@@ -168,7 +163,8 @@ private struct DiveMergeRowView: View {
         .font(.caption.weight(.medium))
         .padding(.horizontal, 8)
         .padding(.vertical, 2)
-        .background(.background, in: .capsule)
+        .foregroundStyle(.secondary)
+        .background(Color(.tertiarySystemFill), in: .capsule)
     }
   }
 
