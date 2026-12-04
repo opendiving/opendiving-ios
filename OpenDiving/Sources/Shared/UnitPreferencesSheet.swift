@@ -36,6 +36,9 @@ private struct UnitPreferencesForm: View {
         }
         .needsServer()
       }
+      // The bar ends 10 points below its buttons, so the toggle sits as far under them as the
+      // families sit under its units.
+      .contentMargins(.top, 8, for: .scrollContent)
       .navigationTitle("Units")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
