@@ -167,7 +167,8 @@ struct CommonsSiteTests {
     #expect(lookups.namedSites.map(\.name) == ["Quarry"])
     let rows = DiveDraftRowContent.rows(
       outbox.drafts, sites: lookups.diveSites + lookups.namedSites, timeZone: .gmt)
-    #expect(rows.first?.detail.hasPrefix("Quarry · ") == true)
+    #expect(rows.first?.site == "Quarry")
+    #expect(rows.first?.changed.hasPrefix("Changed ") == true)
   }
 
   // MARK: - Editing
