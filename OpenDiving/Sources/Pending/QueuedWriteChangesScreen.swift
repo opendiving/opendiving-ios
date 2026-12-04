@@ -2,8 +2,8 @@ import OpenDivingKit
 import SwiftUI
 
 /// What a queued write sends, field by field, opened from its row on *Sync*: each field's
-/// label, what the phone's copy holds struck through where the write changes it, and what is
-/// sent. A write that sends no fields says what it does.
+/// label, what is sent, and what the phone's copy holds struck through beside it where the
+/// write changes it. A write that sends no fields says what it does.
 struct QueuedWriteChangesScreen: View {
   let itemID: UUID
   @Environment(OutboxModel.self) private var outbox
@@ -54,21 +54,31 @@ struct QueuedWriteChangesScreen: View {
   }
 }
 
-/// One field: its label, the phone's copy struck through where it differs, and what is sent.
+/// One field: its label over what is sent, on the right, with the phone's copy struck through
+/// on the left and an arrow between where the write changes it.
 private struct ChangeRow: View {
   let row: QueuedWriteChanges.Row
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 2) {
+    VStack(alignment: .leading, spacing: 4) {
       Text(row.label)
         .font(.caption)
         .foregroundStyle(.secondary)
-      if let before = row.before, row.changes {
-        Text(before)
-          .strikethrough()
-          .foregroundStyle(.secondary)
+      HStack(alignment: .firstTextBaseline, spacing: 12) {
+        if let before = row.before, row.changes {
+          Text(before)
+            .strikethrough()
+            .foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+          Image(systemName: "arrow.right")
+            .font(.footnote.weight(.semibold))
+            .foregroundStyle(.tertiary)
+            .accessibilityHidden(true)
+        }
+        Text(row.after)
+          .multilineTextAlignment(.trailing)
+          .frame(maxWidth: .infinity, alignment: .trailing)
       }
-      Text(row.after)
     }
     .padding(.vertical, 2)
     .accessibilityElement(children: .combine)
