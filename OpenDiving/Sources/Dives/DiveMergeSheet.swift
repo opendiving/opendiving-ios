@@ -11,33 +11,52 @@ struct DiveMergeSheet: View {
 
   @Environment(\.dismiss) private var dismiss
 
+  /// The gap a form leaves between two sections.
+  private static let sectionSpacing: CGFloat = 35
+  /// The gap a form leaves between a section and the next one's header.
+  private static let headerSpacing: CGFloat = 28
+
+  // Cards on a scroll view rather than a form, which clips a row to its section's corners and so
+  // would round the first and last dive's tile unlike the others.
   var body: some View {
     NavigationStack {
-      Form {
-        Section {
+      ScrollView {
+        VStack(alignment: .leading, spacing: 0) {
           Text(DiveMergeText.intro)
             .font(.footnote)
             .foregroundStyle(.secondary)
-        }
-        Section {
+            .formCard()
           DiveMergePreviewView(preview: model.preview)
-        }
-        Section {
-          DiveMergeList(rows: model.rows) { model.toggle($0) }
-            .listRowInsets(EdgeInsets())
-            .listRowBackground(Color.clear)
-        } header: {
-          if let day = model.day { Text(day) }
-        } footer: {
-          if let consequences = model.consequences { Text(consequences) }
-        }
-        .disabled(model.isMerging)
-        if let error = model.mergeError {
-          Section {
-            Text(error).foregroundStyle(Color.danger)
+            .formCard()
+            .padding(.top, Self.sectionSpacing)
+          VStack(alignment: .leading, spacing: 0) {
+            if let day = model.day {
+              SectionTitle(title: day)
+                .padding(.bottom, 10)
+            }
+            DiveMergeList(rows: model.rows) { model.toggle($0) }
+              .disabled(model.isMerging)
+            if let consequences = model.consequences {
+              Text(consequences)
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .padding(.horizontal, 16)
+                .padding(.top, 7)
+            }
+          }
+          .padding(.top, model.day == nil ? Self.sectionSpacing : Self.headerSpacing)
+          if let error = model.mergeError {
+            Text(error)
+              .foregroundStyle(Color.danger)
+              .formCard()
+              .padding(.top, Self.sectionSpacing)
           }
         }
+        .padding(.horizontal, 16)
+        .padding(.top, Self.sectionSpacing)
+        .padding(.bottom, 20)
       }
+      .background(Color(.systemGroupedBackground))
       .navigationTitle("Merge Dives")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
@@ -137,8 +156,6 @@ private struct DiveMergeRowView: View {
     .padding(.horizontal, Self.inset)
     .padding(.vertical, 8)
     .frame(minHeight: 44)
-    // A form row's fill and a form section's corners: the section clips the first and last tile to
-    // its own, so every other tile takes them too.
     .background(Color(.secondarySystemGroupedBackground), in: .formSection)
     .contentShape(.rect)
   }
@@ -230,6 +247,16 @@ private struct BoundaryGap: View {
     Rectangle()
       .fill(Color(.separator))
       .frame(height: 1 / displayScale)
+  }
+}
+
+extension View {
+  /// A form's section of one row: a row's insets, fill and corners.
+  fileprivate func formCard() -> some View {
+    padding(.horizontal, 16)
+      .padding(.vertical, 15)
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .background(Color(.secondarySystemGroupedBackground), in: .formSection)
   }
 }
 
