@@ -87,6 +87,8 @@ private struct DiveMergeRowView: View {
           .accessibilityAddTraits(row.isChecked ? .isSelected : [])
       }
     }
+    // Every separator from the row's edge, whether a surface time or the tick leads it.
+    .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
   }
 
   private var line: some View {
