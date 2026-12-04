@@ -334,10 +334,10 @@ struct PendingScreen: View {
       if case .logDive = $0.operation { true } else { false }
     }
     let withdrawn = effects.withdrawn.filter { !logged.contains($0) }
-    let title = { title(of: $0, outbox) }
+    let named: (OutboxItem) -> String = { Self.title(of: $0, outbox) }
     return PendingText.discardMessage(
-      released: effects.released.map(title), withdrawn: withdrawn.map(title),
-      logged: logged.map(title))
+      released: effects.released.map(named), withdrawn: withdrawn.map(named),
+      logged: logged.map(named))
   }
 }
 
