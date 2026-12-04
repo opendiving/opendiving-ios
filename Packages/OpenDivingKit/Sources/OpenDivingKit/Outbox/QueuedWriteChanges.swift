@@ -1,9 +1,9 @@
 import Foundation
 
-/// What a queued write sends, a row per field: each labelled from its name, its value in the
-/// account's units and naming the records it points at, beside what the phone's copy of the
-/// record holds where it keeps one. Read off the write's own body, so every kind of write has
-/// one without words of its own; the labels are the fields' names made readable, not the forms'.
+/// What a queued write sends, a row per field: each labelled as the dive form labels it, or else
+/// from its name made readable, its value in the account's units and naming the records it
+/// points at, beside what the phone's copy of the record holds where it keeps one. Read off the
+/// write's own body, so every kind of write has one without words of its own.
 public struct QueuedWriteChanges: Hashable, Sendable {
   public static let title = "Changes"
   /// An empty value, as the app's figures draw one.
@@ -21,6 +21,14 @@ public struct QueuedWriteChanges: Hashable, Sendable {
     public let after: String
 
     public var changes: Bool { before.map { $0 != after } ?? false }
+
+    /// What VoiceOver reads: *Maximum depth, was empty, becomes 32 m*, or the label and what
+    /// is sent where the phone keeps no copy.
+    public var spoken: String {
+      guard let before else { return label + ", " + after }
+      let was = before == QueuedWriteChanges.empty ? "empty" : before
+      return label + ", was " + was + ", becomes " + after
+    }
   }
 
   public let rows: [Row]
@@ -191,16 +199,12 @@ private struct Format {
   let kind: OutboxRecordKind
 
   func label(_ key: String) -> String {
+    if kind == .dive || kind == .diveDraft, let field = DiveFormField(rawValue: key) {
+      return field.label
+    }
     switch key {
+    case "start_time": return "Start time"
     case "submerged_time": return "Dive time"
-    case "start_time": return "Date and time"
-    case "avg_depth": return "Average depth"
-    case "bottom_temperature": return "Water temperature"
-    case "entry_type": return "Entry"
-    case "boat_name": return "Boat"
-    case "mixtures": return "Gases"
-    case "gear_item_uuids": return "Gear"
-    case "type" where kind == .dive: return "Dive type"
     default:
       let words = QueuedWriteChanges.normalized(key).replacingOccurrences(of: "_", with: " ")
       return words.prefix(1).uppercased() + words.dropFirst()
@@ -257,7 +261,7 @@ private struct Format {
     if key == "visibility" { return UnitFormat.visibility(value, units) }
     if key == "altitude" { return UnitFormat.altitude(value, units) }
     if key == "submerged_time" { return DateText.minutes(seconds: value) }
-    if key == "rating" { return "\(Int(value)) of 5" }
+    if key == "rating" { return NumberText.plain(value) + " / 5" }
     if key == "latitude" || key == "longitude" { return CoordinateFormat.decimal(value) }
     return NumberText.plain(value)
   }

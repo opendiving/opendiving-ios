@@ -24,10 +24,11 @@ struct QueuedWriteChangesTests {
 
     let changes = model.changes(item)
     #expect(changes.note == nil)
-    #expect(changes.rows.map(\.label) == ["Notes", "Max depth", "Weather"])
-    let depth = try #require(changes.rows.first { $0.label == "Max depth" })
+    #expect(changes.rows.map(\.label) == ["Notes", "Maximum depth", "Weather"])
+    let depth = try #require(changes.rows.first { $0.label == "Maximum depth" })
     #expect(depth.before == UnitFormat.depth(try #require(read.dive.maxDepth), .metric))
     #expect(depth.after == UnitFormat.depth(32, .metric))
+    #expect(depth.spoken == "Maximum depth, was \(depth.before!), becomes \(depth.after)")
     #expect(changes.rows.last?.after == QueuedWriteChanges.empty)
   }
 
@@ -42,7 +43,8 @@ struct QueuedWriteChangesTests {
 
     let changes = model.changes(dive)
     let rows = Dictionary(uniqueKeysWithValues: changes.rows.map { ($0.label, $0) })
-    #expect(rows["Dive sites"]?.after == "Blue Hole")
+    #expect(rows["Dive site(s)"]?.after == "Blue Hole")
+    #expect(rows["Dive site(s)"]?.spoken == "Dive site(s), was empty, becomes Blue Hole")
     #expect(rows["Dive time"]?.after == DateText.minutes(seconds: 3000))
     #expect(rows["Dive number"]?.after == "1")
     #expect(changes.rows.allSatisfy { $0.before == QueuedWriteChanges.empty })
@@ -59,6 +61,7 @@ struct QueuedWriteChangesTests {
     let rows = model.changes(item).rows
     #expect(rows.map(\.after) == ["Sinai"])
     #expect(rows.allSatisfy { $0.before == nil && !$0.changes })
+    #expect(rows.first?.spoken == "Name, Sinai")
   }
 
   @Test func aSitesPositionKeepsEveryDigit() async throws {

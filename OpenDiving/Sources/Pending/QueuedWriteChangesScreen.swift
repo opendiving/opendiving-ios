@@ -108,7 +108,8 @@ private struct ChangeRow: View {
       }
     }
     .padding(.vertical, 2)
-    .accessibilityElement(children: .combine)
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel(row.spoken)
   }
 }
 
