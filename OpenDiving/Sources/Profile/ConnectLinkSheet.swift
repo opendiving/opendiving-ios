@@ -79,8 +79,6 @@ private struct ConnectLinkPane: View {
     }
     .task { await model.load() }
     .task { await model.followRoute() }
-    // Whether the instance admits only those invited, which the pane's note depends on.
-    .task { await session.loadServerInfo() }
   }
 
   @ViewBuilder private var content: some View {
@@ -104,10 +102,6 @@ private struct ConnectLinkPane: View {
       }
     } else if let address = model.linkAddress {
       ConnectQRCode(address: address.absoluteString, label: ConnectLinkModel.qrLabel)
-      note(ConnectLinkModel.linkLive)
-      if let instance = model.instanceNote {
-        note(instance)
-      }
       // Each as wide as its label at least, where an `HStack` would halve the row and break the
       // longer one; over each other where both do not fit.
       ViewThatFits(in: .horizontal) {
@@ -117,12 +111,6 @@ private struct ConnectLinkPane: View {
       .controlSize(.large)
       failure
     } else {
-      Text(ConnectLinkModel.linkNone)
-        .foregroundStyle(.secondary)
-        .multilineTextAlignment(.center)
-      if let instance = model.instanceNote {
-        note(instance)
-      }
       Button {
         Task { await model.createLink() }
       } label: {
@@ -139,25 +127,16 @@ private struct ConnectLinkPane: View {
 
   /// The scanner, and the answer to what it read.
   @ViewBuilder private var others: some View {
-    Text(ConnectLinkModel.othersTitle)
-      .font(.headline)
-    note(ConnectLinkModel.othersNote)
     if isScanning {
       QRCodeScanner { give($0) }
         .frame(height: 280)
         .clipShape(RoundedRectangle(cornerRadius: 16))
         .accessibilityLabel(ConnectLinkModel.scannerLabel)
-      Button(ConnectLinkModel.stopScanning) { isScanning = false }
-        .accentRow()
+      bareButton(ConnectLinkModel.stopScanning) { isScanning = false }
     } else {
-      Button {
+      bareButton(ConnectLinkModel.scanButton, systemImage: "qrcode.viewfinder") {
         Task { await startScanning() }
-      } label: {
-        Label(ConnectLinkModel.scanButton, systemImage: "qrcode.viewfinder")
-          .frame(maxWidth: .infinity)
       }
-      .brandBorderedButton()
-      .controlSize(.large)
     }
     if let scannerUnavailable {
       note(scannerUnavailable.reason)
@@ -212,6 +191,25 @@ private struct ConnectLinkPane: View {
     }
   }
 
+  /// Bare, bold and centred, as Settings draws *Sign out* and a form its delete.
+  private func bareButton(
+    _ title: String, systemImage: String? = nil, action: @escaping () -> Void
+  ) -> some View {
+    Button(action: action) {
+      Group {
+        if let systemImage {
+          Label(title, systemImage: systemImage)
+        } else {
+          Text(title)
+        }
+      }
+      .bold()
+      .frame(maxWidth: .infinity, minHeight: 44)
+      .contentShape(.rect)
+    }
+    .accentRow()
+  }
+
   private func note(_ text: String) -> some View {
     Text(text)
       .font(.footnote)
@@ -227,7 +225,7 @@ private struct ConnectLinkPane: View {
     }
   }
 
-  /// *Share* in the sign-in's coral beside *Copy*, bordered as the pane's other buttons.
+  /// *Share* in the sign-in's coral beside a bordered *Copy*.
   @ViewBuilder private func handOnButtons(_ address: URL) -> some View {
     ShareLink(
       item: address, subject: Text(model.shareTitle), preview: SharePreview(model.shareTitle)

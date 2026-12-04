@@ -36,16 +36,6 @@ struct ConnectLinkModelTests {
       ConnectLinkModel.shareTitle(name: nil) == "A diver invited you to connect on OpenDiving")
   }
 
-  @Test func onlyAnInviteOnlyInstanceSaysANewcomerDrawsOnTheAllowance() throws {
-    let invite = try KitFixture.decode(InstanceConfigRead.self, "config")
-    #expect(invite.registrationMode == "invite")
-    #expect(ConnectLinkModel.instanceNote(invite) == ConnectLinkModel.newcomers)
-    let open = try KitFixture.decode(InstanceConfigRead.self, "config-experimental-features-all")
-    #expect(open.registrationMode == "open")
-    #expect(ConnectLinkModel.instanceNote(open) == nil)
-    #expect(ConnectLinkModel.instanceNote(nil) == nil)
-  }
-
   @Test func noLinkYetOffersOneAndTheAddressIsConnectOnTheServer() async throws {
     let harness = try await ConnectLinkHarness()
     let model = await model(harness)

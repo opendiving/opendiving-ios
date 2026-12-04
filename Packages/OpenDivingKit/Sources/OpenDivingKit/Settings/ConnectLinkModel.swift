@@ -116,16 +116,6 @@ public final class ConnectLinkModel {
     "\(name ?? "A diver") invited you to connect on OpenDiving"
   }
 
-  /// What the pane adds about the instance: on one that admits only those invited, that the link
-  /// admits a newcomer on the diver's allowance; nothing on one anyone may join, nor before the
-  /// server has said which it is.
-  public var instanceNote: String? { Self.instanceNote(session.server?.config) }
-
-  nonisolated public static func instanceNote(_ config: InstanceConfigRead?) -> String? {
-    guard let mode = config?.registrationMode, mode != "open" else { return nil }
-    return newcomers
-  }
-
   /// Makes the link, or resets it once the diver confirmed a reset.
   public func createLink() async {
     guard !isChangingLink else { return }
@@ -179,17 +169,7 @@ public final class ConnectLinkModel {
   public static let showButton = "Connect link"
   public static let loading = "Loading your connect link…"
   public static let linkLoadFailed = "Couldn't load your connect link."
-  public static let linkNone =
-    "A link of your own lets whoever follows it add you to their people, connected to your"
-    + " account. Show it as a QR code, AirDrop it, or text it to a friend."
   public static let linkCreate = "Create your connect link"
-  public static let linkLive =
-    "Whoever scans or follows this link can add you to their people. They see your name,"
-    + " username and picture, and you see them under Added you. It keeps working until you reset"
-    + " or remove it."
-  nonisolated public static let newcomers =
-    "Somebody without an account can create one here through it, which draws on your daily"
-    + " allowance of invitations."
   public static let qrLabel = "QR code of your connect link"
   public static let shareButton = "Share"
   public static let copyButton = "Copy"
@@ -224,9 +204,6 @@ public final class ConnectLinkModel {
     }
   }
 
-  public static let othersTitle = "Somebody else's link"
-  public static let othersNote =
-    "Scan their code to add them to your people. The code of any page the app has opens here too."
   public static let scanButton = "Scan a code"
   public static let stopScanning = "Stop scanning"
   public static let scannerLabel = "Camera, reading a QR code"
