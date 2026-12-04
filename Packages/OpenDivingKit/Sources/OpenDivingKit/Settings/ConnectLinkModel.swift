@@ -191,6 +191,10 @@ public final class ConnectLinkModel {
     "Somebody without an account can create one here through it, which draws on your daily"
     + " allowance of invitations."
   public static let qrLabel = "QR code of your connect link"
+  public static let shareButton = "Share"
+  public static let copyButton = "Copy"
+  public static let copied = "Link copied"
+  public static let actionsLabel = "Actions for your connect link"
   public static let resetTitle = "Reset your connect link"
   public static let resetMessage =
     "The link you have now stops working for anyone who has it, and a new link and QR code take"

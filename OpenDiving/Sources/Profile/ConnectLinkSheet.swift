@@ -1,8 +1,10 @@
 import OpenDivingKit
 import SwiftUI
+import UIKit
 
-/// The profile's QR button's pane: the diver's connect link as a QR code to show, its reset and
-/// removal under it and the share in the top bar, or the way to make one while there is none; and
+/// The profile's QR button's pane: the diver's connect link as a QR code to show, its share and
+/// copy under it and its reset and removal in the top bar's menu, or the way to make one while
+/// there is none; and
 /// under it a scanner for somebody else's link. A scanned link the app acts on closes the pane,
 /// its screen opening as it closes, and one it does not act on is answered here: a connect link
 /// on the flagship with the switch there, which closes the pane first.
@@ -52,14 +54,17 @@ private struct ConnectLinkPane: View {
         ToolbarItem(placement: .topBarLeading) {
           Button("Close", systemImage: "xmark") { dismiss() }
         }
-        if let address = model.linkAddress {
+        if model.linkAddress != nil {
           ToolbarItem(placement: .topBarTrailing) {
-            ShareLink(
-              item: address, subject: Text(model.shareTitle),
-              preview: SharePreview(model.shareTitle)
-            ) {
-              Label("Share", systemImage: "square.and.arrow.up")
+            Menu {
+              changeButton(.reset)
+              changeButton(.remove)
+            } label: {
+              Label(ConnectLinkModel.actionsLabel, systemImage: "ellipsis")
             }
+            // On the menu rather than its items, which leave with it as it closes.
+            .confirmsConnectLinkChange(.reset, model: model)
+            .confirmsConnectLinkChange(.remove, model: model)
           }
         }
       }
@@ -106,8 +111,8 @@ private struct ConnectLinkPane: View {
       // Each as wide as its label at least, where an `HStack` would halve the row and break the
       // longer one; over each other where both do not fit.
       ViewThatFits(in: .horizontal) {
-        EqualPaddingRow(spacing: 12) { changeButtons }
-        VStack(spacing: 12) { changeButtons }
+        EqualPaddingRow(spacing: 12) { handOnButtons(address) }
+        VStack(spacing: 12) { handOnButtons(address) }
       }
       .controlSize(.large)
       failure
@@ -222,26 +227,63 @@ private struct ConnectLinkPane: View {
     }
   }
 
-  @ViewBuilder private var changeButtons: some View {
-    changeButton(.reset)
-    changeButton(.remove)
+  /// *Share* in the sign-in's coral beside *Copy*, bordered as the pane's other buttons.
+  @ViewBuilder private func handOnButtons(_ address: URL) -> some View {
+    ShareLink(
+      item: address, subject: Text(model.shareTitle), preview: SharePreview(model.shareTitle)
+    ) {
+      Label(ConnectLinkModel.shareButton, systemImage: "square.and.arrow.up")
+        .bold()
+        .frame(maxWidth: .infinity)
+    }
+    .buttonStyle(.borderedProminent)
+    .tint(.brandCoral)
+    CopyLinkButton(address: address)
   }
 
   private func changeButton(_ change: ConnectLinkModel.LinkChange) -> some View {
     let isRemoval = change == .remove
-    return Button(role: isRemoval ? .destructive : nil) {
-      model.askToConfirm(change)
-    } label: {
-      Label(
-        isRemoval ? ConnectLinkModel.removeButton : ConnectLinkModel.resetButton,
-        systemImage: isRemoval ? "trash" : "arrow.counterclockwise"
-      )
-      .frame(maxWidth: .infinity)
-    }
-    .brandBorderedButton(isRemoval ? .danger : .accentText)
+    return Button(
+      isRemoval ? ConnectLinkModel.removeButton : ConnectLinkModel.resetButton,
+      systemImage: isRemoval ? "trash" : "arrow.counterclockwise",
+      role: isRemoval ? .destructive : nil
+    ) { model.askToConfirm(change) }
     .disabled(model.isChangingLink)
     .needsServer()
-    .confirmsConnectLinkChange(change, model: model)
+  }
+}
+
+/// *Copy*, saying *Link copied* for a moment once it has.
+private struct CopyLinkButton: View {
+  let address: URL
+  @State private var showsCopied = false
+  /// Counts copies, so a second keeps *Link copied* up for its own while.
+  @State private var copies = 0
+
+  var body: some View {
+    Button {
+      UIPasteboard.general.string = address.absoluteString
+      withAnimation(.easeOut(duration: 0.15)) { showsCopied = true }
+      copies += 1
+    } label: {
+      // Both laid out, so the button keeps the wider's width and *Share* beside it stays still.
+      ZStack {
+        Label(ConnectLinkModel.copyButton, systemImage: "doc.on.doc")
+          .opacity(showsCopied ? 0 : 1)
+        Label(ConnectLinkModel.copied, systemImage: "checkmark")
+          .opacity(showsCopied ? 1 : 0)
+      }
+      .frame(maxWidth: .infinity)
+    }
+    .brandBorderedButton()
+    .accessibilityLabel(showsCopied ? ConnectLinkModel.copied : ConnectLinkModel.copyButton)
+    .sensoryFeedback(.success, trigger: copies)
+    .task(id: copies) {
+      guard copies > 0 else { return }
+      try? await Task.sleep(for: .seconds(1.5))
+      guard !Task.isCancelled else { return }
+      withAnimation(.easeOut(duration: 0.15)) { showsCopied = false }
+    }
   }
 }
 
