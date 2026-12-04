@@ -1,4 +1,4 @@
-/// *Preferences*' units, in the web's words.
+/// The account's units in the words *Preferences* and the units sheet show them.
 public enum UnitsText {
   /// A quick choice's name.
   public static func label(_ system: UnitSystem) -> String {
