@@ -83,7 +83,8 @@ private struct ConnectLinkPaneContent: View {
         ConnectLinkMorphScene(
           progress: morph.progress(at: timeline.date), isOpen: morph.isOpen,
           buttonFrame: buttonFrame.offsetBy(dx: -origin.x, dy: -origin.y), paneFrame: paneFrame,
-          codeFrame: codeFrame, address: model.linkAddress, dimming: dimming, close: close,
+          codeFrame: codeFrame, address: model.linkAddress, shade: shade, wash: wash,
+          close: close,
           camera: isScanning ? QRCodeScanner { give($0) } : nil, showsCamera: showsCamera,
           cameraFillsPane: cameraFillsPane,
           pane: pane(in: scene.size))
@@ -367,10 +368,11 @@ private struct ConnectLinkPaneContent: View {
       .multilineTextAlignment(.center)
   }
 
-  /// Darker in dark mode, where a light dim over a black page barely shows.
-  private var dimming: Double {
-    colorScheme == .dark ? 0.6 : 0.35
-  }
+  /// The appearance's own shade, which the page or the camera is washed in around the pane.
+  private var shade: Color { colorScheme == .dark ? .black : .white }
+
+  /// How strongly: more in dark mode, where a wash over a black page barely shows.
+  private var wash: Double { colorScheme == .dark ? 0.6 : 0.45 }
 }
 
 /// The bottom bar's two ends apart.
@@ -397,7 +399,9 @@ private struct ConnectLinkMorphScene<Pane: View, Camera: View>: View {
   let codeFrame: CGRect?
   /// The link the code is drawn for; nil where the pane shows something else in its place.
   let address: URL?
-  let dimming: Double
+  /// What the page is washed in around the pane, and how strongly, as the pane has grown.
+  let shade: Color
+  let wash: Double
   let close: () -> Void
   /// The camera, on under everything while the pane reads a code.
   let camera: Camera?
@@ -416,11 +420,21 @@ private struct ConnectLinkMorphScene<Pane: View, Camera: View>: View {
       width: ConnectQRToolbarItem.iconSide, height: ConnectQRToolbarItem.iconSide)
     ZStack(alignment: .topLeading) {
       if let camera {
+        // The wash's shade where a frame the camera has yet to draw would leave the page showing
+        // through the window.
+        shape
+          .fill(shade)
+          .frame(width: glass.width, height: glass.height)
+          .position(x: glass.midX, y: glass.midY)
+          .opacity(cameraFillsPane ? 1 : 0)
+          .accessibilityHidden(true)
         camera
           .frame(maxWidth: .infinity, maxHeight: .infinity)
           .mask {
             ZStack(alignment: .topLeading) {
-              Rectangle().opacity(showsCamera ? 1 : 0)
+              // Never quite clear while it waits: a camera taken for hidden draws nothing, and
+              // would start only as it is shown, a frame or two late.
+              Rectangle().opacity(showsCamera ? 1 : 0.01)
               shape
                 .frame(width: glass.width, height: glass.height)
                 .position(x: glass.midX, y: glass.midY)
@@ -433,7 +447,7 @@ private struct ConnectLinkMorphScene<Pane: View, Camera: View>: View {
       }
       BackdropBlur(amount: 0.3)
         .opacity(progress)
-        .overlay(Color.black.opacity(progress * dimming))
+        .overlay(shade.opacity(progress * wash))
         // A window onto the camera where the pane is.
         .mask {
           ZStack(alignment: .topLeading) {
