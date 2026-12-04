@@ -6,6 +6,10 @@ import SwiftUI
 struct DiveSitesField: View {
   let model: DiveFormModel
 
+  /// The space a field keeps between its label and what the label names, which this field's label,
+  /// a row of its own, leaves to the head of the row under it.
+  private static let underLabel: CGFloat = 6
+
   @State private var picking = false
   @Environment(Session.self) private var session
 
@@ -13,7 +17,7 @@ struct DiveSitesField: View {
     let sites = model.values.diveSites
     FieldLabel(DiveFormField.diveSites.label)
       .listRowSeparator(.hidden, edges: .bottom)
-      .listRowInsets(EdgeInsets(top: 12, leading: 16, bottom: 4, trailing: 16))
+      .listRowInset(.bottom, 0)
     SortableRows(
       items: model.binding(\.diveSites), identity: { $0 },
       title: { model.row($0, .diveSites).title },
@@ -23,10 +27,12 @@ struct DiveSitesField: View {
           if sites.count > 1 { DragHandle() }
         }
         .listRowSeparator(index == 0 ? .hidden : .automatic, edges: .top)
+        .listRowInset(.top, index == 0 ? Self.underLabel : nil)
       })
     Button(FormPicker.diveSites.placeholder(holdsSome: !sites.isEmpty)) { picking = true }
       .accentRow()
       .listRowSeparator(sites.isEmpty ? .hidden : .automatic, edges: .top)
+      .listRowInset(.top, sites.isEmpty ? Self.underLabel : nil)
       .sheet(isPresented: $picking) {
         SiteFinderSheet(form: model, session: session)
       }
