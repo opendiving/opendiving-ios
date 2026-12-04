@@ -49,7 +49,8 @@ struct CertificationCardView: View {
       }
       Spacer(minLength: 6)
       if let agency = content.agency {
-        BadgeView(agency, style: .outline)
+        // The separator's grey is lost on the glass over a front; the text's colour holds.
+        BadgeView(agency, style: .outline, border: .primary)
       }
     }
     .shadow(color: Color(.systemBackground).opacity(0.6), radius: 3)
