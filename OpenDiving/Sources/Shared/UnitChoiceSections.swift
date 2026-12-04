@@ -1,98 +1,131 @@
 import OpenDivingKit
 import SwiftUI
 
-/// The account's units as *Preferences* and the units sheet offer them, as the web's units card
-/// does: Metric and Imperial, which set every family, *Custom* while the families differ, and one
-/// choice per family, with `footer` under the families.
+/// The account's units as *Preferences* and the units sheet offer them: Metric and Imperial side
+/// by side, which set every family, neither picked while the families differ, and one choice per
+/// family, with `footer` under the families. Every choice waits while `isSaving`.
 struct UnitChoiceSections<Footer: View>: View {
   let units: UnitPreferences
+  let isSaving: Bool
+  /// Off where the screen's own title already says *Units*.
+  var showsHeader = true
   let chooseAll: (UnitSystem) -> Void
   let choose: (UnitFamily, UnitSystem) -> Void
   @ViewBuilder let footer: () -> Footer
 
   var body: some View {
     Section {
-      ForEach(UnitSystem.allCases, id: \.self) { system in
-        QuickChoiceRow(system: system, isChosen: units.shared == system) { chooseAll(system) }
-      }
-      if units.shared == nil {
-        ChoiceRow(isChosen: true) {
-          Text(UnitsText.custom)
-        }
-      }
+      systems
     } header: {
-      Text("Units")
+      if showsHeader {
+        Text("Units")
+      }
     }
     Section {
       ForEach(UnitFamily.allCases, id: \.self) { family in
-        Picker(
-          UnitsText.label(family),
-          selection: Binding(get: { units[family] }, set: { choose(family, $0) })
-        ) {
-          ForEach(UnitSystem.allCases, id: \.self) { system in
-            Text(UnitsText.label(system, of: family)).tag(system)
-          }
-        }
-        .pickerStyle(.menu)
-        .tint(Color.accentText)
+        FamilyRow(
+          family: family,
+          system: Binding(get: { units[family] }, set: { choose(family, $0) }))
       }
-    } header: {
-      Text("Each measurement")
+      .disabled(isSaving)
     } footer: {
       footer()
     }
   }
-}
 
-/// A quick choice: its name, the units it sets, and a check while every family is in it.
-private struct QuickChoiceRow: View {
-  let system: UnitSystem
-  let isChosen: Bool
-  let choose: () -> Void
-
-  var body: some View {
-    Button(action: choose) {
-      ChoiceRow(isChosen: isChosen) {
-        VStack(alignment: .leading, spacing: 2) {
-          Text(UnitsText.label(system))
+  private var systems: some View {
+    VStack(spacing: 6) {
+      SystemToggle(shared: units.shared, isSaving: isSaving, choose: chooseAll)
+      // Each under its own segment, which the control draws at equal widths.
+      HStack(spacing: 0) {
+        ForEach(UnitSystem.allCases, id: \.self) { system in
           Text(UnitsText.summary(system))
-            .font(.footnote)
-            .foregroundStyle(.secondary)
+            .multilineTextAlignment(.center)
+            .frame(maxWidth: .infinity)
         }
       }
+      .font(.footnote)
+      .foregroundStyle(.secondary)
+    }
+    .listRowBackground(Color.clear)
+    .listRowInsets(EdgeInsets())
+  }
+}
+
+/// Metric and Imperial side by side, neither picked while the families differ.
+private struct SystemToggle: View {
+  let shared: UnitSystem?
+  let isSaving: Bool
+  let choose: (UnitSystem) -> Void
+
+  /// The segment the finger left, ahead of `shared`, which a screen that saves first changes only
+  /// once its write has started: bound to `shared` alone, the control snaps back and on again,
+  /// cutting the system's slide short.
+  @State private var chosen: UnitSystem?
+
+  init(shared: UnitSystem?, isSaving: Bool, choose: @escaping (UnitSystem) -> Void) {
+    self.shared = shared
+    self.isSaving = isSaving
+    self.choose = choose
+    _chosen = State(initialValue: shared)
+  }
+
+  var body: some View {
+    Picker("Units", selection: $chosen) {
+      ForEach(UnitSystem.allCases, id: \.self) { system in
+        Text(UnitsText.label(system)).tag(Optional(system))
+      }
+    }
+    .pickerStyle(.segmented)
+    .labelsHidden()
+    .controlSize(.large)
+    // Dimmed while a write is on its way, the control drops the glass of the slide that started
+    // it; it ignores the finger instead.
+    .allowsHitTesting(!isSaving)
+    .onChange(of: shared) { _, shared in chosen = shared }
+    .onChange(of: chosen) { _, chosen in
+      guard let chosen, chosen != shared else { return }
+      if isSaving { self.chosen = shared } else { choose(chosen) }
     }
   }
 }
 
-/// A row of a single choice, checked while it is the one that holds.
-private struct ChoiceRow<Content: View>: View {
-  let isChosen: Bool
-  @ViewBuilder let content: Content
+/// A family's row: its system in the accent, with the chevron of the app's other selects, opening a
+/// menu of the two. Only the system opens it, since the menu grows out of what opens it and hides
+/// that while it is up.
+private struct FamilyRow: View {
+  let family: UnitFamily
+  @Binding var system: UnitSystem
 
   var body: some View {
-    HStack {
-      content.foregroundStyle(Color.primary)
-      Spacer()
-      if isChosen {
-        Image(systemName: "checkmark")
-          .foregroundStyle(Color.accentText)
-          .accessibilityHidden(true)
+    LabeledContent(UnitsText.label(family)) {
+      Menu {
+        Picker(UnitsText.label(family), selection: $system) {
+          ForEach(UnitSystem.allCases, id: \.self) { system in
+            Text(UnitsText.label(system, of: family)).tag(system)
+          }
+        }
+      } label: {
+        HStack(spacing: 6) {
+          Text(UnitsText.label(system, of: family)).accentRow()
+          Image(systemName: "chevron.up.chevron.down")
+            .font(.caption)
+            .foregroundStyle(.tertiary)
+        }
       }
     }
-    .accessibilityElement(children: .combine)
-    .accessibilityAddTraits(isChosen ? .isSelected : [])
   }
 }
 
 #Preview {
   @Previewable @State var units = UnitPreferences.metric.merging([.pressure: .imperial])
   List {
-    UnitChoiceSections(units: units) {
+    UnitChoiceSections(units: units, isSaving: false) {
       units = UnitPreferences(all: $0)
     } choose: {
       units[$0] = $1
     } footer: {
-      Text(UnitsText.description)
+      EmptyView()
     }
   }
 }

@@ -21,21 +21,15 @@ private struct PreferencesList: View {
 
   var body: some View {
     List {
-      UnitChoiceSections(units: model.units) { system in
+      UnitChoiceSections(units: model.units, isSaving: model.write.isSaving) { system in
         Task { await model.setUnits(system) }
       } choose: { family, system in
         Task { await model.setUnit(family, to: system) }
       } footer: {
-        VStack(alignment: .leading, spacing: 8) {
-          if let failure = model.write.failure {
-            FieldMessage(failure)
-          }
-          Text(UnitsText.description)
-          Text(UnitsText.storedDescription)
-          Text(UnitsText.entryDescription)
+        if let failure = model.write.failure {
+          FieldMessage(failure)
         }
       }
-      .disabled(model.write.isSaving)
       .needsServer()
       TagsSection(model: model.tags)
     }
@@ -86,13 +80,8 @@ private struct TagsSection: View {
     } header: {
       Text("Tags")
     } footer: {
-      VStack(alignment: .leading, spacing: 8) {
-        if let failure = model.rename.failure ?? model.deleteFailure {
-          FieldMessage(failure)
-        }
-        Text(
-          "The words you file dives and dive sites under. A rename reaches everything carrying"
-            + " the tag.")
+      if let failure = model.rename.failure ?? model.deleteFailure {
+        FieldMessage(failure)
       }
     }
     .task { await model.load() }

@@ -1,4 +1,4 @@
-/// *Preferences*' units, in the web's words.
+/// The account's units in the words *Preferences* and the units sheet show them.
 public enum UnitsText {
   /// A quick choice's name.
   public static func label(_ system: UnitSystem) -> String {
@@ -16,15 +16,12 @@ public enum UnitsText {
     }
   }
 
-  /// What the quick choices read as when the families differ.
-  public static let custom = "Custom"
-
   /// A family's row.
   public static func label(_ family: UnitFamily) -> String {
     switch family {
-    case .depth: "Depth and distance"
+    case .depth: "Distance"
     case .pressure: "Pressure"
-    case .volume: "Gas volume"
+    case .volume: "Volume"
     case .weight: "Weight"
     case .temperature: "Temperature"
     }
@@ -45,20 +42,6 @@ public enum UnitsText {
     case (.temperature, .imperial): "°F"
     }
   }
-
-  public static let description =
-    "Applies throughout the app, on every device you sign in from. Depth also controls"
-    + " visibility, altitude and distance. Gas volume controls gas totals and RMV. SAC follows"
-    + " pressure."
-
-  public static let storedDescription =
-    "Your dives and exports stay in metric. Cylinder water capacity stays in liters; cubic-foot"
-    + " cylinder ratings need a working pressure."
-
-  public static let entryDescription =
-    "While logging a dive you can switch individual fields — depth, pressure, weight and the"
-    + " rest — without changing this. Those choices are remembered on this phone only, and"
-    + " affect what you type in, not what you read back."
 
   /// Under the units sheet a long press on a field's unit toggle opens.
   public static let toggleSheetDescription =
