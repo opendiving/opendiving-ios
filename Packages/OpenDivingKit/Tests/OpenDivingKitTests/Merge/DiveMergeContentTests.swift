@@ -140,4 +140,62 @@ struct DiveMergeContentTests {
       DiveMergeText.consequences(survivor: 1, count: 6).contains(
         "The other 5 dives are deleted for good."))
   }
+
+  /// The two-computer session with its first row a dive the server placed by its depth line, its
+  /// computer's clock a day and an hour ahead of the dive asked about's.
+  private func placedByItsLine() throws -> [DiveMergeCandidate] {
+    var object =
+      try JSONSerialization.jsonObject(
+        with: KitFixture.data("dive-merge-candidates-two-computers")) as? [String: Any] ?? [:]
+    var dives = object["dives"] as? [[String: Any]] ?? []
+    dives[0]["start_time"] = "2026-11-22T10:30:00+02:00"
+    dives[0]["clock_ahead"] = 90_000
+    object["dives"] = dives
+    return try APICoding.decoder().decode(
+      DiveMergeCandidates.self, from: JSONSerialization.data(withJSONObject: object)
+    ).dives
+  }
+
+  @Test func aRowPlacedByItsLineSaysHowFarItsClockIsAndKeepsItsOwnStart() throws {
+    let rows = try placedByItsLine()
+    let shown = DiveMergeRow.rows(
+      rows, current: 3, span: DiveMergeSpan.initial(rows, current: 3), units: .metric,
+      today: today)
+    #expect(DiveMergeRow.day(rows, today: today) == "Nov 21, 2026")
+    #expect(shown[0].start == "Nov 22, 2026, 10:30")
+    #expect(shown[0].clock == "Clock 1 day 1h ahead of this dive's")
+    #expect(shown[0].accessibilityLabel.hasSuffix(", Clock 1 day 1h ahead of this dive's"))
+    #expect(shown[1].start == "09:30")
+    #expect(shown[1...].allSatisfy { $0.clock == nil })
+  }
+
+  @Test func theAxisClockIsTheAskedDivesWhenARowPlacedByItsLineStartsIt() throws {
+    let rows = try placedByItsLine()
+    let preview = DiveMergePreview.of(
+      rows, span: DiveMergeSpan.initial(rows, current: 3), units: .metric)
+    #expect(preview.startClock == "09:30")
+    #expect(preview.endClock == "10:09")
+    #expect(DiveMergeAxis.clock(rows, at: 0) == "09:30")
+  }
+
+  @Test func aRowFromAServerThatPredatesTheClockKeepsItsClockAsRead() throws {
+    var object =
+      try JSONSerialization.jsonObject(
+        with: KitFixture.data("dive-merge-candidates-two-computers")) as? [String: Any] ?? [:]
+    object["dives"] = (object["dives"] as? [[String: Any]] ?? []).map {
+      var row = $0
+      row["clock_ahead"] = nil
+      return row
+    }
+    let rows = try APICoding.decoder().decode(
+      DiveMergeCandidates.self, from: JSONSerialization.data(withJSONObject: object)
+    ).dives
+    #expect(rows.allSatisfy { $0.clockAhead == nil })
+    #expect(DiveMergeAxis.clock(rows, at: 0) == "09:30")
+    #expect(
+      DiveMergeRow.rows(
+        rows, current: 3, span: DiveMergeSpan.initial(rows, current: 3), units: .metric,
+        today: today
+      ).allSatisfy { $0.clock == nil })
+  }
 }

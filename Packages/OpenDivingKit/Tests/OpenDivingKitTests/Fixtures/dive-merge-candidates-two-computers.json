@@ -10,6 +10,7 @@
       "surface_time_before": null,
       "start_on_axis": 0,
       "end_on_axis": 420000,
+      "clock_ahead": 0,
       "device": {
         "brand": "Shearwater",
         "model": "Perdix 2",
@@ -33,6 +34,7 @@
       "surface_time_before": 0,
       "start_on_axis": 0,
       "end_on_axis": 1140000,
+      "clock_ahead": 0,
       "device": {
         "brand": "Suunto",
         "model": "Suunto Ocean",
@@ -56,6 +58,7 @@
       "surface_time_before": 0,
       "start_on_axis": 540000,
       "end_on_axis": 840000,
+      "clock_ahead": 0,
       "device": {
         "brand": "Shearwater",
         "model": "Perdix 2",
@@ -79,6 +82,7 @@
       "surface_time_before": 0,
       "start_on_axis": 960000,
       "end_on_axis": 1140000,
+      "clock_ahead": 0,
       "device": {
         "brand": "Shearwater",
         "model": "Perdix 2",
@@ -102,6 +106,7 @@
       "surface_time_before": 360,
       "start_on_axis": 1500000,
       "end_on_axis": 2340000,
+      "clock_ahead": 0,
       "device": {
         "brand": "Suunto",
         "model": "Suunto Ocean",
@@ -125,6 +130,7 @@
       "surface_time_before": 0,
       "start_on_axis": 1560000,
       "end_on_axis": 2340000,
+      "clock_ahead": 0,
       "device": {
         "brand": "Shearwater",
         "model": "Perdix 2",

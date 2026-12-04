@@ -110,4 +110,13 @@ struct ImportChangeRowTests {
       try row("max_depth", #""deep""#, "true")
         == .value(label: "Maximum depth", before: "deep", after: "true"))
   }
+
+  @Test func aRecordingsClockReadsHowFarItIsFromTheDivesTime() throws {
+    #expect(
+      try row("recordings/1/clock_ahead", "0", "3600")
+        == .value(label: "Recording 2: Clock", before: "Same as the dive's", after: "1h ahead"))
+    #expect(
+      try row("recordings/0/clock_ahead", "-2700", "259200")
+        == .value(label: "Recording 1: Clock", before: "45min behind", after: "3 days ahead"))
+  }
 }

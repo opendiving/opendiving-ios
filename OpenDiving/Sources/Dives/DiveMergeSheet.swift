@@ -96,9 +96,9 @@ private struct DiveMergeList: View {
   }
 }
 
-/// One dive of the list: a tick, its number and start, its time and depth at the end, and its
-/// computer under them where there are several, on a tile of its own. The dive the sheet was opened
-/// from is ticked and cannot be unticked.
+/// One dive of the list: a tick, its number and start, its time and depth at the end, its
+/// computer under them where there are several and how far its clock read apart, on a tile of its
+/// own. The dive the sheet was opened from is ticked and cannot be unticked.
 private struct DiveMergeRowView: View {
   let row: DiveMergeRow
   let toggle: () -> Void
@@ -147,6 +147,7 @@ private struct DiveMergeRowView: View {
           }
         }
         if let device = row.device { secondary(device) }
+        if let clock = row.clock { secondary(clock) }
       }
       .frame(maxWidth: .infinity, alignment: .leading)
     }

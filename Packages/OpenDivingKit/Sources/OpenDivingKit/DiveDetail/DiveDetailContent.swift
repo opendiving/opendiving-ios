@@ -176,7 +176,8 @@ public struct DiveDetailContent: Hashable, Sendable {
     public var name: String?
     public var settings: String?
     public var readouts: String?
-    /// `Started 10:05`, only where it differs from the dive's own start.
+    /// `Started 10:05`, only where it differs from the dive's own start, and `· clock 1h ahead`
+    /// where the computer's clock read apart from the dive's time.
     public var started: String?
     public var firmware: String?
     /// `Uploaded Oct 3, 2026, 14:07`: its first file's upload, or the recording's own creation
