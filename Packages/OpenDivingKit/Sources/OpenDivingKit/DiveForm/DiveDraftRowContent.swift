@@ -6,16 +6,18 @@ public struct DiveDraftRowContent: Hashable, Sendable, Identifiable {
   public var id: RecordRef { ref }
   public let ref: RecordRef
   public let title: String
-  public let detail: String
+  /// The draft's first site, where the phone knows its name.
+  public let site: String?
+  /// *Changed …* and when.
+  public let changed: String
   /// A change of the phone's has not reached the server yet.
   public let isPending: Bool
 
   public init(_ entry: DiveDraftEntry, siteName: String?, timeZone: TimeZone = .current) {
     ref = entry.ref
     title = entry.write.values.startTime.map { DateText.diveDateTime($0) } ?? "Untitled draft"
-    detail =
-      (siteName.map { "\($0) · " } ?? "") + "Changed "
-      + DateText.inSentence(DateText.dateTime(entry.changedAt, in: timeZone))
+    site = siteName
+    changed = "Changed " + DateText.inSentence(DateText.dateTime(entry.changedAt, in: timeZone))
     isPending = entry.hasPendingChange
   }
 

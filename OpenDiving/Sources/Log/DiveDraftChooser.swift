@@ -28,9 +28,12 @@ struct DiveDraftChooser: View {
           Text(row.title).foregroundStyle(Color.primary)
           if row.isPending { PendingMark() }
         }
-        Text(row.detail)
-          .font(.subheadline)
-          .foregroundStyle(Color.secondary)
+        Group {
+          if let site = row.site { Text(site) }
+          Text(row.changed)
+        }
+        .font(.subheadline)
+        .foregroundStyle(Color.secondary)
       }
       .frame(maxWidth: .infinity, alignment: .leading)
       // The list's own insets, which the row takes over.
