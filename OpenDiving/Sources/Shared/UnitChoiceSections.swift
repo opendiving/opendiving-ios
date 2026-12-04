@@ -21,6 +21,8 @@ struct UnitChoiceSections<Footer: View>: View {
         Text("Units")
       }
     }
+    // A form's spacing in a list too, so the families sit as close under the toggle in both.
+    .listSectionSpacing(.form)
     Section {
       ForEach(UnitFamily.allCases, id: \.self) { family in
         FamilyRow(
