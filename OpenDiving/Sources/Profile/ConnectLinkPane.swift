@@ -164,13 +164,9 @@ private struct ConnectLinkPaneContent: View {
     }
   }
 
-  /// What the pane says under the code: how old its copy is, how a change went, why the scanner
-  /// cannot run, and the answer to what it read.
+  /// What the pane says under the code: how a change went, why the scanner cannot run, and the
+  /// answer to what it read.
   @ViewBuilder private var extras: some View {
-    // Read again each time the pane opens; a read that fails leaves the phone's copy dated.
-    if let lastUpdated = model.lastUpdated {
-      LastUpdatedLine(date: lastUpdated)
-    }
     if model.isChangingLink {
       BubbleSpinner()
     } else if let failure = model.linkFailure {
@@ -231,8 +227,8 @@ private struct ConnectLinkPaneContent: View {
     } label: {
       // Not a `Label`, which the bar draws as its icon alone.
       HStack(spacing: 6) {
-        Image(systemName: isScanning ? "xmark" : "qrcode.viewfinder")
-        Text(isScanning ? ConnectLinkModel.stopScanning : ConnectLinkModel.scanButton)
+        Image(systemName: isScanning ? "qrcode" : "qrcode.viewfinder")
+        Text(isScanning ? ConnectLinkModel.showCode : ConnectLinkModel.scanButton)
       }
     }
   }

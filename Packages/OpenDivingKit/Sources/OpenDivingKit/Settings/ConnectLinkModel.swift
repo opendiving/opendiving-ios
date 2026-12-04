@@ -4,10 +4,9 @@ import Observation
 /// The diver's own connect link, which whoever opens it can connect to them by. Direct calls,
 /// online only; every refusal is the API's sentence as it is.
 ///
-/// It shows the phone's copy at once while it is read, and keeps it standing under
-/// ``lastUpdated`` when the read fails. The token is a credential, so it is kept as a secret,
-/// never in the cache, and goes when the session ends: a link whose token has gone is nothing
-/// kept.
+/// It shows the phone's copy at once while it is read, and keeps it standing when the read fails.
+/// The token is a credential, so it is kept as a secret, never in the cache, and goes when the
+/// session ends: a link whose token has gone is nothing kept.
 @MainActor
 @Observable
 public final class ConnectLinkModel {
@@ -22,8 +21,6 @@ public final class ConnectLinkModel {
   public private(set) var isLinkRead = false
   /// Why the last read of the link failed.
   public private(set) var linkLoadFailure: String?
-  /// When the cache's copy of the link on screen was fetched; nil once a read has landed.
-  private var linkFetchedAt: Date?
   /// The change waiting for the diver to confirm it.
   public var confirmingLink: LinkChange?
   public private(set) var isChangingLink = false
@@ -41,25 +38,14 @@ public final class ConnectLinkModel {
         if let token = stores.store.connectLinkToken(for: stores.origin, account: stores.account) {
           link = ConnectLinkRead(token: token, createdAt: kept.createdAt)
           isLinkRead = true
-          linkFetchedAt = entry.fetchedAt
         }
       } else {
         isLinkRead = true
-        linkFetchedAt = entry.fetchedAt
       }
     }
   }
 
-  /// When the phone's copy on screen was fetched, once a read has ended and left it there —
-  /// failed, refused for want of a route, or cut short — until one lands in its place. Nil while
-  /// the first read behind the copy is on its way, so one that lands never flashes the line
-  /// saying how old the copy is.
-  public var lastUpdated: Date? { copyOutlivedRead ? linkFetchedAt : nil }
-  /// A read has ended since the copy on screen was shown, without taking its place.
-  private var copyOutlivedRead = false
-
   public func load() async {
-    defer { copyOutlivedRead = true }
     let stores = AccountStores.current(session)
     do {
       let link = try await session.routedClient().connectLink()
@@ -81,7 +67,6 @@ public final class ConnectLinkModel {
   private func showLink(_ link: ConnectLinkRead?, fetchedUnder before: AccountStores?) {
     self.link = link
     isLinkRead = true
-    linkFetchedAt = nil
     guard let stores = storesForAnswer(fetchedUnder: before, session: session) else { return }
     do {
       try stores.store.setConnectLinkToken(
@@ -203,6 +188,6 @@ public final class ConnectLinkModel {
   }
 
   public static let scanButton = "Scan a code"
-  public static let stopScanning = "Stop scanning"
+  public static let showCode = "Show code"
   public static let scannerLabel = "Camera, reading a QR code"
 }

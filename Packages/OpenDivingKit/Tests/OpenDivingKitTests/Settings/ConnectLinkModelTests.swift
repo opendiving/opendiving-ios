@@ -114,23 +114,16 @@ struct ConnectLinkModelTests {
     #expect(model.link?.token == ConnectLinkServer.token(0))
   }
 
-  @Test func theLinkIsShownOfflineAtTheNextVisitUnderWhenItWasRead() async throws {
+  @Test func theLinkIsShownOfflineAtTheNextVisit() async throws {
     let harness = try await ConnectLinkHarness(linked: true)
-    let first = await model(harness)
-    #expect(first.lastUpdated == nil)
+    _ = await model(harness)
 
     harness.connectivity.isRouteAvailable = false
     let model = ConnectLinkModel(session: harness.session)
     #expect(model.link?.token == ConnectLinkServer.token(0))
     #expect(model.isLinkRead)
-    #expect(model.lastUpdated == nil)
     await model.load()
     #expect(model.link?.token == ConnectLinkServer.token(0))
-    #expect(model.lastUpdated != nil)
-
-    harness.connectivity.isRouteAvailable = true
-    await model.load()
-    #expect(model.lastUpdated == nil)
   }
 
   @Test func theTokenReachesNoFileOnlyTheKeychain() async throws {
