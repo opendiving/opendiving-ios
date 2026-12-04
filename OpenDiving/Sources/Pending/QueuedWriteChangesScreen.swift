@@ -81,26 +81,27 @@ struct QueuedWriteChangesScreen: View {
 }
 
 /// One field: its label over the phone's copy on the left, struck through where the write
-/// changes it, an arrow, and what is sent on the right. An empty value reads as a dash.
+/// changes it, an arrow, and what is sent on the right. An empty value reads as a dash; with no
+/// copy on the phone, what is sent stands alone.
 private struct ChangeRow: View {
   let row: QueuedWriteChanges.Row
 
   var body: some View {
-    let before = row.before ?? QueuedWriteChanges.empty
-    let struck = row.changes && before != QueuedWriteChanges.empty
     VStack(alignment: .leading, spacing: 4) {
       Text(row.label)
         .font(.caption)
         .foregroundStyle(.secondary)
       HStack(alignment: .firstTextBaseline, spacing: 12) {
-        Text(before)
-          .strikethrough(struck)
-          .foregroundStyle(.secondary)
-          .frame(maxWidth: .infinity, alignment: .leading)
-        Image(systemName: "arrow.right")
-          .font(.footnote.weight(.semibold))
-          .foregroundStyle(.tertiary)
-          .accessibilityHidden(true)
+        if let before = row.before {
+          Text(before)
+            .strikethrough(row.changes && before != QueuedWriteChanges.empty)
+            .foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+          Image(systemName: "arrow.right")
+            .font(.footnote.weight(.semibold))
+            .foregroundStyle(.tertiary)
+            .accessibilityHidden(true)
+        }
         Text(row.after)
           .multilineTextAlignment(.trailing)
           .frame(maxWidth: .infinity, alignment: .trailing)

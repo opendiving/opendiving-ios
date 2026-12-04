@@ -14,11 +14,13 @@ public struct QueuedWriteChanges: Hashable, Sendable {
   public struct Row: Hashable, Sendable, Identifiable {
     public let id: String
     public let label: String
-    /// What the phone's copy holds; nil where it keeps none, as for a create.
+    /// What the record held: the phone's copy of the field, or ``QueuedWriteChanges/empty``
+    /// where the copy lacks it or the write creates the record. Nil where the phone keeps no
+    /// copy, which says nothing about what the record held.
     public let before: String?
     public let after: String
 
-    public var changes: Bool { before != after }
+    public var changes: Bool { before.map { $0 != after } ?? false }
   }
 
   public let rows: [Row]
@@ -56,10 +58,17 @@ extension QueuedWriteChanges {
     let keys = after.keys.sorted { (position($0), $0) < (position($1), $1) }
     let rows = keys.compactMap { key -> Row? in
       guard let value = after[key] else { return nil }
-      let was = before.flatMap { $0[key] ?? $0[Self.normalized(key)] }
+      let was: String? =
+        if let before {
+          (before[key] ?? before[Self.normalized(key)]).map { format.text($0, key: key) }
+            ?? Self.empty
+        } else if operation.isCreate {
+          Self.empty
+        } else {
+          nil
+        }
       return Row(
-        id: key, label: format.label(key), before: was.map { format.text($0, key: key) },
-        after: format.text(value, key: key))
+        id: key, label: format.label(key), before: was, after: format.text(value, key: key))
     }
     self.init(rows: rows, note: nil)
   }
@@ -219,9 +228,10 @@ private struct Format {
     case .object(let members):
       if let name = name(members) { return name }
       if case .number(let latitude) = members["latitude"],
-        case .number(let longitude) = members["longitude"]
+        case .number(let longitude) = members["longitude"],
+        let position = CoordinateFormat.format(latitude: latitude, longitude: longitude)
       {
-        return String(format: "%.5f, %.5f", latitude, longitude)
+        return position
       }
       return members.keys.sorted().compactMap { member in
         members[member].map { label(member) + ": " + text($0, key: member) }
@@ -248,8 +258,8 @@ private struct Format {
     if key == "altitude" { return UnitFormat.altitude(value, units) }
     if key == "submerged_time" { return DateText.minutes(seconds: value) }
     if key == "rating" { return "\(Int(value)) of 5" }
-    if value == value.rounded(), abs(value) < 1e15 { return String(Int(value)) }
-    return String((value * 100).rounded() / 100)
+    if key == "latitude" || key == "longitude" { return CoordinateFormat.decimal(value) }
+    return NumberText.plain(value)
   }
 
   private func string(_ value: String, key: String) -> String {

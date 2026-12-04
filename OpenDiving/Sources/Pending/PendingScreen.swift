@@ -54,9 +54,9 @@ struct PendingScreen: View {
         Section {
         } footer: {
           VStack(alignment: .leading, spacing: 4) {
-            Label(PendingText.offline, systemImage: "wifi.slash")
+            Label(OutboxText.offline, systemImage: "wifi.slash")
               .font(.footnote.weight(.semibold))
-            Text(PendingText.offlineDetail)
+            Text(OutboxText.offlineDetail)
           }
         }
       }
@@ -455,18 +455,9 @@ struct PendingItemRow: View {
   let discard: (() -> Void)?
 
   var body: some View {
-    Button(action: open) {
-      HStack(spacing: 12) {
-        details
-          .frame(maxWidth: .infinity, alignment: .leading)
-        Image(systemName: "chevron.right")
-          .font(.footnote.weight(.semibold))
-          .foregroundStyle(.tertiary)
-          .accessibilityHidden(true)
-      }
-      .contentShape(.rect)
+    NavigationRow(action: open) {
+      details
     }
-    .buttonStyle(PlainRowButtonStyle())
     .pendingRow(
       leading: edit.map {
         RowSwipeAction(

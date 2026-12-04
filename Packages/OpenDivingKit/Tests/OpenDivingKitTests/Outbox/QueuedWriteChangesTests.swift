@@ -45,7 +45,34 @@ struct QueuedWriteChangesTests {
     #expect(rows["Dive sites"]?.after == "Blue Hole")
     #expect(rows["Dive time"]?.after == DateText.minutes(seconds: 3000))
     #expect(rows["Dive number"]?.after == "1")
-    #expect(changes.rows.allSatisfy { $0.before == nil })
+    #expect(changes.rows.allSatisfy { $0.before == QueuedWriteChanges.empty })
+  }
+
+  @Test func anUpdateThePhoneKeepsNoCopyOfClaimsNothingAboutBefore() async throws {
+    let world = try OutboxWorld()
+    try await world.load()
+    world.offline()
+    let model = world.outbox()
+    let item = try model.queue(.updateTrip(.server(UUID()), TripUpdate(name: "Sinai")))
+    await model.settled()
+
+    let rows = model.changes(item).rows
+    #expect(rows.map(\.after) == ["Sinai"])
+    #expect(rows.allSatisfy { $0.before == nil && !$0.changes })
+  }
+
+  @Test func aSitesPositionKeepsEveryDigit() async throws {
+    let world = try OutboxWorld()
+    try await world.load()
+    world.offline()
+    let model = world.outbox()
+    let item = try model.queue(
+      .createDiveSite(DiveSiteCreate(name: "Canyon", latitude: 28.5734, longitude: 34.5168)))
+    await model.settled()
+
+    let rows = Dictionary(uniqueKeysWithValues: model.changes(item).rows.map { ($0.label, $0) })
+    #expect(rows["Latitude"]?.after == "28.5734")
+    #expect(rows["Longitude"]?.after == "34.5168")
   }
 
   @Test func aDeleteSaysWhatItDoes() async throws {
