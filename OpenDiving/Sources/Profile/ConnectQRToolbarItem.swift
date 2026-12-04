@@ -33,7 +33,9 @@ struct ConnectQRToolbarItem: ToolbarContent {
       onFrame($0)
     }
     .opacity(isCovered ? 0 : 1)
+    .allowsHitTesting(!isCovered)
     .accessibilityLabel(ConnectLinkModel.showButton)
+    .accessibilityHidden(isCovered)
   }
 
   /// The system's `qrcode` symbol's size in the bar.

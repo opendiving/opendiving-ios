@@ -25,8 +25,8 @@ struct ConnectLinkPane: View {
 
 private struct ConnectLinkPaneContent: View {
   /// Where the button was as the pane opened, which it grows from and folds back into. Kept rather
-  /// than followed: the button leaves the bar and rejoins it as the pane folds, and followed there,
-  /// the fold landed at the bar's far end on iOS 26.
+  /// than followed: the button moves along the bar as the bars trade their buttons, and followed
+  /// there, the fold landed at the bar's far end on iOS 26.
   @State private var buttonFrame: CGRect
   let morph: ConnectLinkMorph
   @Environment(Session.self) private var session

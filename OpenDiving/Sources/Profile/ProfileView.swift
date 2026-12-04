@@ -109,16 +109,20 @@ private struct ProfileContent: View {
     .navigationBarBackButtonHidden()
     .swipesBackWithoutBackButton(isEnabled: !connectLink.isPresented)
     .toolbar {
-      // The connect link's pane trades these for its own while it stands open.
+      // The connect link's pane trades these for its own while it stands open. Its button stays,
+      // hidden under the pane, rather than leave the bar and rejoin it: on iOS 26 it drew a square
+      // as it rejoined.
       if !connectLink.isOpen {
         ToolbarItem(placement: .topBarLeading) {
           Button("Map", systemImage: "map") { dismiss() }
         }
         ToolbarIslandGap(placement: .topBarLeading)
         DiveComputerToolbarItem { route = .diveComputer }
-        ConnectQRToolbarItem(
-          isCovered: connectLink.coversButton, onFrame: { qrButtonFrame = $0 },
-          onOpen: connectLink.open)
+      }
+      ConnectQRToolbarItem(
+        isCovered: connectLink.coversButton, onFrame: { qrButtonFrame = $0 },
+        onOpen: connectLink.open)
+      if !connectLink.isOpen {
         ToolbarIslandGap()
         ToolbarItemGroup(placement: .topBarTrailing) {
           CreateMenu { route = .create($0) }
