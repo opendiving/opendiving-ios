@@ -13,24 +13,11 @@ struct DiveFormScreen: View {
   @Environment(\.dismiss) private var dismiss
   @State private var confirmsDiscard = false
 
-  private var hasNote: Bool { model.waitsForConnection || model.serverSentence != nil }
-
   var body: some View {
     ScrollViewReader { proxy in
       Form {
-        if model.waitsForConnection {
-          Section {
-            VStack(alignment: .leading, spacing: 4) {
-              Text(OutboxText.offline).bold()
-              Text(OutboxText.offlineDetail)
-                .foregroundStyle(.secondary)
-            }
-          }
-        } else if let sentence = model.serverSentence {
-          Section {
-            Label(sentence, systemImage: "exclamationmark.triangle")
-              .foregroundStyle(Color.danger)
-          }
+        if let note = model.note {
+          OutboxNoteSection(note: note)
         }
         if let onContinueDraft, model.mode == .create, !model.isTouched,
           !model.draftRows.isEmpty
@@ -82,7 +69,7 @@ struct DiveFormScreen: View {
         Color.clear.frame(height: 30).allowsHitTesting(false)
       }
       // The note over a reopened write sits close under the bar; the inset above clears it.
-      .contentMargins(.top, hasNote ? 0 : nil, for: .scrollContent)
+      .contentMargins(.top, model.note == nil ? nil : 0, for: .scrollContent)
       .environment(\.defaultMinListRowHeight, 1)
       .background(TapEndsTyping())
       .followsAddedTags(count: model.values.tags.count, id: DiveFormField.tags, proxy: proxy)

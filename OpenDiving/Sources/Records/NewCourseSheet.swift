@@ -35,7 +35,7 @@ struct CourseSheetForm: View {
   var body: some View {
     RecordSheetForm(
       title: model.isEditing ? "Edit Course" : "New Course", isReopened: model.isReopened,
-      createLabel: "Create course", isPushed: isPushed, failure: model.failure,
+      createLabel: "Create course", isPushed: isPushed, note: model.note,
       saveError: model.saveError, deletion: deletion, save: save
     ) {
       TrainingFields(

@@ -58,11 +58,8 @@ public final class DiveFormModel: AccountStoresObserver {
   public var isChecklistOpen = false
   /// A save was tried, so the form says what is wrong under each field from now on.
   public private(set) var attempted = false
-  /// The server's sentence over a failed item, verbatim.
-  public private(set) var serverSentence: String?
-  /// Whether the item the form reopened only waits for a connection, which the form says in
-  /// place of a sentence.
-  public private(set) var waitsForConnection = false
+  /// What the form says over the queued write it reopened.
+  public private(set) var note: OutboxNote?
   /// Why the last change or save could not be kept.
   public private(set) var saveError: String?
   /// What the server suggested for the number, for the note when another dive carries it.
@@ -317,9 +314,7 @@ public final class DiveFormModel: AccountStoresObserver {
       phase = .unavailable(Self.itemGone)
       return
     }
-    waitsForConnection = item.waitsForConnection
-    serverSentence =
-      waitsForConnection ? nil : item.failure?.message ?? item.lastAnswer?.sentence
+    note = item.note
     switch item.operation {
     case .createDive(let dive), .logDive(_, let dive):
       values = DiveFormValues(create: dive)

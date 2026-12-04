@@ -387,8 +387,7 @@ struct DiveFormModelTests {
     #expect(item.waitsForConnection)
 
     let reopened = await world.form(.failed(item.id))
-    #expect(reopened.waitsForConnection)
-    #expect(reopened.serverSentence == nil)
+    #expect(reopened.note == .offline)
   }
 
   @Test func aRefusedEditReopensWithTheServersSentenceAndGoesAgain() async throws {
@@ -405,8 +404,7 @@ struct DiveFormModelTests {
     #expect(item.isFailed)
 
     let failed = await world.form(.failed(item.id))
-    #expect(failed.serverSentence == "Notes are too long.")
-    #expect(!failed.waitsForConnection)
+    #expect(failed.note == .warning("Notes are too long."))
     #expect(failed.values.notes == "Changed offline")
     #expect(failed.submitLabel == "Save changes")
     world.server.override { _, _ in nil }

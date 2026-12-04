@@ -80,7 +80,7 @@ private struct TripSheetForm: View {
   var body: some View {
     RecordSheetForm(
       title: model.isEditing ? "Edit Trip" : "New Trip", isReopened: model.isReopened,
-      createLabel: "Create trip", isPushed: isPushed, failure: model.failure,
+      createLabel: "Create trip", isPushed: isPushed, note: model.note,
       saveError: model.saveError, deletion: deletion, save: save
     ) {
       Section {

@@ -13,8 +13,8 @@ import Observation
 @Observable
 public final class RecordSheetModel<Values: RecordSheetValues> {
   public var values: Values
-  /// The server's sentence about the failed item the sheet reopened.
-  public private(set) var failure: String?
+  /// What the sheet says over the queued write it reopened.
+  public private(set) var note: OutboxNote?
   /// Why the save did not queue, when the form itself was fine.
   public private(set) var saveError: String?
   /// Set by the first save, after which the sentences follow the values as they change, as
@@ -38,7 +38,7 @@ public final class RecordSheetModel<Values: RecordSheetValues> {
     self.values = values
     self.editing = editing
     failedItem = failed?.id
-    failure = failed.flatMap { $0.failure?.message ?? $0.lastAnswer?.sentence }
+    note = failed?.note
   }
 
   /// `values` is what the sheet opens on; with `failedItem` naming a queued write of this

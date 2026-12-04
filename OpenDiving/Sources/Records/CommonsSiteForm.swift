@@ -16,7 +16,7 @@ struct CommonsSiteForm: View {
   var body: some View {
     ScrollViewReader { proxy in
       RecordSheetForm(
-        title: "Edit Dive Site", isReopened: true, isPushed: true, failure: model.failure,
+        title: "Edit Dive Site", isReopened: true, isPushed: true, note: model.note,
         saveError: model.saveError, deletion: deletion, save: { model.save() != nil }
       ) {
         Section {

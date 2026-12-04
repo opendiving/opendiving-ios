@@ -44,7 +44,7 @@ private struct GearSetSheetForm: View {
   var body: some View {
     RecordSheetForm(
       title: "Save as Set", isReopened: model.isReopened,
-      failure: model.failure, saveError: model.saveError, save: save
+      note: model.note, saveError: model.saveError, save: save
     ) {
       Section {
         Text(

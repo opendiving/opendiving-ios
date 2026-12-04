@@ -55,7 +55,7 @@ private struct ServiceScheduleForm: View {
     RecordSheetForm(
       title: model.isEditing ? "Edit Service Schedule" : "New Service Schedule",
       isReopened: model.isReopened, createLabel: "Create schedule", isPushed: true,
-      failure: model.failure, saveError: model.saveError, deletion: deletion, save: save
+      note: model.note, saveError: model.saveError, deletion: deletion, save: save
     ) {
       Section {
         Picker("Service type *", selection: $model.values.kind) {
