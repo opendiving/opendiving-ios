@@ -54,9 +54,9 @@ struct DiveMergeSuggestionCard: View {
         Text("Keep them separate")
       }
     }
-    .brandBorderedButton()
+    .brandBorderedButton(.danger)
     Button("Review and merge", action: review)
-      .brandProminentButton()
+      .brandBorderedButton()
   }
 }
 
