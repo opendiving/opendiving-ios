@@ -6,9 +6,10 @@ import Foundation
 /// one without words of its own; the labels are the fields' names made readable, not the forms'.
 public struct QueuedWriteChanges: Hashable, Sendable {
   public static let title = "Changes"
+  /// An empty value, as the app's figures draw one.
+  public static let empty = "-"
   public static let gone = "This change is no longer waiting to sync."
-  public static let copyFooter =
-    "Struck through is what this phone last read from the server, which may have changed since."
+  public static let discard = "Discard changes"
 
   public struct Row: Hashable, Sendable, Identifiable {
     public let id: String
@@ -23,8 +24,6 @@ public struct QueuedWriteChanges: Hashable, Sendable {
   public let rows: [Row]
   /// What a write that sends no fields does.
   public let note: String?
-  /// Whether `before` is read from the phone's copy, which may be older than the server's.
-  public let hasCopy: Bool
 }
 
 extension OutboxModel {
@@ -45,7 +44,7 @@ extension QueuedWriteChanges {
   ) {
     let format = Format(names: names, units: units, kind: operation.kind)
     guard let body = operation.body else {
-      self.init(rows: [], note: Self.note(operation), hasCopy: false)
+      self.init(rows: [], note: Self.note(operation))
       return
     }
     let after = Self.fields(body)
@@ -62,7 +61,7 @@ extension QueuedWriteChanges {
         id: key, label: format.label(key), before: was.map { format.text($0, key: key) },
         after: format.text(value, key: key))
     }
-    self.init(rows: rows, note: nil, hasCopy: before != nil)
+    self.init(rows: rows, note: nil)
   }
 
   /// Every record the lookups name, by the spelling a body gives its reference.
@@ -201,12 +200,12 @@ private struct Format {
 
   func text(_ field: Field, key: String) -> String {
     switch field {
-    case .null: return "None"
+    case .null: return QueuedWriteChanges.empty
     case .bool(let value): return value ? "Yes" : "No"
     case .number(let value): return number(value, key: key)
     case .string(let value): return string(value, key: key)
     case .array(let items):
-      guard !items.isEmpty else { return "None" }
+      guard !items.isEmpty else { return QueuedWriteChanges.empty }
       let named = items.compactMap { item -> String? in
         switch item {
         case .object(let members): name(members)
@@ -258,7 +257,7 @@ private struct Format {
     if value.hasPrefix(RecordRef.localPrefix) || UUID(uuidString: value) != nil {
       return "A record not on this phone"
     }
-    if value.isEmpty { return "None" }
+    if value.isEmpty { return QueuedWriteChanges.empty }
     switch key {
     case "water_type": return VocabularyLabels.waterType(value)
     case "type" where kind == .dive: return VocabularyLabels.diveType(value)

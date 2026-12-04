@@ -2,15 +2,20 @@ import OpenDivingKit
 import SwiftUI
 
 /// What a queued write sends, field by field, opened from its row on *Sync*: each field's
-/// label, what is sent, and what the phone's copy holds struck through beside it where the
-/// write changes it. A write that sends no fields says what it does.
+/// label, what the phone's copy holds, and what is sent. A write that sends no fields says what
+/// it does. *Edit* opens what the row's own *Edit* does, and *Discard changes* below the fields
+/// discards the write, once confirmed, and returns to *Sync*.
 struct QueuedWriteChangesScreen: View {
   let itemID: UUID
   @Environment(OutboxModel.self) private var outbox
+  @Environment(\.dismiss) private var dismiss
+  @State private var route: PendingRoute?
+  @State private var sheet: PendingSheet?
 
   var body: some View {
+    let item = outbox.item(itemID)
     List {
-      if let item = outbox.item(itemID) {
+      if let item {
         content(item, outbox.changes(item))
       } else {
         Section {
@@ -21,13 +26,29 @@ struct QueuedWriteChangesScreen: View {
     }
     .navigationTitle(QueuedWriteChanges.title)
     .navigationBarTitleDisplayMode(.inline)
+    .toolbar {
+      if let edit = item.flatMap(PendingScreen.edit) {
+        ToolbarItem(placement: .topBarTrailing) {
+          Button {
+            route = edit.route
+            sheet = edit.sheet
+          } label: {
+            Label("Edit", systemImage: "pencil")
+          }
+        }
+      }
+    }
+    .navigationDestination(item: $route) { $0.destination }
+    .sheet(item: $sheet) { sheet in
+      sheet.view { _ in self.sheet = nil }
+    }
   }
 
   @ViewBuilder
   private func content(_ item: OutboxItem, _ changes: QueuedWriteChanges) -> some View {
     Section {
       VStack(alignment: .leading, spacing: 4) {
-        Text(PendingText.title(of: item) { outbox.cachedDive($0) })
+        Text(PendingScreen.title(of: item, outbox))
           .font(.headline)
         Text(PendingText.queued(item.queuedAt))
           .font(.caption)
@@ -45,36 +66,41 @@ struct QueuedWriteChangesScreen: View {
         ForEach(changes.rows) { row in
           ChangeRow(row: row)
         }
-      } footer: {
-        if changes.hasCopy {
-          Text(QueuedWriteChanges.copyFooter)
-        }
+      }
+    }
+    if item.isDiscardable {
+      DeleteRecordSection(
+        title: QueuedWriteChanges.discard, message: PendingScreen.discardMessage(item, outbox),
+        confirmation: "Discard"
+      ) {
+        outbox.discard(item.id)
+        dismiss()
       }
     }
   }
 }
 
-/// One field: its label over what is sent, on the right, with the phone's copy struck through
-/// on the left and an arrow between where the write changes it.
+/// One field: its label over the phone's copy on the left, struck through where the write
+/// changes it, an arrow, and what is sent on the right. An empty value reads as a dash.
 private struct ChangeRow: View {
   let row: QueuedWriteChanges.Row
 
   var body: some View {
+    let before = row.before ?? QueuedWriteChanges.empty
+    let struck = row.changes && before != QueuedWriteChanges.empty
     VStack(alignment: .leading, spacing: 4) {
       Text(row.label)
         .font(.caption)
         .foregroundStyle(.secondary)
       HStack(alignment: .firstTextBaseline, spacing: 12) {
-        if let before = row.before, row.changes {
-          Text(before)
-            .strikethrough()
-            .foregroundStyle(.secondary)
-            .frame(maxWidth: .infinity, alignment: .leading)
-          Image(systemName: "arrow.right")
-            .font(.footnote.weight(.semibold))
-            .foregroundStyle(.tertiary)
-            .accessibilityHidden(true)
-        }
+        Text(before)
+          .strikethrough(struck)
+          .foregroundStyle(.secondary)
+          .frame(maxWidth: .infinity, alignment: .leading)
+        Image(systemName: "arrow.right")
+          .font(.footnote.weight(.semibold))
+          .foregroundStyle(.tertiary)
+          .accessibilityHidden(true)
         Text(row.after)
           .multilineTextAlignment(.trailing)
           .frame(maxWidth: .infinity, alignment: .trailing)

@@ -94,27 +94,9 @@ struct PendingScreen: View {
       }
     }
     .navigationTitle(PendingText.title)
-    .navigationDestination(item: $route) { route in
-      switch route {
-      case .form(let mode): DiveFormView(mode: mode)
-      case .trip(let mode): TripFormView(mode: mode)
-      case .diveSite(let mode): DiveSiteFormView(mode: mode)
-      case .person(let mode): PersonFormView(mode: mode)
-      case .course(let mode): CourseFormView(mode: mode)
-      case .contact(let mode): ContactFormView(mode: mode)
-      case .gearItem(let mode): GearItemFormView(mode: mode)
-      case .certification(let mode, let failedItem):
-        CertificationFormView(mode: mode, failedItem: failedItem)
-      case .serviceSchedule(let gearItem, let mode, let failedItem):
-        ServiceScheduleFormView(gearItem: gearItem, mode: mode, failedItem: failedItem)
-      case .serviceRecord(let gearItem, let mode, let failedItem):
-        ServiceRecordFormView(gearItem: gearItem, mode: mode, failedItem: failedItem)
-      case .importFiles: ImportView()
-      case .changes(let id): QueuedWriteChangesScreen(itemID: id)
-      }
-    }
+    .navigationDestination(item: $route) { $0.destination }
     .sheet(item: $sheet) { sheet in
-      recordSheet(sheet)
+      sheet.view { _ in self.sheet = nil }
     }
     .confirmationDialog(
       discarding.map { "Discard \(title(of: $0))?" } ?? "",
@@ -123,7 +105,7 @@ struct PendingScreen: View {
     ) { item in
       Button("Discard", role: .destructive) { outbox.discard(item.id) }
     } message: { item in
-      Text(discardMessage(item))
+      Text(Self.discardMessage(item, outbox))
     }
     .confirmationDialog(
       "Discard what another version of the app saved?",
@@ -271,6 +253,10 @@ struct PendingScreen: View {
   // MARK: - Editing and discarding
 
   private func title(of item: OutboxItem) -> String {
+    Self.title(of: item, outbox)
+  }
+
+  static func title(of item: OutboxItem, _ outbox: OutboxModel) -> String {
     PendingText.title(of: item) { outbox.cachedDive($0) }
   }
 
@@ -337,38 +323,21 @@ struct PendingScreen: View {
   }
 
   private func open(_ edit: PendingEdit) {
-    switch edit {
-    case .form(let mode): route = .form(mode)
-    case .trip(let mode): route = .trip(mode)
-    case .diveSite(let mode): route = .diveSite(mode)
-    case .route(let target): route = target
-    case .sheet(let target): sheet = target
-    }
+    route = edit.route
+    sheet = edit.sheet
   }
 
-  @ViewBuilder private func recordSheet(_ sheet: PendingSheet) -> some View {
-    let done: (RecordRef) -> Void = { _ in self.sheet = nil }
-    switch sheet {
-    case .diveSite(let id): NewDiveSiteSheet(failedItem: id, onCreated: done)
-    case .person(let id): NewPersonSheet(failedItem: id, onCreated: done)
-    case .trip(let id): NewTripSheet(failedItem: id, onCreated: done)
-    case .course(let id): NewCourseSheet(failedItem: id, onCreated: done)
-    case .contact(let id): NewContactSheet(failedItem: id, onCreated: done)
-    case .gearItem(let id): NewGearItemSheet(failedItem: id, onCreated: done)
-    case .gearSet(let id, let items, let weight):
-      SaveGearSetSheet(items: items, weight: weight, failedItem: id, onSaved: done)
-    }
-  }
-
-  private func discardMessage(_ item: OutboxItem) -> String {
+  /// What discarding `item` takes with it, or lets go on without it.
+  static func discardMessage(_ item: OutboxItem, _ outbox: OutboxModel) -> String {
     let effects = outbox.discardEffects(item.id)
     let logged = effects.withdrawn.filter {
       if case .logDive = $0.operation { true } else { false }
     }
     let withdrawn = effects.withdrawn.filter { !logged.contains($0) }
+    let title = { title(of: $0, outbox) }
     return PendingText.discardMessage(
-      released: effects.released.map(title(of:)), withdrawn: withdrawn.map(title(of:)),
-      logged: logged.map(title(of:)))
+      released: effects.released.map(title), withdrawn: withdrawn.map(title),
+      logged: logged.map(title))
   }
 }
 
@@ -390,6 +359,28 @@ enum PendingRoute: Hashable {
   case changes(UUID)
 }
 
+extension PendingRoute {
+  @ViewBuilder var destination: some View {
+    switch self {
+    case .form(let mode): DiveFormView(mode: mode)
+    case .trip(let mode): TripFormView(mode: mode)
+    case .diveSite(let mode): DiveSiteFormView(mode: mode)
+    case .person(let mode): PersonFormView(mode: mode)
+    case .course(let mode): CourseFormView(mode: mode)
+    case .contact(let mode): ContactFormView(mode: mode)
+    case .gearItem(let mode): GearItemFormView(mode: mode)
+    case .certification(let mode, let failedItem):
+      CertificationFormView(mode: mode, failedItem: failedItem)
+    case .serviceSchedule(let gearItem, let mode, let failedItem):
+      ServiceScheduleFormView(gearItem: gearItem, mode: mode, failedItem: failedItem)
+    case .serviceRecord(let gearItem, let mode, let failedItem):
+      ServiceRecordFormView(gearItem: gearItem, mode: mode, failedItem: failedItem)
+    case .importFiles: ImportView()
+    case .changes(let id): QueuedWriteChangesScreen(itemID: id)
+    }
+  }
+}
+
 /// What *Edit* on a queued write opens.
 enum PendingEdit: Hashable {
   case form(DiveFormMode)
@@ -398,6 +389,23 @@ enum PendingEdit: Hashable {
   /// One of More's record forms.
   case route(PendingRoute)
   case sheet(PendingSheet)
+}
+
+extension PendingEdit {
+  /// The page it pushes; nil for a sheet.
+  var route: PendingRoute? {
+    switch self {
+    case .form(let mode): .form(mode)
+    case .trip(let mode): .trip(mode)
+    case .diveSite(let mode): .diveSite(mode)
+    case .route(let target): target
+    case .sheet: nil
+    }
+  }
+
+  var sheet: PendingSheet? {
+    if case .sheet(let target) = self { target } else { nil }
+  }
 }
 
 /// The record sheet an *Edit* opens on a queued create, by the item's id.
@@ -415,6 +423,22 @@ enum PendingSheet: Hashable, Identifiable {
     case .diveSite(let id), .person(let id), .trip(let id), .course(let id), .contact(let id),
       .gearItem(let id), .gearSet(let id, _, _):
       id
+    }
+  }
+}
+
+extension PendingSheet {
+  /// The sheet, which calls `done` once the record is saved.
+  @ViewBuilder func view(done: @escaping (RecordRef) -> Void) -> some View {
+    switch self {
+    case .diveSite(let id): NewDiveSiteSheet(failedItem: id, onCreated: done)
+    case .person(let id): NewPersonSheet(failedItem: id, onCreated: done)
+    case .trip(let id): NewTripSheet(failedItem: id, onCreated: done)
+    case .course(let id): NewCourseSheet(failedItem: id, onCreated: done)
+    case .contact(let id): NewContactSheet(failedItem: id, onCreated: done)
+    case .gearItem(let id): NewGearItemSheet(failedItem: id, onCreated: done)
+    case .gearSet(let id, let items, let weight):
+      SaveGearSetSheet(items: items, weight: weight, failedItem: id, onSaved: done)
     }
   }
 }

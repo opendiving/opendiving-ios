@@ -23,13 +23,12 @@ struct QueuedWriteChangesTests {
     await model.settled()
 
     let changes = model.changes(item)
-    #expect(changes.hasCopy)
     #expect(changes.note == nil)
     #expect(changes.rows.map(\.label) == ["Notes", "Max depth", "Weather"])
     let depth = try #require(changes.rows.first { $0.label == "Max depth" })
     #expect(depth.before == UnitFormat.depth(try #require(read.dive.maxDepth), .metric))
     #expect(depth.after == UnitFormat.depth(32, .metric))
-    #expect(changes.rows.last?.after == "None")
+    #expect(changes.rows.last?.after == QueuedWriteChanges.empty)
   }
 
   @Test func aCreateNamesTheRecordsItPointsAt() async throws {
@@ -42,7 +41,6 @@ struct QueuedWriteChangesTests {
     await model.settled()
 
     let changes = model.changes(dive)
-    #expect(!changes.hasCopy)
     let rows = Dictionary(uniqueKeysWithValues: changes.rows.map { ($0.label, $0) })
     #expect(rows["Dive sites"]?.after == "Blue Hole")
     #expect(rows["Dive time"]?.after == DateText.minutes(seconds: 3000))
