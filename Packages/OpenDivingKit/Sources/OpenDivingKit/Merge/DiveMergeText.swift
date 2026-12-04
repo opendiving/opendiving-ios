@@ -2,7 +2,6 @@
 /// thresholds: the surface times on the list are the figures, and a number here would be a second
 /// home for the rule.
 public enum DiveMergeText {
-  /// Shorter than the web's, which adds "with this one", so the sheet's headline fits one line.
   public static let pickAnother = "Pick at least one more dive to merge."
 
   public static let keptSeparate =
