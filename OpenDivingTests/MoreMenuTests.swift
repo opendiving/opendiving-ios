@@ -5,18 +5,13 @@ import UIKit
 
 @testable import OpenDiving
 
-/// The profile's *More*: its rows in the web's order and groups, and every screen they and the
-/// record pages open, each hosted by the initializer its callers use.
+/// The profile's *More*: its rows in the web's order, and every screen they and the record pages
+/// open, each hosted by the initializer its callers use.
 @MainActor
 struct MoreMenuTests {
-  @Test func theRowsFollowTheWebsNavigationRuledOffAsItIs() {
+  @Test func theRowsFollowTheWebsNavigation() {
     #expect(
-      MoreRow.sections == [
-        [.aquaticLife],
-        [.gear, .certifications, .courses, .people, .contacts],
-      ])
-    #expect(
-      MoreRow.sections.flatMap { $0 }.map(\.title) == [
+      MoreRow.allCases.map(\.title) == [
         "Aquatic Life", "Gear", "Certifications", "Courses", "People", "Contacts",
       ])
   }
