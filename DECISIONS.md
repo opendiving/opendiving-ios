@@ -161,8 +161,8 @@ at all. Signed in, the stores are that account's or none: nothing kept for anoth
 the phone keeps no write, file or download until the load names the account. Writes made against
 the remembered account are marked, and the load keeps them, or moves them should it name
 another. The check-in sheet is the account's too. Rejected: the last-account pointer's stores,
-which showed the previous account's logbook and sheet under the next one's token; flushing on
-the pointer, which sends one account's queue under another's token.
+which show one account's logbook and sheet under another's token; flushing on the pointer,
+which sends one account's queue under another's token.
 
 ## The cache holds what the phone has shown
 
