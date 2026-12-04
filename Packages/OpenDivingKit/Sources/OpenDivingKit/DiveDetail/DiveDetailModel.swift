@@ -36,7 +36,7 @@ public final class DiveDetailModel: AccountStoresObserver {
   public private(set) var isKeepingSeparate = false
   /// Why the last *Keep them separate* changed nothing.
   public private(set) var keepSeparateError: String?
-  /// What the page just did — merged dives, or kept them separate — until it shows another dive.
+  /// What the page just did — merged dives, or kept them separate — until the page next loads.
   public private(set) var notice: String?
   /// A step of the pager is on its way; the dive being left stays on screen until it lands.
   public private(set) var isStepping = false
