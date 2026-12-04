@@ -165,6 +165,13 @@ public final class Session {
     savedServers = store.savedServers()
   }
 
+  /// The phone has no route now, as a routed read finds it. Read in a view, it follows
+  /// ``hasRoute`` too, so what it decides comes and goes with the route.
+  var isWithoutRoute: Bool {
+    _ = hasRoute
+    return !connectivity.isRouteAvailable
+  }
+
   /// Keeps ``hasRoute`` current, until the calling task is cancelled.
   public func followRouteChanges() async {
     // Subscribed before the route is read, so no change falls between the two.

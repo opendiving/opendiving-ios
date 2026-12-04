@@ -26,11 +26,14 @@ public final class CheckinSheetModel {
     if case .signedIn = session.state { true } else { false }
   }
 
-  /// When the sheet on screen was read, once a refresh has ended and left it there, and always
-  /// signed out, with nothing to refresh it from. Nil while the first refresh behind it is on
-  /// its way, so one that lands never flashes the line saying how old the sheet is.
+  /// When the sheet on screen was read: while the phone has no route, once a refresh has ended
+  /// and left it there, and always signed out, with nothing to refresh it from. Nil while a
+  /// refresh behind it is on its way with a route, so one that lands never flashes the line
+  /// saying how old the sheet is.
   public var lastUpdated: Date? {
-    guard let sheet, !isSignedIn || sheetOutlivedRefresh else { return nil }
+    guard let sheet, !isSignedIn || sheetOutlivedRefresh || session.isWithoutRoute else {
+      return nil
+    }
     return sheet.updatedAt
   }
 

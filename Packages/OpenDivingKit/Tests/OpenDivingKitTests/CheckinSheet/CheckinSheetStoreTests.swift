@@ -204,7 +204,9 @@ struct CheckinSheetStoreTests {
     #expect(shownAgain.sheet == refreshed)
     #expect(shownAgain.lastUpdated == nil)
 
+    // With the route gone the sheet is the phone's copy, before any refresh says so.
     route.isRouteAvailable = false
+    #expect(shownAgain.lastUpdated == refreshed.updatedAt)
     await shownAgain.refresh()
     #expect(shownAgain.lastUpdated == refreshed.updatedAt)
     #expect(shownAgain.refreshError == nil)

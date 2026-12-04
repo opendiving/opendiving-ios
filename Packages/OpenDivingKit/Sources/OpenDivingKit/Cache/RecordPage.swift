@@ -18,15 +18,21 @@ public final class RecordPage<Record: Codable & Hashable & Sendable> {
 
   public let uuid: UUID
   public private(set) var phase: DetailPhase<Record> = .loading
-  /// When the phone's copy on screen was fetched, once a read has ended and left it there —
-  /// failed, refused for want of a route, or cut short — until one lands in its place. Nil while
-  /// the first read behind the copy is on its way, so one that lands never flashes the line
-  /// saying how old the copy is.
-  public var lastUpdated: Date? { copyOutlivedRead ? fetchedAt : nil }
+  /// When the phone's copy on screen was fetched: while the phone has no route, and once a read
+  /// has ended and left a kept copy there — failed, refused for want of a route, or cut short —
+  /// until one lands in its place. Nil while a read behind the copy is on its way with a route,
+  /// so one that lands never flashes the line saying how old the copy is.
+  public var lastUpdated: Date? {
+    if copyOutlivedRead, let fetchedAt { return fetchedAt }
+    guard session.isWithoutRoute, phase.isLoaded else { return nil }
+    return fetchedAt ?? readAt
+  }
   /// A read has ended since the copy on screen was shown, without taking its place.
   private var copyOutlivedRead = false
   /// When the cache's copy on screen was fetched; nil once this visit's read has landed.
   private(set) var fetchedAt: Date?
+  /// When this visit's read behind the copy on screen landed.
+  private var readAt: Date?
   /// The queue holds a change to this record, which the page shows once it lands.
   public private(set) var hasPendingEdit = false
 
@@ -96,6 +102,7 @@ public final class RecordPage<Record: Codable & Hashable & Sendable> {
       let record = try await fetch(session.routedClient(), uuid)
       skippedForRoute = false
       fetchedAt = nil
+      readAt = Date()
       phase = .loaded(record)
       cacheForAnswer(fetchedUnder: stores, session: session)?.writeRecord(
         record, kind, fetchedAt: Date())
@@ -106,6 +113,7 @@ public final class RecordPage<Record: Codable & Hashable & Sendable> {
       if !wasLoaded || next == .notFound { phase = next }
       if next == .notFound {
         fetchedAt = nil
+        readAt = nil
         // After the phase, so the lists' signal does not send this page reading again.
         storesForAnswer(fetchedUnder: stores, session: session)?.forgetRecord(kind, uuid)
       }

@@ -279,6 +279,29 @@ struct PagedListTests {
     #expect(list.lastUpdated == nil)
   }
 
+  /// Pages read in this process are no kept copy, but with the route gone they are the phone's.
+  @Test func pagesReadEarlierAreDatedWhileThePhoneHasNoRoute() async throws {
+    let route = RouteSwitch(available: true)
+    let world = try OutboxWorld(connectivity: route)
+    try await world.load()
+    let list = PagedList<DiveListItem>(session: world.session, cache: .dives, routed: true) {
+      client, page, perPage in
+      try await client.dives(page: page, itemsPerPage: perPage)
+    }
+    await list.load()
+    #expect(list.lastUpdated == nil)
+
+    route.isRouteAvailable = false
+    #expect(list.lastUpdated != nil)
+    await list.refresh()
+    #expect(list.lastUpdated != nil)
+
+    route.appear()
+    await list.rereadIfStale()
+    #expect(list.lastUpdated == nil)
+    #expect(list.pageError == nil)
+  }
+
   @Test func keptPagesAreDatedWhileAReadBegunWithNoRouteWaitsForOne() async throws {
     let first = try OutboxWorld()
     try await first.load()
