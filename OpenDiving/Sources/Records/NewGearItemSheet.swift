@@ -49,7 +49,7 @@ struct GearItemSheetForm: View {
   var body: some View {
     RecordSheetForm(
       title: model.isEditing ? "Edit Gear" : "New Gear", isReopened: model.isReopened,
-      createLabel: "Create gear", isPushed: isPushed, failure: model.failure,
+      createLabel: "Create gear", isPushed: isPushed, note: model.note,
       saveError: model.saveError, deletion: deletion, save: save
     ) {
       Section {

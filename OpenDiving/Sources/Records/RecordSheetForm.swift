@@ -1,6 +1,7 @@
+import OpenDivingKit
 import SwiftUI
 
-/// The frame every record form shares: the server's sentence about a refused item above the
+/// The frame every record form shares: what it says over a queued write it reopened above the
 /// fields and the reason a save did not keep below them. In a sheet it has the web dialog's title
 /// and *Cancel* and *Create* in teal. Pushed, as the profile's creates and a page's edit are, it is
 /// laid out as the dive form is, with its save button fixed under it and any delete at its end.
@@ -11,7 +12,7 @@ struct RecordSheetForm<Content: View>: View {
   /// The name a pushed form's button creates under, the web's.
   var createLabel = "Create"
   var isPushed = false
-  var failure: String?
+  var note: OutboxNote?
   var saveError: String?
   var deletion: RecordDeletion?
   /// Returns whether the form is done, which closes it.
@@ -53,11 +54,8 @@ struct RecordSheetForm<Content: View>: View {
 
   private func form(showsSaveError: Bool) -> some View {
     Form {
-      if let failure {
-        Section {
-          Label(failure, systemImage: "exclamationmark.triangle")
-            .foregroundStyle(Color.danger)
-        }
+      if let note {
+        OutboxNoteSection(note: note)
       }
       content
       if showsSaveError, let saveError {
@@ -107,6 +105,6 @@ struct RecordDeletion {
 
 #Preview {
   RecordSheetForm(
-    title: "New Person", failure: "Name is required.",
+    title: "New Person", note: .warning("Name is required."),
     save: { false }, content: { Text("Fields") })
 }

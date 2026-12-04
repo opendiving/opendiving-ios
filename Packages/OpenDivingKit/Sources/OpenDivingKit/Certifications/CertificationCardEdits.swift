@@ -110,7 +110,7 @@ public struct CertificationCardEdits: Hashable, Sendable {
       pick: data.map {
         CertificationCardPick(data: $0, contentType: upload.contentType, filename: upload.filename)
       },
-      failure: item.failure?.message ?? item.lastAnswer?.sentence)
+      note: item.note)
   }
 
   /// A refused card image the form opened over.
@@ -119,7 +119,7 @@ public struct CertificationCardEdits: Hashable, Sendable {
     public let side: CertificationSide
     /// Nil once the bytes it waited with are gone.
     public let pick: CertificationCardPick?
-    public let failure: String?
+    public let note: OutboxNote?
   }
 
   /// The edits a form opens with: the reopened side's bytes, or nothing.

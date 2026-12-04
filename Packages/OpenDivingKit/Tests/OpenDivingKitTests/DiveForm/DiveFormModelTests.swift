@@ -372,6 +372,24 @@ struct DiveFormModelTests {
     #expect(!again.hasEditDraft)
   }
 
+  @Test func anEditThatFoundNoServerReopensOfflineWithNoSentence() async throws {
+    let world = try FormWorld()
+    try await world.loaded()
+    world.server.override { request, _ in
+      guard request.route.hasPrefix("PATCH dive/") else { return nil }
+      throw URLError(.notConnectedToInternet)
+    }
+    let edit = await world.form(.edit(FormWorld.dive))
+    edit.change { $0.notes = "Changed offline" }
+    #expect(edit.submit())
+    await edit.outbox.settled()
+    let item = try #require(edit.outbox.items.first)
+    #expect(item.waitsForConnection)
+
+    let reopened = await world.form(.failed(item.id))
+    #expect(reopened.note == .unreachable)
+  }
+
   @Test func aRefusedEditReopensWithTheServersSentenceAndGoesAgain() async throws {
     let world = try FormWorld()
     try await world.loaded()
@@ -386,7 +404,7 @@ struct DiveFormModelTests {
     #expect(item.isFailed)
 
     let failed = await world.form(.failed(item.id))
-    #expect(failed.serverSentence == "Notes are too long.")
+    #expect(failed.note == .warning("Notes are too long."))
     #expect(failed.values.notes == "Changed offline")
     #expect(failed.submitLabel == "Save changes")
     world.server.override { _, _ in nil }

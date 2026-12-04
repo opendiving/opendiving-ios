@@ -37,7 +37,7 @@ struct PersonSheetForm: View {
   var body: some View {
     RecordSheetForm(
       title: model.isEditing ? "Edit Person" : "New Person", isReopened: model.isReopened,
-      createLabel: "Create person", isPushed: isPushed, failure: model.failure,
+      createLabel: "Create person", isPushed: isPushed, note: model.note,
       saveError: model.saveError, deletion: deletion, save: save
     ) {
       if let person, let username = person.username, !username.isEmpty {

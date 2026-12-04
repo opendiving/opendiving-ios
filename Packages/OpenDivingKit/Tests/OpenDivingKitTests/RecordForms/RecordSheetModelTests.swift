@@ -56,7 +56,7 @@ struct RecordSheetModelTests {
     let reopened = RecordSheetModel(
       outbox: outbox, values: DiveSiteFormValues(), failedItem: item.id)
     #expect(reopened.isReopened)
-    #expect(reopened.failure == "A site of that name exists here.")
+    #expect(reopened.note == .warning("A site of that name exists here."))
     #expect(reopened.values.name == "Canyon")
     #expect(reopened.values.latitude == "28.5")
     reopened.values.name = "Canyon North"

@@ -84,7 +84,7 @@ struct RecordEditQueueTests {
     #expect(refused.isFailed && refused.isEditable)
 
     let form = try form(outbox, failedItem: refused.id)
-    #expect(form.failure == "Name taken")
+    #expect(form.note == .warning("Name taken"))
     #expect(form.values.name == "Taken")
     #expect(!form.canDelete)
     form.values.name = "Free"
@@ -92,6 +92,22 @@ struct RecordEditQueueTests {
     await outbox.settled()
     #expect(outbox.items.isEmpty)
     #expect(world.server.writes.last?.json as NSDictionary? == ["name": "Free"])
+  }
+
+  @Test func anEditThatFoundNoServerReopensOffline() async throws {
+    let world = try OutboxWorld()
+    try await world.load()
+    world.offline()
+    let outbox = world.outbox()
+    let first = try form(outbox)
+    first.values.name = "Offline"
+    _ = first.save()
+    outbox.syncNow()
+    await outbox.settled()
+    let waiting = try #require(outbox.items.first)
+    #expect(waiting.waitsForConnection)
+
+    #expect(try form(outbox, failedItem: waiting.id).note == .unreachable)
   }
 
   @Test func aRefusedEditTakenBackIsDiscarded() async throws {

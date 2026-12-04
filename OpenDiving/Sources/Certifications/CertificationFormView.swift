@@ -90,7 +90,7 @@ private struct CertificationSheetForm: View {
     RecordSheetForm(
       title: model.isEditing ? "Edit Certification" : "New Certification",
       isReopened: model.isReopened, createLabel: "Create certification", isPushed: true,
-      failure: model.failure ?? reopenedCard?.failure, saveError: model.saveError,
+      note: model.note ?? reopenedCard?.note, saveError: model.saveError,
       deletion: deletion, save: save
     ) {
       Section {

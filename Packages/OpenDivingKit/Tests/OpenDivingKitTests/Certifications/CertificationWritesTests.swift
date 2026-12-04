@@ -68,7 +68,7 @@ struct CertificationWritesTests {
 
     let item = try #require(outbox.item(refused.id))
     let reopened = try #require(CertificationCardEdits.reopening(item, session: world.session))
-    #expect(reopened.side == .back && reopened.failure == "Not an image.")
+    #expect(reopened.side == .back && reopened.note == .warning("Not an image."))
     #expect(reopened.pick?.data == Data("JPG".utf8) && reopened.pick?.filename == "b.jpg")
     var edits = CertificationCardEdits(reopening: reopened)
     #expect(edits[.back] == reopened.pick.map(CertificationCardEdit.replace))
@@ -234,7 +234,7 @@ struct CertificationWritesTests {
 
     let failed = try #require(outbox.item(image.id))
     let reopened = try #require(CertificationCardEdits.reopening(failed, session: world.session))
-    #expect(reopened.pick == nil && reopened.failure == OutboxText.cardImageMissing)
+    #expect(reopened.pick == nil && reopened.note == .warning(OutboxText.cardImageMissing))
     let edits = CertificationCardEdits(reopening: reopened)
     #expect(edits.isEmpty)
     #expect(
@@ -245,6 +245,6 @@ struct CertificationWritesTests {
 
 extension CertificationCardEdits.CardReopening {
   fileprivate var withoutBytes: Self {
-    Self(item: item, side: side, pick: nil, failure: failure)
+    Self(item: item, side: side, pick: nil, note: note)
   }
 }

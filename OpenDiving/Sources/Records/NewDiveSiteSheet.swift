@@ -168,7 +168,7 @@ private struct DiveSiteSheetForm: View {
       RecordSheetForm(
         title: model.isEditing ? "Edit Dive Site" : "New Dive Site",
         isReopened: model.isReopened, createLabel: "Create dive site", isPushed: isPushed,
-        failure: model.failure, saveError: model.saveError, deletion: deletion, save: save
+        note: model.note, saveError: model.saveError, deletion: deletion, save: save
       ) {
         Section {
           TextBox(

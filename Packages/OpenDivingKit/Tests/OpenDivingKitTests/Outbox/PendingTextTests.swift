@@ -160,6 +160,13 @@ struct PendingTextTests {
         == "Changes to person: Sam")
   }
 
+  @Test func aWriteThatFoundNoServerSaysOfflineOnlyWithNoRoute() {
+    #expect(OutboxText.waiting(hasRoute: false) == (OutboxText.offline, OutboxText.offlineDetail))
+    #expect(
+      OutboxText.waiting(hasRoute: true)
+        == (OutboxText.serverUnreachable, OutboxText.serverUnreachableDetail))
+  }
+
   @Test func theLastSyncSaysItsDayAgainstNowsAndNeverBeforeTheFirst() throws {
     let utc = try #require(TimeZone(identifier: "UTC"))
     // 2026-10-25 14:02 UTC.

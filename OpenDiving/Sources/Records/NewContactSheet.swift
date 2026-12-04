@@ -45,7 +45,7 @@ struct ContactSheetForm: View {
   var body: some View {
     RecordSheetForm(
       title: model.isEditing ? "Edit Contact" : "New Contact", isReopened: model.isReopened,
-      createLabel: "Create contact", isPushed: isPushed, failure: model.failure,
+      createLabel: "Create contact", isPushed: isPushed, note: model.note,
       saveError: model.saveError, deletion: deletion, save: save
     ) {
       Section {

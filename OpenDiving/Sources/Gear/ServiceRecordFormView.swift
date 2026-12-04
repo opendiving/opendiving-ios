@@ -70,7 +70,7 @@ private struct ServiceRecordForm: View {
   var body: some View {
     RecordSheetForm(
       title: model.isEditing ? "Edit Service" : "Log Service", isReopened: model.isReopened,
-      createLabel: "Log service", isPushed: true, failure: model.failure,
+      createLabel: "Log service", isPushed: true, note: model.note,
       saveError: model.saveError, deletion: deletion, save: save
     ) {
       Section {
