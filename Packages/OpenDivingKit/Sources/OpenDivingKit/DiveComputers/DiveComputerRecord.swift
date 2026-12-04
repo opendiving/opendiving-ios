@@ -27,8 +27,8 @@ public struct DiveComputerRecord: Hashable, Sendable, Identifiable {
   /// *Download automatically*: the phone keeps a standing connection request for it
   /// (``DiveComputerWatch``). The phone's, as the pairing is.
   public var downloadsAutomatically: Bool
-  /// Written while signed in before the account had loaded, into the last account's
-  /// directory: removed if the load names another account.
+  /// Written while signed in before the account had loaded, into the directory of the account
+  /// the session last read: removed if the load names another account.
   public var receivedBeforeAccountKnown: Bool
   /// The account's last walk of it broke off — the computer gone or a transfer refused — or its
   /// dives could not be kept: *The last download did not finish*.

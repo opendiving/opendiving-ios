@@ -1,9 +1,10 @@
 import Foundation
 
-// Signed in before the account has loaded, the stores are the last account's and what is
-// written to them is marked. The load settles the marks: the writes stay where they are when
-// it names that account, and move to the loaded account's stores when it names another,
-// since a live token's writes are its account's. Nothing marked is sent before then.
+// Signed in before the account has loaded, the stores are the account's as the session last
+// read it, and what is written to them is marked. The load settles the marks: the writes stay
+// where they are when it names that account, and move to the loaded account's stores when it
+// names another, since a live token's writes are its account's. Nothing marked is sent before
+// then.
 extension OutboxModel {
   func clearMarks(in outbox: OutboxStore) {
     for var item in outbox.items() where item.writtenBeforeAccountKnown {

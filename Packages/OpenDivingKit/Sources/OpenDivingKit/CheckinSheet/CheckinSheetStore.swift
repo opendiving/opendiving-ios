@@ -1,6 +1,6 @@
 import Foundation
 
-/// The cached check-in sheet of one server, inside that server's directory: `sheet.json` and
+/// The cached check-in sheet of one account, inside that account's directory: `sheet.json` and
 /// a `files` folder holding the portrait and each card side.
 ///
 /// A new sheet is written whole into a staging folder beside it and swapped in only once
@@ -11,14 +11,26 @@ public struct CheckinSheetStore: Sendable {
   /// The sheet's own folder.
   let root: URL
 
-  /// `serverDirectory` is ``ServerStateStore/directory(for:)`` of the server the sheet
-  /// came from.
-  public init(serverDirectory: URL) {
-    root = serverDirectory.appendingPathComponent("CheckinSheet", isDirectory: true)
+  /// `directory` is the one the sheet's folder sits in: an account's, or a server's for the
+  /// sheet kept there before it was the account's.
+  init(directory: URL) {
+    root = directory.appendingPathComponent("CheckinSheet", isDirectory: true)
   }
 
-  public init(store: ServerStateStore, origin: ServerOrigin) {
-    self.init(serverDirectory: store.directory(for: origin))
+  public init(store: ServerStateStore, origin: ServerOrigin, account: UUID) {
+    self.init(directory: store.directory(for: origin, account: account))
+  }
+
+  /// Removes the sheet each server's directory kept before the sheet was an account's: it is
+  /// that of whichever account refreshed it last, which the phone never recorded. The next
+  /// visit to *Cards* signed in builds the account's own.
+  static func removeServerSheets(store: ServerStateStore) {
+    for server in store.serverDirectories() {
+      let sheet = CheckinSheetStore(directory: server)
+      for folder in [sheet.root, sheet.staging, sheet.previous] where sheet.exists(folder) {
+        try? FileManager.default.removeItem(at: folder)
+      }
+    }
   }
 
   private var staging: URL { sibling("CheckinSheet.staging") }

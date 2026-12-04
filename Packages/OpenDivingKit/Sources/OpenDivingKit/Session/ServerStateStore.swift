@@ -2,7 +2,7 @@ import Foundation
 
 /// Everything the phone keeps about one server, as one thing: the refresh token and each
 /// account's connect-link token in the ``SecretStore``, the remembered account, a directory under Application Support that other
-/// features write into — the check-in sheet among them — its place on the saved list, and
+/// features write into — the map's tiles among them — its place on the saved list, and
 /// when it was last used, the build it last said it runs, whether it last said it edits the
 /// Commons and whether the diver's own sign-out stands there.
 /// ``forget(_:)`` is the only call that removes them all, so no feature needs a forget path of
@@ -10,7 +10,8 @@ import Foundation
 ///
 /// Inside the server's directory each account the phone has loaded there has one of its own,
 /// ``directory(for:account:)``, for what belongs to that account rather than to the server —
-/// a sign-in to the same server can be another account. Beside them a pointer names the
+/// the check-in sheet among them — since a sign-in to the same server can be another account.
+/// Beside them a pointer names the
 /// account last loaded, ``lastAccount(for:)``, which outlives a sign-out so that a signed-out
 /// phone still knows whose stores to show.
 public struct ServerStateStore: Sendable {
@@ -49,14 +50,20 @@ public struct ServerStateStore: Sendable {
     root.appendingPathComponent("DiveComputers", isDirectory: true)
   }
 
+  /// Every server's directory the phone keeps.
+  func serverDirectories() -> [URL] {
+    Self.contents(root.appendingPathComponent("Servers", isDirectory: true))
+  }
+
   /// Every account's directory, on every server the phone keeps one for.
   func accountDirectories() -> [URL] {
-    func contents(_ url: URL) -> [URL] {
-      (try? FileManager.default.contentsOfDirectory(at: url, includingPropertiesForKeys: nil)) ?? []
+    serverDirectories().flatMap {
+      Self.contents($0.appendingPathComponent("Accounts", isDirectory: true))
     }
-    return contents(root.appendingPathComponent("Servers", isDirectory: true)).flatMap {
-      contents($0.appendingPathComponent("Accounts", isDirectory: true))
-    }
+  }
+
+  private static func contents(_ url: URL) -> [URL] {
+    (try? FileManager.default.contentsOfDirectory(at: url, includingPropertiesForKeys: nil)) ?? []
   }
 
   /// The account `loadAccount()` last read from this server, signed in or not since; nil
@@ -104,8 +111,9 @@ public struct ServerStateStore: Sendable {
     try APICoding.encoder().encode(value).write(to: file, options: .atomic)
   }
 
-  /// The account last read from the server, kept beside the directory rather than in it so
-  /// that ending a session can drop it and leave the directory alone.
+  /// The account the session last read from the server, kept beside the directory rather than
+  /// in it so that ending a session can drop it and leave the directory alone. It names the
+  /// session's own account, so a new session drops it before its first read.
   func userFile(for origin: ServerOrigin) -> URL {
     root.appendingPathComponent("Accounts", isDirectory: true)
       .appendingPathComponent(origin.slug + ".json", isDirectory: false)
@@ -118,6 +126,10 @@ public struct ServerStateStore: Sendable {
 
   func remember(_ user: UserRead, for origin: ServerOrigin) throws {
     try write(user, to: userFile(for: origin))
+  }
+
+  func forgetUser(for origin: ServerOrigin) throws {
+    try removeIfPresent(userFile(for: origin))
   }
 
   /// A session ended, by sign-out or by the server refusing it: the tokens — the session's and

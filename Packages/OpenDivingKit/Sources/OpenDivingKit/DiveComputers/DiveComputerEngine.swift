@@ -22,7 +22,8 @@ import Observation
 ///
 /// **No route is needed to download**, and none to keep: a download on a boat is the point. What
 /// is needed is an account to keep the dives for — the loaded one, or while signed in before it
-/// loads the last one, marked, or signed out the last one — the inbox's rule for a shared file.
+/// loads the one the session last read, marked, or signed out the last one — the inbox's rule
+/// for a shared file.
 ///
 /// **The fingerprint advances only on a completed walk that met no empty read**, to the newest
 /// entry walked, once the walk's dives are kept on the phone for the account it began for.
@@ -980,17 +981,11 @@ public final class DiveComputerEngine {
 
   // MARK: - Accounts
 
-  /// The account dives are kept for now, and whether they are marked as kept before it loaded:
-  /// the loaded account; while signed in before the load, the last one, marked; signed out, the
-  /// last one. Nil with no server, or before any account has loaded on it.
+  /// The account dives are kept for now — the one whose stores the session names
+  /// (``AccountStores``) — and whether they are marked as kept before it loaded. Nil with no
+  /// server, or with no account known there.
   func keeping() -> (account: UUID, marked: Bool)? {
-    guard let origin = session.state.origin else { return nil }
-    if case .signedIn = session.state, session.accountLoaded, let user = session.user {
-      return (user.uuid, false)
-    }
-    guard let last = session.store.lastAccount(for: origin) else { return nil }
-    let marked = if case .signedIn = session.state { true } else { false }
-    return (last, marked)
+    AccountStores.current(session).map { ($0.account, $0.marked) }
   }
 
   /// What was kept before the account was known stays with the account the load names: a

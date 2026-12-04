@@ -155,11 +155,14 @@ as transient.
 
 ## Nothing is sent, or cached, before the account loads
 
-A sign-in's answer names no account, so until `GET /user` returns in this process the stores
-are the last account's and the token may be another's. Writes made in that window are marked;
-the load keeps them or moves them to the loaded account, dropping what names the other's
-records. Rejected: flushing on the last-account pointer, which sends one account's queue under
-another's token.
+A sign-in's answer names no account, so until `GET /user` returns in this process a session
+knows its account only as it last read it — kept until the session ends — and a new session not
+at all. Signed in, the stores are that account's or none: nothing kept for another is shown, and
+the phone keeps no write, file or download until the load names the account. Writes made against
+the remembered account are marked, and the load keeps them, or moves them should it name
+another. The check-in sheet is the account's too. Rejected: the last-account pointer's stores,
+which show one account's logbook and sheet under another's token; flushing on the pointer,
+which sends one account's queue under another's token.
 
 ## The cache holds what the phone has shown
 

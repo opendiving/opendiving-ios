@@ -6,8 +6,8 @@ import Observation
 /// and flush. Any number may be built over one account's outbox; they share one flush.
 ///
 /// **When it flushes.** Only once the account has loaded in this process
-/// (``Session/accountLoaded``): before that the stores are the last account's and the token
-/// may be another's. Then on the load itself (``sessionChanged()``), on an item queued — a
+/// (``Session/accountLoaded``): before that the stores are the account's as the session last
+/// read it, which the load confirms. Then on the load itself (``sessionChanged()``), on an item queued — a
 /// draft's update waiting for the form to be left or a quiet interval — on a connectivity
 /// moment (``handle(_:)``), and on *Sync now* (``syncNow()``). A moment or *Sync now* arriving
 /// before the account has loaded runs the account load first, through the loader it was given,
