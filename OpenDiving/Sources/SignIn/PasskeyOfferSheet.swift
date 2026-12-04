@@ -20,14 +20,11 @@ struct PasskeyOfferSheet: View {
 
   private var content: some View {
     VStack(alignment: .leading, spacing: 16) {
-      Label {
-        Text(PasskeyOfferModel.title)
-          .font(.title3.bold())
-          .fixedSize(horizontal: false, vertical: true)
-      } icon: {
-        Image(.keyRound)
-          .foregroundStyle(Color.accentText)
-      }
+      Text(PasskeyOfferModel.title)
+        .font(.title3.bold())
+        .multilineTextAlignment(.center)
+        .fixedSize(horizontal: false, vertical: true)
+        .frame(maxWidth: .infinity)
       Text(PasskeyOfferModel.sentence)
         .foregroundStyle(.secondary)
         .fixedSize(horizontal: false, vertical: true)
@@ -40,12 +37,18 @@ struct PasskeyOfferSheet: View {
         ) {
           Task { await model.add() }
         }
-        Button(PasskeyOfferModel.notNowButton) { model.notNow() }
-          .brandBorderedButton()
-          .buttonBorderShape(.capsule)
-          .controlSize(.large)
-          .frame(maxWidth: .infinity)
-          .disabled(model.isAdding)
+        Button {
+          model.notNow()
+        } label: {
+          Text(PasskeyOfferModel.notNowButton)
+            .bold()
+            .accentRow()
+            // A bare title is a short target; the row is the whole width and a touch's height.
+            .frame(maxWidth: .infinity, minHeight: 44)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.borderless)
+        .disabled(model.isAdding)
       }
       .needsServer()
     }
