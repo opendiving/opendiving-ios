@@ -13,7 +13,7 @@ public enum AppLinkRouter {
   public enum Source: Hashable, Sendable {
     /// Handed to the app by iOS, or by the simulator's launch argument.
     case outside
-    /// Scanned or pasted in the app.
+    /// Scanned in the app.
     case given
   }
 
@@ -63,7 +63,7 @@ public enum AppLinkRouter {
   }
 }
 
-/// What the app says of a scanned or pasted address it does not act on.
+/// What the app says of a scanned address it does not act on.
 public enum GivenLinkAnswer: Hashable, Sendable {
   /// A link of a page the app opens, on a server the app is not on, which the browser is offered
   /// for.
