@@ -1,0 +1,90 @@
+{
+  "dive": {
+    "uuid": "01a24055-bfba-7c52-acfb-95312f8430f9",
+    "entry_latitude": null,
+    "entry_longitude": null,
+    "exit_latitude": null,
+    "exit_longitude": null,
+    "dive_number": 15,
+    "start_time": "2026-11-22T10:00:00+02:00",
+    "submerged_time": 2280,
+    "max_depth": 12.0,
+    "avg_depth": 10.02,
+    "bottom_temperature": null,
+    "visibility": null,
+    "weight": null,
+    "water_type": null,
+    "altitude": null,
+    "type": null,
+    "rating": null,
+    "air_temperature": null,
+    "current": null,
+    "waves": null,
+    "weather": null,
+    "entry_type": null,
+    "boat_name": null,
+    "notes": "",
+    "user_uuid": "019ff291-082b-7d7f-98b5-461c746f1f84",
+    "trip_uuid": null,
+    "course_uuid": null,
+    "contact_uuid": null,
+    "created_at": "2026-12-04T09:14:51.456594Z",
+    "dive_sites": [],
+    "gear_items": [],
+    "mixtures": [],
+    "sightings": [],
+    "people": [],
+    "tags": [],
+    "recordings": [
+      {
+        "cns_start": null,
+        "cns_end": null,
+        "otu_start": null,
+        "otu_end": null,
+        "surface_pressure_bar": null,
+        "uuid": "01a24055-c108-7bcf-916b-9dde9e348b26",
+        "ordinal": 0,
+        "device": {
+          "brand": "Shearwater",
+          "model": "Perdix 2",
+          "serial": "WALKP001",
+          "firmware": null,
+          "name": "P",
+          "dive_number": null
+        },
+        "mode": "open_circuit",
+        "deco_model": null,
+        "salinity": null,
+        "started_at": "2026-11-22T10:00:00+02:00",
+        "start_on_dive_axis": 0,
+        "files": [],
+        "profile": {
+          "uuid": "01a24055-f3e7-76fc-8efb-2c8dfed896d6",
+          "duration": 2700000,
+          "depth_sample_count": 42,
+          "provenance": "merge",
+          "channels": [
+            "depth"
+          ],
+          "event_count": 0,
+          "max_depth": 12.0,
+          "max_ceiling": null,
+          "min_temperature": null,
+          "max_temperature": null,
+          "min_pressure": null,
+          "max_pressure": null,
+          "max_heart_rate": null,
+          "average_heart_rate": null,
+          "updated_at": null
+        },
+        "created_at": "2026-12-04T09:14:51.528494Z",
+        "updated_at": null
+      }
+    ],
+    "gas_use": null,
+    "conditions": null
+  },
+  "removed_dive_uuids": [
+    "01a24055-bfbb-7afd-8e10-a7c4c7b2ccc0"
+  ]
+}

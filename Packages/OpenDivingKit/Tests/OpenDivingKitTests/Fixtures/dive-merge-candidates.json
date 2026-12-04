@@ -1,0 +1,166 @@
+{
+  "dives": [
+    {
+      "uuid": "01a24055-bfac-7dde-bd52-2c8f4ce63f4c",
+      "dive_number": 1,
+      "start_time": "2026-11-20T10:41:00+02:00",
+      "max_depth": 5.0,
+      "submerged_time": 360,
+      "likely_same_dive": true,
+      "surface_time_before": null,
+      "start_on_axis": 0,
+      "end_on_axis": 360000,
+      "device": {
+        "brand": "Shearwater",
+        "model": "Perdix 2",
+        "serial": "WALKP001",
+        "firmware": null,
+        "name": "P",
+        "dive_number": null
+      },
+      "depth_outline": {
+        "span": 360000,
+        "values": [0, 50, 100, 150, 200, 250, 300, 350, 400, 450, 500, 493, 486, 480, 473, 466, 459, 452, 445, 439, 432, 425, 432, 439, 445, 452, 459, 466, 473, 480, 486, 493, 500, 492, 485, 478, 470, 462, 455, 448, 440, 432, 425, 405, 384, 364, 343, 323, 302, 282, 261, 241, 220, 200, 180, 160, 140, 120, 100, 80, 60, 40, 20, 0]
+      }
+    },
+    {
+      "uuid": "01a24055-bfad-7074-bf66-c6ea431c06f8",
+      "dive_number": 2,
+      "start_time": "2026-11-20T10:49:00+02:00",
+      "max_depth": 6.0,
+      "submerged_time": 240,
+      "likely_same_dive": true,
+      "surface_time_before": 120,
+      "start_on_axis": 480000,
+      "end_on_axis": 720000,
+      "device": {
+        "brand": "Shearwater",
+        "model": "Perdix 2",
+        "serial": "WALKP001",
+        "firmware": null,
+        "name": "P",
+        "dive_number": null
+      },
+      "depth_outline": {
+        "span": 240000,
+        "values": [0, 38, 75, 112, 150, 188, 225, 262, 300, 338, 375, 412, 450, 488, 525, 562, 600, 594, 589, 583, 578, 572, 566, 561, 555, 549, 544, 538, 532, 527, 521, 516, 510, 493, 476, 459, 442, 426, 409, 392, 375, 358, 341, 324, 308, 291, 274, 257, 240, 224, 208, 192, 176, 160, 144, 128, 112, 96, 80, 64, 48, 32, 16, 0]
+      }
+    },
+    {
+      "uuid": "01a24055-bfae-77e6-8079-1a783f94eddd",
+      "dive_number": 3,
+      "start_time": "2026-11-20T10:54:00+02:00",
+      "max_depth": 8.0,
+      "submerged_time": 540,
+      "likely_same_dive": true,
+      "surface_time_before": 60,
+      "start_on_axis": 780000,
+      "end_on_axis": 1320000,
+      "device": {
+        "brand": "Shearwater",
+        "model": "Perdix 2",
+        "serial": "WALKP001",
+        "firmware": null,
+        "name": "P",
+        "dive_number": null
+      },
+      "depth_outline": {
+        "span": 540000,
+        "values": [0, 114, 229, 343, 457, 571, 686, 800, 783, 766, 749, 731, 714, 697, 680, 697, 714, 731, 749, 766, 783, 800, 783, 766, 749, 731, 714, 697, 680, 697, 714, 731, 749, 766, 783, 800, 783, 766, 749, 731, 714, 697, 680, 697, 714, 731, 749, 766, 783, 800, 731, 663, 594, 526, 457, 389, 320, 274, 229, 183, 137, 91, 46, 0]
+      }
+    },
+    {
+      "uuid": "01a24055-bfaf-7e70-9957-dd67a1eb7f73",
+      "dive_number": 4,
+      "start_time": "2026-11-20T11:06:00+02:00",
+      "max_depth": 5.0,
+      "submerged_time": 180,
+      "likely_same_dive": true,
+      "surface_time_before": 180,
+      "start_on_axis": 1500000,
+      "end_on_axis": 1680000,
+      "device": {
+        "brand": "Shearwater",
+        "model": "Perdix 2",
+        "serial": "WALKP001",
+        "firmware": null,
+        "name": "P",
+        "dive_number": null
+      },
+      "depth_outline": {
+        "span": 180000,
+        "values": [0, 24, 48, 71, 95, 119, 143, 167, 190, 214, 238, 262, 286, 310, 333, 357, 381, 405, 429, 452, 476, 500, 486, 471, 457, 443, 429, 414, 400, 386, 371, 357, 343, 329, 314, 300, 286, 271, 257, 243, 229, 214, 200, 190, 181, 171, 162, 152, 143, 133, 124, 114, 105, 95, 86, 76, 67, 57, 48, 38, 29, 19, 10, 0]
+      }
+    },
+    {
+      "uuid": "01a24055-bfb0-7187-8508-a5ecdcc76dda",
+      "dive_number": 5,
+      "start_time": "2026-11-20T11:13:00+02:00",
+      "max_depth": 9.0,
+      "submerged_time": 660,
+      "likely_same_dive": true,
+      "surface_time_before": 240,
+      "start_on_axis": 1920000,
+      "end_on_axis": 2580000,
+      "device": {
+        "brand": "Shearwater",
+        "model": "Perdix 2",
+        "serial": "WALKP001",
+        "firmware": null,
+        "name": "P",
+        "dive_number": null
+      },
+      "depth_outline": {
+        "span": 660000,
+        "values": [0, 180, 360, 540, 720, 900, 878, 855, 832, 810, 788, 765, 787, 810, 833, 855, 877, 900, 878, 855, 832, 810, 788, 765, 787, 810, 833, 855, 877, 900, 873, 846, 819, 792, 765, 787, 810, 833, 855, 877, 900, 878, 855, 832, 810, 788, 765, 787, 810, 833, 855, 877, 900, 810, 720, 630, 540, 450, 360, 288, 216, 144, 72, 0]
+      }
+    },
+    {
+      "uuid": "01a24055-bfb1-7ad2-bb4b-98f2da06f451",
+      "dive_number": 6,
+      "start_time": "2026-11-20T11:26:00+02:00",
+      "max_depth": 6.0,
+      "submerged_time": 300,
+      "likely_same_dive": true,
+      "surface_time_before": 120,
+      "start_on_axis": 2700000,
+      "end_on_axis": 3000000,
+      "device": {
+        "brand": "Shearwater",
+        "model": "Perdix 2",
+        "serial": "WALKP001",
+        "firmware": null,
+        "name": "P",
+        "dive_number": null
+      },
+      "depth_outline": {
+        "span": 300000,
+        "values": [0, 50, 100, 150, 200, 250, 300, 350, 400, 450, 500, 550, 600, 593, 586, 579, 572, 565, 558, 552, 545, 538, 531, 524, 517, 510, 517, 524, 531, 538, 545, 552, 558, 565, 572, 579, 586, 593, 600, 572, 545, 517, 489, 462, 434, 406, 378, 351, 323, 295, 268, 240, 220, 200, 180, 160, 140, 120, 100, 80, 60, 40, 20, 0]
+      }
+    },
+    {
+      "uuid": "01a24055-bfb2-74ad-a10c-f01f90c4bc07",
+      "dive_number": 7,
+      "start_time": "2026-11-20T12:06:00+02:00",
+      "max_depth": 12.0,
+      "submerged_time": 1440,
+      "likely_same_dive": false,
+      "surface_time_before": 2100,
+      "start_on_axis": 5100000,
+      "end_on_axis": 6540000,
+      "device": {
+        "brand": "Shearwater",
+        "model": "Perdix 2",
+        "serial": "WALKP001",
+        "firmware": null,
+        "name": "P",
+        "dive_number": null
+      },
+      "depth_outline": {
+        "span": 1440000,
+        "values": [0, 600, 1200, 1140, 1080, 1020, 1080, 1140, 1200, 1110, 1020, 1080, 1140, 1200, 1140, 1080, 1020, 1110, 1200, 1140, 1080, 1020, 1080, 1140, 1200, 1110, 1020, 1080, 1140, 1200, 1140, 1080, 1020, 1110, 1200, 1140, 1080, 1020, 1080, 1140, 1200, 1110, 1020, 1080, 1140, 1200, 1140, 1080, 1020, 1110, 1200, 1140, 1080, 1020, 1080, 1140, 1200, 1110, 1020, 840, 660, 480, 240, 0]
+      }
+    }
+  ],
+  "merge_suggested": true
+}

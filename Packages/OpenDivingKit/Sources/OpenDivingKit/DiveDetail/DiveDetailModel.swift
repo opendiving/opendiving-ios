@@ -2,8 +2,8 @@ import Foundation
 import Observation
 
 /// One dive's page as it loads: the dive, then what it names — its trip, its course, its
-/// dive centre and the dives either side — each of which may fail without failing the page,
-/// as the web hides a link it could not resolve.
+/// dive centre, the dives either side and the dives a merge is offered over — each of which may
+/// fail without failing the page, as the web hides a link it could not resolve.
 ///
 /// A dive the phone has opened before shows at once from the account's cache while it is
 /// fetched behind; a fetch that fails leaves it standing, under ``lastUpdated``. While
@@ -29,6 +29,15 @@ public final class DiveDetailModel: AccountStoresObserver {
   public private(set) var course: CourseRead?
   public private(set) var contact: ContactRead?
   public private(set) var neighbors: DiveNeighbors?
+  /// The server's run of dives around this one, for a dive with a recording: the merge sheet's
+  /// rows, and whether the page suggests merging. Nil offline, as the merge needs the server.
+  public private(set) var mergeCandidates: DiveMergeCandidates?
+  /// *Keep them separate* is on its way.
+  public private(set) var isKeepingSeparate = false
+  /// Why the last *Keep them separate* changed nothing.
+  public private(set) var keepSeparateError: String?
+  /// What the page just did — merged dives, or kept them separate — until it shows another dive.
+  public private(set) var notice: String?
   /// A step of the pager is on its way; the dive being left stays on screen until it lands.
   public private(set) var isStepping = false
   /// When the phone's copy on screen was fetched: while the phone has no route, and once a read
@@ -84,10 +93,62 @@ public final class DiveDetailModel: AccountStoresObserver {
   /// Pull-to-refresh: the dive and what it names again. The dive on screen stays there, pager
   /// and all, until the answer lands, and when the refresh fails.
   public func refresh() async {
-    guard case .loaded(let shown) = phase, shown.uuid == diveUUID, !isStepping else {
-      return await load()
+    await reload(diveUUID)
+  }
+
+  /// The dive on screen read again in place where it is `uuid`, otherwise a step to it.
+  private func reload(_ uuid: UUID, notice: String? = nil) async {
+    guard case .loaded(let shown) = phase, shown.uuid == uuid, uuid == diveUUID, !isStepping
+    else { return await load(uuid, notice: notice) }
+    await load(uuid, refreshing: true, notice: notice)
+  }
+
+  /// Whether the server lists a dive to merge this one with, which is what offers *Merge*.
+  public var offersMerge: Bool {
+    guard let dives = mergeCandidates?.dives, dives.count >= 2 else { return false }
+    return dives.contains { $0.uuid == diveUUID }
+  }
+
+  /// The merge sheet to open over this dive, or nil while there is nothing to merge with.
+  public func mergeModel() -> DiveMergeModel? {
+    mergeCandidates.flatMap { DiveMergeModel(session: session, candidates: $0, diveUUID: diveUUID) }
+  }
+
+  /// The card below the hero, where the server suggests merging this dive with others.
+  public var mergeSuggestion: DiveMergeSuggestion? {
+    guard offersMerge, let mergeCandidates else { return nil }
+    return DiveMergeSuggestion.of(mergeCandidates)
+  }
+
+  /// *Keep them separate*: the server stops suggesting the merge, on this dive and on the others
+  /// it is likely one dive with, and the card goes.
+  public func keepSeparate() async {
+    let uuid = diveUUID
+    isKeepingSeparate = true
+    keepSeparateError = nil
+    defer { isKeepingSeparate = false }
+    do {
+      let answer = try await session.routedClient().keepDivesSeparate(uuid)
+      guard uuid == diveUUID else { return }
+      mergeCandidates = answer
+      notice = DiveMergeText.keptSeparate
+    } catch {
+      guard uuid == diveUUID else { return }
+      keepSeparateError = DiveMergeText.failure(
+        APIError(error), fallback: DiveMergeText.keepFailed)
     }
-    await load(diveUUID, refreshing: true)
+  }
+
+  /// A merge from this page landed: the page shows the dive that survived, which is often another
+  /// one, read again. The pager and the merge go until the dives around it are read again, since
+  /// the ones it absorbed no longer resolve.
+  public func merged(_ result: DiveMergeResult) async {
+    neighbors = nil
+    mergeCandidates = nil
+    await reload(
+      result.dive.uuid,
+      notice: DiveMergeText.merged(
+        count: result.removedDiveUuids.count + 1, survivor: result.dive.diveNumber))
   }
 
   /// Steps to a neighbouring dive in place.
@@ -103,13 +164,15 @@ public final class DiveDetailModel: AccountStoresObserver {
   }
 
   /// `refreshing` reads again the dive on screen, leaving it as it is meanwhile.
-  private func load(_ uuid: UUID, refreshing: Bool = false) async {
+  private func load(_ uuid: UUID, refreshing: Bool = false, notice: String? = nil) async {
     generation += 1
     let generation = generation
     if uuid != diveUUID { copyOutlivedRead = false }
     diveUUID = uuid
-    if !refreshing { neighbors = nil }
+    if !refreshing { (neighbors, mergeCandidates) = (nil, nil) }
     refreshError = nil
+    keepSeparateError = nil
+    self.notice = notice
     let onScreen = refreshing || showCached(uuid)
     if !onScreen {
       if case .loaded = phase { isStepping = true } else { phase = .loading }
@@ -154,10 +217,12 @@ public final class DiveDetailModel: AccountStoresObserver {
     async let course = dive.courseUuid.asyncMap { try? await client.course($0) }
     async let contact = dive.contactUuid.asyncMap { try? await client.contact($0) }
     async let neighbors = try? await client.neighbors(ofDive: uuid)
-    let related = await (trip, course, contact, neighbors)
+    async let candidates = Self.mergeCandidates(of: dive, client)
+    let related = await (trip, course, contact, neighbors, candidates)
     guard generation == self.generation else { return }
     (self.trip, self.course, self.contact) = (related.0 ?? nil, related.1 ?? nil, related.2 ?? nil)
     self.neighbors = related.3
+    mergeCandidates = related.4
     // A landed edit read back while the cards loaded is newer than this answer, and stays.
     guard let cache = cacheForAnswer(fetchedUnder: stores, session: session),
       (cache.dive(uuid)?.fetchedAt ?? .distantPast) <= answeredAt
@@ -165,6 +230,15 @@ public final class DiveDetailModel: AccountStoresObserver {
     cache.writeDive(
       AccountCache.Dive(dive: dive, trip: self.trip, course: self.course, contact: self.contact),
       fetchedAt: answeredAt)
+  }
+
+  /// Asks nothing for a dive with no recording: the server merges no hand-entered dive and lists
+  /// none for one.
+  private nonisolated static func mergeCandidates(
+    of dive: DiveReadWithMixtures, _ client: APIClient
+  ) async -> DiveMergeCandidates? {
+    guard !dive.recordings.isEmpty else { return nil }
+    return try? await client.mergeCandidates(ofDive: dive.uuid)
   }
 
   /// Reads the dive again while what is shown is the cache's copy or a failure to reach the

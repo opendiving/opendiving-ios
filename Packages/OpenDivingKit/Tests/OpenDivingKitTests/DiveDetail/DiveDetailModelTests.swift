@@ -90,6 +90,7 @@ struct DiveDetailModelTests {
       transport.requests.map(StubTransport.routeKey) == [
         "GET dive/\(other.uuidString.lowercased())",
         "GET dive/\(other.uuidString.lowercased())/neighbors",
+        "GET dive/\(other.uuidString.lowercased())/merge-candidates",
       ])
   }
 

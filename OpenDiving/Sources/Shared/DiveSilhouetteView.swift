@@ -2,20 +2,21 @@ import OpenDivingKit
 import SwiftUI
 
 /// A dive's depth curve as a shape to recognise rather than a chart to read, as the web draws
-/// it on a dive card: the curve in the text's colour over a fill fading down from it into
-/// whatever is behind, along ``DiveOutline``.
+/// it on a dive card: the curve in the text's colour, or `color`, over a fill fading down from it
+/// into whatever is behind, along ``DiveOutline``.
 struct DiveSilhouetteView: View {
   let depths: [Double]
+  var color = Color.primary
 
   var body: some View {
     ZStack {
       Silhouette(depths: depths, closed: true)
         .fill(
           LinearGradient(
-            colors: [Color.primary.opacity(0.45), Color.primary.opacity(0)], startPoint: .top,
+            colors: [color.opacity(0.45), color.opacity(0)], startPoint: .top,
             endPoint: .bottom))
       Silhouette(depths: depths, closed: false)
-        .stroke(Color.primary, style: StrokeStyle(lineWidth: 1, lineJoin: .round))
+        .stroke(color, style: StrokeStyle(lineWidth: 1, lineJoin: .round))
     }
     .accessibilityHidden(true)
   }

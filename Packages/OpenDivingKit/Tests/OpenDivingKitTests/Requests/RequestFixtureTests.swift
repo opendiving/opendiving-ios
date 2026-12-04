@@ -41,6 +41,11 @@ struct RequestFixtureTests {
     #expect(request.fromStartTime?.utcOffsetMinutes == 120)
   }
 
+  @Test func divesMerge() throws {
+    let request = try sendsItsFixture(DiveMergeRequest.self, "request-dives-merge")
+    #expect(request.diveUuids.count == 2)
+  }
+
   @Test func diveSiteCreate() throws {
     _ = try sendsItsFixture(DiveSiteCreate.self, "request-dive-site-create")
   }

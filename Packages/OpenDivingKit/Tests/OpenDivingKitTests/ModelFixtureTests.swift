@@ -159,6 +159,33 @@ struct ModelFixtureTests {
     #expect(neighbors.next == nil)
   }
 
+  @Test func mergeCandidates() throws {
+    let session = try KitFixture.roundTrip(DiveMergeCandidates.self, "dive-merge-candidates")
+    #expect(session.mergeSuggested)
+    #expect(session.dives.map(\.likelySameDive) == [true, true, true, true, true, true, false])
+    #expect(session.dives.map(\.surfaceTimeBefore) == [nil, 120, 60, 180, 240, 120, 2100])
+    #expect(session.dives.first?.device?.serial == "WALKP001")
+    #expect(session.dives.first?.depthOutline?.values.max() == 500)
+
+    let twoComputers = try KitFixture.roundTrip(
+      DiveMergeCandidates.self, "dive-merge-candidates-two-computers")
+    #expect(Set(twoComputers.dives.compactMap(\.device?.name)) == ["P", "O"])
+
+    let kept = try KitFixture.roundTrip(
+      DiveMergeCandidates.self, "dive-merge-candidates-kept-separate")
+    #expect(!kept.mergeSuggested)
+    #expect(kept.dives.allSatisfy { $0.likelySameDive })
+  }
+
+  @Test func mergeResult() throws {
+    let result = try KitFixture.roundTrip(DiveMergeResult.self, "dive-merge-result")
+    #expect(result.dive.diveNumber == 15)
+    #expect(
+      result.removedDiveUuids.map { $0.uuidString.lowercased() } == [
+        "01a24055-bfbb-7afd-8e10-a7c4c7b2ccc0"
+      ])
+  }
+
   @Test func trip() throws {
     let trip = try KitFixture.roundTrip(TripRead.self, "trip")
     #expect(trip.parts.first?.startDate == CalendarDate(year: 2026, month: 9, day: 6))
