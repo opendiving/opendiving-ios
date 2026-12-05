@@ -14,12 +14,12 @@ struct ProfileSeriesGrid: View {
     case readings(at: Double?, eventReach: Double)
   }
 
-  enum Style {
-    /// Labelled, each computer named in full, and every cell a switch.
+  enum Style: Equatable {
+    /// Every cell full size, the instant named over the labels.
     case full
-    /// The values alone under each computer's initials, for a column beside the plot. Nothing
-    /// in it switches: the column opens as a whole.
-    case compact
+    /// Beside the plot: the instant named over the computers, and each cell from small at
+    /// `openness` 0, the series fitting the screen's height, to full size at 1.
+    case pane(openness: Double)
   }
 
   /// Which rows are seen. Every part lays out every row, so two copies showing a part each
@@ -39,24 +39,42 @@ struct ProfileSeriesGrid: View {
   var part = Part.all
   /// Told how far below the grid's top its header ends, rule included.
   var onHeaderLaidOut: ((CGFloat) -> Void)?
+  /// Told how wide the column of labels is.
+  var onLabelsLaidOut: ((CGFloat) -> Void)?
+
+  @ScaledMetric(relativeTo: .caption) private var smallText = 12.0
+  @ScaledMetric(relativeTo: .subheadline) private var fullText = 15.0
+  @ScaledMetric(relativeTo: .caption2) private var cylinderText = 11.0
+  @ScaledMetric(relativeTo: .caption) private var smallIcon = 13.0
+  @ScaledMetric(relativeTo: .body) private var fullIcon = 17.0
 
   var body: some View {
     Grid(
-      alignment: style == .full ? .leading : .trailing, horizontalSpacing: 8,
-      verticalSpacing: style == .full ? 6 : 4
+      alignment: .leading, horizontalSpacing: Self.columnSpacing, verticalSpacing: grow(2, 6)
     ) {
-      if style == .compact {
+      if isPane {
         GridRow {
+          Text("Elapsed")
+            .font(.subheadline)
+            .foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .onGeometryChange(for: CGFloat.self, of: \.size.width) { onLabelsLaidOut?($0) }
+            .seen(part != .rows)
           Text(elapsed ?? "—")
-            .font(.caption)
+            .font(.system(size: grow(smallText, fullText), weight: .semibold))
             .monospacedDigit()
             .foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity)
             .seen(part != .rows)
             .gridCellColumns(chart.computers.count)
         }
       }
       GridRow {
-        if style == .full { title.seen(part != .rows) }
+        if isPane {
+          Color.clear.gridCellUnsizedAxes([.horizontal, .vertical])
+        } else {
+          title.seen(part != .rows)
+        }
         ForEach(chart.computers) { computer in
           heading(computer).seen(part != .rows)
         }
@@ -71,13 +89,11 @@ struct ProfileSeriesGrid: View {
         .gridCellUnsizedAxes(.horizontal)
       ForEach(chart.seriesKinds, id: \.self) { kind in
         GridRow {
-          if style == .full {
-            Text(kind.label(chart.units))
-              .font(.subheadline)
-              .fixedSize(horizontal: false, vertical: true)
-              .frame(maxWidth: .infinity, alignment: .leading)
-              .seen(part != .header)
-          }
+          Text(kind.label(chart.units))
+            .font(.subheadline)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .seen(part != .header)
           ForEach(chart.computers) { computer in
             cell(ProfileSeries(computer: computer.id, kind: kind), computer: computer)
               .seen(part != .header)
@@ -88,7 +104,27 @@ struct ProfileSeriesGrid: View {
     .coordinateSpace(.named(Self.space))
   }
 
+  /// A computer's column, from the pane's narrowest at `openness` 0 to full width at 1.
+  static func cellWidth(openness: Double) -> Double { 60 + 20 * openness }
+
+  static let columnSpacing = 8.0
+
   nonisolated private static let space = "ProfileSeriesGrid"
+
+  private var isPane: Bool {
+    if case .pane = style { true } else { false }
+  }
+
+  private var openness: Double {
+    if case .pane(let openness) = style { openness } else { 1 }
+  }
+
+  private var cellWidth: Double { Self.cellWidth(openness: openness) }
+
+  /// `small` at the pane's narrowest, `full` at its widest and in the full style.
+  private func grow(_ small: Double, _ full: Double) -> Double {
+    small + (full - small) * openness
+  }
 
   /// `12:34` at the instant read, nil before one is.
   private var elapsed: String? {
@@ -115,46 +151,41 @@ struct ProfileSeriesGrid: View {
     }
   }
 
-  @ViewBuilder
   private func heading(_ computer: ProfileComputer) -> some View {
     let isMuted = !chart.series(of: computer.id).contains(where: shown.contains)
-    let color = isMuted ? AnyShapeStyle(.secondary) : AnyShapeStyle(Color.accentText)
-    switch style {
-    case .full:
-      Button {
-        shown = chart.toggling(computer: computer.id, in: shown)
-      } label: {
-        VStack(spacing: 2) {
-          Image(.diveComputer)
-          Text(computer.name)
-            .font(.caption)
-            .multilineTextAlignment(.center)
-            .fixedSize(horizontal: false, vertical: true)
-          if isReading { key(computer) }
-        }
-        .frame(width: Self.cellWidth)
-        .frame(minHeight: 44)
-        .foregroundStyle(color)
+    return Button {
+      shown = chart.toggling(computer: computer.id, in: shown)
+    } label: {
+      VStack(spacing: 2) {
+        // Sized by its font: the generated symbols carry the medium scale only, and draw
+        // nothing at small.
+        Image(.diveComputer)
+          .font(.system(size: grow(smallIcon, fullIcon)))
+        name(computer)
+        if isReading { key(computer) }
       }
-      .buttonStyle(.plain)
-      .accessibilityLabel(computer.name)
-      .accessibilityValue(isMuted ? "Nothing shown" : "")
-      .accessibilityHint("Switches all of this computer's series")
-    case .compact:
-      VStack(alignment: .trailing, spacing: 2) {
-        HStack(spacing: 2) {
-          // Unscaled: the generated symbols carry the medium scale only, and draw nothing at small.
-          Image(.diveComputer)
-          Text(computer.initials)
-            .lineLimit(1)
-        }
-        .font(.caption)
-        .fontWeight(.semibold)
-        key(computer)
+      .frame(width: cellWidth)
+      .frame(minHeight: grow(0, 44))
+      .foregroundStyle(isMuted ? AnyShapeStyle(.secondary) : AnyShapeStyle(Color.accentText))
+    }
+    .buttonStyle(.plain)
+    .accessibilityLabel(computer.name)
+    .accessibilityValue(isMuted ? "Nothing shown" : "")
+    .accessibilityHint("Switches all of this computer's series")
+  }
+
+  @ViewBuilder
+  private func name(_ computer: ProfileComputer) -> some View {
+    let name = Text(computer.name).font(.caption)
+    if isPane {
+      // On one line, shrunk to the column, so the header holds its height as the pane opens;
+      // the initials fade into the name as the column grows to room for it.
+      ZStack {
+        Text(computer.initials).font(.caption).opacity(1 - openness)
+        name.lineLimit(1).minimumScaleFactor(0.5).opacity(openness)
       }
-      .foregroundStyle(color)
-      .accessibilityElement(children: .ignore)
-      .accessibilityLabel(computer.name)
+    } else {
+      name.multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
     }
   }
 
@@ -186,15 +217,9 @@ struct ProfileSeriesGrid: View {
       }
     case .readings(let at, let eventReach):
       if let reading = chart.reading(of: series, at: at, eventReach: eventReach) {
-        if style == .full {
-          switchCell(series, computer: computer, isOn: isOn, value: spoken(reading)) {
-            readingView(reading, kind: series.kind, isOn: isOn)
-              .padding(.vertical, 4)
-          }
-        } else {
+        switchCell(series, computer: computer, isOn: isOn, value: spoken(reading)) {
           readingView(reading, kind: series.kind, isOn: isOn)
-            // Wide enough for most readings, so the column holds still under a moving finger.
-            .frame(minWidth: Self.compactWidth, alignment: .trailing)
+            .padding(.vertical, grow(0, 4))
         }
       } else {
         unrecorded(series, computer: computer)
@@ -206,20 +231,15 @@ struct ProfileSeriesGrid: View {
     _ series: ProfileSeries, computer: ProfileComputer, isOn: Bool, value: String?,
     @ViewBuilder label: () -> some View
   ) -> some View {
-    Button {
+    let shape = RoundedRectangle(cornerRadius: grow(6, 8))
+    return Button {
       shown.formSymmetricDifference([series])
     } label: {
       label()
-        .frame(width: Self.cellWidth)
-        .frame(minHeight: 36)
-        .background(
-          RoundedRectangle(cornerRadius: 8)
-            .fill(isOn ? Color(.tertiarySystemFill) : .clear)
-        )
-        .overlay(
-          RoundedRectangle(cornerRadius: 8)
-            .strokeBorder(Color(.separator), lineWidth: isOn ? 0 : 1)
-        )
+        .frame(width: cellWidth)
+        .frame(minHeight: grow(22, 36))
+        .background(shape.fill(isOn ? Color(.tertiarySystemFill) : .clear))
+        .overlay(shape.strokeBorder(Color(.separator), lineWidth: isOn ? 0 : 1))
         .contentShape(Rectangle())
     }
     .buttonStyle(.plain)
@@ -228,34 +248,36 @@ struct ProfileSeriesGrid: View {
     .accessibilityAddTraits(isOn ? .isSelected : [])
   }
 
-  @ViewBuilder
   private func unrecorded(_ series: ProfileSeries, computer: ProfileComputer) -> some View {
     Text("—")
-      .font(style == .full ? .body : .caption)
+      .font(.system(size: grow(smallText, fullText)))
       .foregroundStyle(.tertiary)
-      .frame(width: style == .full ? Self.cellWidth : nil)
+      .frame(width: cellWidth)
       .accessibilityLabel(series.kind.label(chart.units) + ", not recorded by " + computer.name)
   }
 
   /// A series' reading in its channel's colour while it is plotted, and grey while it is not.
+  /// What only a full-size cell has room for — a cylinder's name, a marker's words — grows in
+  /// with the cell.
   @ViewBuilder
   private func readingView(_ reading: ProfileSeriesReading, kind: ProfileSeries.Kind, isOn: Bool)
     -> some View
   {
     switch reading {
     case .values(let values):
-      VStack(alignment: style == .full ? .center : .trailing, spacing: 0) {
+      VStack(spacing: 0) {
         ForEach(values) { value in
-          if style == .full, let cylinder = value.cylinder {
+          if let cylinder = value.cylinder, openness >= Self.grownIn {
             Text(cylinder)
-              .font(.caption2)
+              .font(.system(size: cylinderText * openness))
               .foregroundStyle(.secondary)
+              .opacity(openness)
           }
           Text(value.text ?? "—")
-            .font(style == .full ? .subheadline : .caption)
-            .fontWeight(.semibold)
+            .font(.system(size: grow(smallText, fullText), weight: .semibold))
             .monospacedDigit()
             .lineLimit(1)
+            .minimumScaleFactor(0.7)
             .foregroundStyle(
               value.text == nil
                 ? AnyShapeStyle(.tertiary)
@@ -263,24 +285,28 @@ struct ProfileSeriesGrid: View {
         }
       }
     case .marker(let event?):
-      HStack(spacing: 4) {
+      HStack(spacing: 4 * openness) {
         Image(systemName: event.systemImage)
           .imageScale(.small)
           .foregroundStyle(isOn ? AnyShapeStyle(event.color) : AnyShapeStyle(.secondary))
-        if style == .full {
+        if openness >= Self.grownIn {
           Text(event.text)
-            .font(.caption)
+            .font(.system(size: smallText * openness))
             .lineLimit(2)
             .foregroundStyle(isOn ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondary))
+            .opacity(openness)
         }
       }
-      .padding(.horizontal, style == .full ? 4 : 0)
+      .padding(.horizontal, 4 * openness)
     case .marker(nil):
       Text("—")
-        .font(style == .full ? .subheadline : .caption)
+        .font(.system(size: grow(smallText, fullText)))
         .foregroundStyle(.tertiary)
     }
   }
+
+  /// How open the pane is before a full-size cell's extras start growing in.
+  private static let grownIn = 0.1
 
   private func spoken(_ reading: ProfileSeriesReading) -> String {
     switch reading {
@@ -291,9 +317,6 @@ struct ProfileSeriesGrid: View {
     case .marker(let event): event?.text ?? "no marker near"
     }
   }
-
-  private static let cellWidth = 80.0
-  private static let compactWidth = 56.0
 }
 
 extension View {
@@ -359,7 +382,7 @@ struct ProfileSeriesSwatch: View {
       chart: .preview, shown: $shown, content: .readings(at: 1_800_000, eventReach: 30_000))
     ProfileSeriesGrid(
       chart: .preview, shown: $shown, content: .readings(at: 1_800_000, eventReach: 30_000),
-      style: .compact
+      style: .pane(openness: 0)
     )
     .fixedSize()
   }

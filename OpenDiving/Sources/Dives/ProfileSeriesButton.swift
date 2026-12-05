@@ -27,8 +27,6 @@ struct ProfileSeriesButton: View {
       }
       .presentationDetents([.medium, .large])
       .presentationDragIndicator(.visible)
-      // The page stays live above the pane, so each switch shows on the plot as it is made.
-      .presentationBackgroundInteraction(.enabled(upThrough: .medium))
     }
   }
 }

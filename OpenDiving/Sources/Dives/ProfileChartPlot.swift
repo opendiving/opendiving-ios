@@ -30,8 +30,12 @@ struct ProfileChartPlot: View {
   @State private var zoom: ProfileTimeWindow?
   /// Two fingers on the plot: the window they landed on, and how far across it.
   @State private var fingers: (window: ProfileTimeWindow, from: Double)?
+  /// The full screen's grid pulled open over the plot, on its side.
+  @State private var isPaneOpen = false
 
   @Environment(\.verticalSizeClass) private var verticalSizeClass
+  /// How tall an axis number is, to tell which of them fit the plot's height.
+  @ScaledMetric(relativeTo: .caption2) private var axisLabelHeight = 13.0
 
   var body: some View {
     let layout = chart.layout(showing: shown)
@@ -84,13 +88,20 @@ struct ProfileChartPlot: View {
       Group {
         if verticalSizeClass == .compact {
           HStack(alignment: .top, spacing: 8) {
-            ProfileReadoutPane(chart: chart, shown: $shown, at: at, eventReach: eventReach)
-              // Over the plot once it opens.
-              .zIndex(1)
+            ProfileReadoutPane(
+              chart: chart, shown: $shown, isOpen: $isPaneOpen, at: at, eventReach: eventReach
+            )
+            // Over the plot once it opens.
+            .zIndex(1)
             VStack(alignment: .trailing, spacing: Self.underControls) {
               controls
               plot.frame(maxHeight: .infinity)
             }
+            .simultaneousGesture(
+              TapGesture().onEnded {
+                withAnimation(.snappy(duration: 0.25)) { isPaneOpen = false }
+              },
+              isEnabled: isPaneOpen)
           }
         } else {
           VStack(alignment: .trailing, spacing: 0) {
@@ -171,6 +182,7 @@ struct ProfileChartPlot: View {
     let right = layout.rightLabels.map { label in
       AxisLabel(y: bands.y(label.position, panel: nil), text: label.text, under: label.under)
     }
+    let fit = fitted(left: left, rows: rows, right: right, bands: bands)
     let leftColor = layout.placement.left?.color ?? .secondary
     let rightColor = layout.placement.right?.color ?? .secondary
     let underColor = layout.placement.underRight?.color ?? .secondary
@@ -254,23 +266,24 @@ struct ProfileChartPlot: View {
       }
     }
     .chartYAxis {
-      AxisMarks(position: .leading, values: left.map(\.y)) { value in
+      AxisMarks(position: .leading, values: fit.left.map(\.y)) { value in
         AxisGridLine()
         AxisValueLabel(collisionResolution: .disabled) {
-          Text(left[value.index].text).foregroundStyle(leftColor)
+          Text(fit.left[value.index].text).foregroundStyle(leftColor)
         }
       }
       AxisMarks(position: .leading, values: rows.map(\.y)) { value in
         AxisGridLine()
         AxisValueLabel(collisionResolution: .disabled) {
-          Text(rows[value.index].text).font(.caption2).foregroundStyle(.secondary)
+          Text(fit.rows[value.index] ? rows[value.index].text : "")
+            .font(.caption2).foregroundStyle(.secondary)
         }
       }
-      AxisMarks(position: .trailing, values: right.map(\.y)) { value in
+      AxisMarks(position: .trailing, values: fit.right.map(\.y)) { value in
         AxisValueLabel(collisionResolution: .disabled) {
           VStack(alignment: .leading, spacing: 0) {
-            Text(right[value.index].text).foregroundStyle(rightColor)
-            if let under = right[value.index].under {
+            Text(fit.right[value.index].text).foregroundStyle(rightColor)
+            if let under = fit.right[value.index].under {
               Text(under).foregroundStyle(underColor)
             }
           }
@@ -283,6 +296,40 @@ struct ProfileChartPlot: View {
       .accessibilityElement(children: .ignore)
       .accessibilityLabel(layout.summary())
   }
+
+  /// The numbers that fit the chart's height without one overlapping another. On the leading
+  /// edge each row's top number goes first, then the depth plot's from the top, which thin to
+  /// every second or third with their gridlines, then each row's bottom number; a row keeps
+  /// both its rules. On the trailing edge the numbers go from the top, two lines tall where
+  /// another scale's is under one.
+  private func fitted(left: [AxisLabel], rows: [AxisLabel], right: [AxisLabel], bands: Bands)
+    -> (left: [AxisLabel], rows: [Bool], right: [AxisLabel])
+  {
+    guard plotFrame.height > 0 else { return (left, rows.map { _ in true }, right) }
+    let scale = plotFrame.height / bands.total
+    func extent(_ label: AxisLabel) -> ClosedRange<Double> {
+      let middle = (bands.total - label.y) * scale
+      let half = axisLabelHeight * (label.under == nil ? 1 : 2) / 2
+      return (middle - half)...(middle + half)
+    }
+    // Each row's two numbers, its top then its bottom.
+    let tops = stride(from: 0, to: rows.count, by: 2).map { rows[$0] }
+    let bottoms = stride(from: 1, to: rows.count, by: 2).map { rows[$0] }
+    let edge = left.sorted { $0.y > $1.y }
+    let leading = AxisLabelFit.drawn((tops + edge + bottoms).map(extent), gap: Self.labelGap)
+    let rowsDrawn = rows.indices.map { index in
+      index.isMultiple(of: 2) ? leading[index / 2] : leading[tops.count + edge.count + index / 2]
+    }
+    let trailing = right.sorted { $0.y > $1.y }
+    let trailingDrawn = AxisLabelFit.drawn(trailing.map(extent), gap: Self.labelGap)
+    return (
+      zip(edge, leading[tops.count..<(tops.count + edge.count)]).filter(\.1).map(\.0),
+      rowsDrawn,
+      zip(trailing, trailingDrawn).filter(\.1).map(\.0)
+    )
+  }
+
+  private static let labelGap = 2.0
 
   /// The chart's zoom, on its own because in the chain above it takes the expression past what
   /// the type-checker in the oldest Xcode CI builds with will finish.

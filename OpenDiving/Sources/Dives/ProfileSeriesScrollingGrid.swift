@@ -12,6 +12,8 @@ struct ProfileSeriesScrollingGrid: View {
   var padding = EdgeInsets()
   /// At the grid's own width rather than the width offered.
   var hugsWidth = false
+  /// Told how wide the grid's column of labels is.
+  var onLabelsLaidOut: ((CGFloat) -> Void)?
 
   /// Where the header ends, padding and rule included.
   @State private var headerHeight = 0.0
@@ -37,7 +39,8 @@ struct ProfileSeriesScrollingGrid: View {
   private func grid(_ part: ProfileSeriesGrid.Part) -> some View {
     ProfileSeriesGrid(
       chart: chart, shown: $shown, content: content, style: style, part: part,
-      onHeaderLaidOut: part == .header ? { headerHeight = padding.top + $0 } : nil
+      onHeaderLaidOut: part == .header ? { headerHeight = padding.top + $0 } : nil,
+      onLabelsLaidOut: part == .header ? onLabelsLaidOut : nil
     )
     .padding(padding)
   }
