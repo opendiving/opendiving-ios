@@ -369,6 +369,16 @@ extension DiveDetailContent {
     return figures
   }
 
+  /// `Started 11:05 · clock 1h ahead`: the recording's own start where it is not the dive's, and
+  /// how far its clock read from the dive's time where the server says it did.
+  private static func started(_ recording: RecordingRead, diveStart: DiveTimestamp) -> String? {
+    let start = recording.startedAt.flatMap {
+      $0 == diveStart ? nil : "Started " + DateText.diveTime($0)
+    }
+    guard let apart = DateText.clockApart(seconds: recording.clockAhead ?? 0) else { return start }
+    return start.map { $0 + " · clock " + apart } ?? "Clock " + apart
+  }
+
   static func recording(
     _ recording: RecordingRead, diveStart: DiveTimestamp, isOneOfMany: Bool,
     timeZone: TimeZone = .current, now: Date? = Date()
@@ -399,9 +409,7 @@ extension DiveDetailContent {
       readouts: RecordingLabels.readouts(
         cnsStart: recording.cnsStart, cnsEnd: recording.cnsEnd, otuStart: recording.otuStart,
         otuEnd: recording.otuEnd, surfacePressureBar: recording.surfacePressureBar),
-      started: recording.startedAt.flatMap {
-        $0 == diveStart ? nil : "Started " + DateText.diveTime($0)
-      },
+      started: started(recording, diveStart: diveStart),
       firmware: device?.firmware.flatMap { $0.isEmpty ? nil : "Firmware " + $0 },
       uploaded: uploadedAt.map(uploaded),
       noFileKept: DiveDetailText.noFileKeptSentence(

@@ -11,6 +11,8 @@ public struct DiveMergeRow: Hashable, Sendable, Identifiable {
   public let figures: String
   /// `Shearwater Perdix 2 · WALKP001 (P)`, where the rows come from more than one computer.
   public let device: String?
+  /// `Clock 1h ahead of this dive's`, where the server placed the row by its depth line.
+  public let clock: String?
   /// The dive the sheet was opened from, whose row never leaves the span.
   public let isCurrent: Bool
   public let isChecked: Bool
@@ -21,9 +23,13 @@ public struct DiveMergeRow: Hashable, Sendable, Identifiable {
   /// Number, start with its day, time in the water and depth.
   public let accessibilityLabel: String
 
-  /// The day the list's first row starts on, which heads the list: `Nov 20, 2026`.
+  /// The day the list's first row starts on, on the clock of the dive asked about, which heads
+  /// the list: `Nov 20, 2026`.
   public static func day(_ rows: [DiveMergeCandidate], today: CalendarDate? = .today()) -> String? {
-    rows.first.map { DateText.diveDate($0.startTime, relativeTo: today) }
+    rows.first.map {
+      let days = Int((DiveMergeAxis.onAskedClock($0) / 86_400).rounded(.down))
+      return DateText.diveDate(.day(CalendarDate(daysSinceEpoch: days)), relativeTo: today)
+    }
   }
 
   /// Every row of `rows`, checked where `span` holds it.
@@ -41,19 +47,23 @@ public struct DiveMergeRow: Hashable, Sendable, Identifiable {
       if let depth = row.maxDepth { figures.append(UnitFormat.depth(depth, units, decimals: 0)) }
       let measured = figures.joined(separator: " · ")
       let surface = row.surfaceTimeBefore ?? 0
+      let clock = DateText.clockApart(seconds: row.clockAhead ?? 0).map {
+        "Clock \($0) of this dive's"
+      }
       return DiveMergeRow(
         id: row.uuid,
         number: "#\(row.diveNumber)",
         start: day == firstDay ? time : "\(day), \(time)",
         figures: measured,
         device: labelsDevices ? DiveMergeAxis.device(row) : nil,
+        clock: clock,
         isCurrent: index == current,
         isChecked: span.contains(index),
         surfaceBefore: index > 0 && surface > 0 ? DiveMergeText.surfaceTime(seconds: surface) : nil,
         isBoundary: index > 0 && rows[index - 1].likelySameDive != row.likelySameDive,
         accessibilityLabel:
           "#\(row.diveNumber), \(DateText.diveDateTime(row.startTime, relativeTo: today)), "
-          + measured)
+          + measured + (clock.map { ", " + $0 } ?? ""))
     }
   }
 }

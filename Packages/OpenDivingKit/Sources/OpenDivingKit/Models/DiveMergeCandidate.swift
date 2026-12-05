@@ -15,6 +15,10 @@ public struct DiveMergeCandidate: Codable, Hashable, Sendable, Identifiable {
   /// Where its recordings start on one axis the rows share, in milliseconds from the earliest.
   public let startOnAxis: Int
   public let endOnAxis: Int
+  /// Seconds this dive's clock read ahead of the dive asked about's, negative behind; not 0 only
+  /// on a row the server placed by its depth line. ``startTime`` is the dive's own clock and
+  /// ``startOnAxis`` already takes this away. Nil from a server that predates it, which reads as 0.
+  public let clockAhead: Int?
   /// The device of the recording ``depthOutline`` is drawn from, or of the primary recording.
   public let device: RecordingDevice?
   public let depthOutline: DepthOutline?

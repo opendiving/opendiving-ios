@@ -75,6 +75,7 @@
       },
       "salinity": null,
       "started_at": "2026-10-02T14:19:52.810000+03:00",
+      "clock_ahead": 0,
       "files": [
         {
           "uuid": "01a10217-4287-7034-a4ca-c1053ac50c5b",

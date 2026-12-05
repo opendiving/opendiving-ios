@@ -179,4 +179,16 @@ struct DateTextTimeZoneTests {
         == "Apr 4, 2021, 10:04")
     #expect(DateText.date(CalendarDate(iso8601: "2024-06-01")!) == "Jun 1, 2024")
   }
+
+  // MARK: A clock apart
+
+  @Test func aClockApartReadsInWholeMinutesHoursAndDays() {
+    #expect(DateText.clockApart(seconds: 3_600) == "1h ahead")
+    #expect(DateText.clockApart(seconds: -2_700) == "45min behind")
+    #expect(DateText.clockApart(seconds: 259_200) == "3 days ahead")
+    #expect(DateText.clockApart(seconds: 90_061) == "1 day 1h 1min ahead")
+    #expect(DateText.clockApart(seconds: -3_629) == "1h behind")
+    #expect(DateText.clockApart(seconds: 0) == nil)
+    #expect(DateText.clockApart(seconds: 29) == nil)
+  }
 }

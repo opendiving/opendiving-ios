@@ -207,6 +207,10 @@ public enum ImportChangeRow: Hashable, Sendable {
     "salinity": Member(
       "Salinity", worded { VocabularyLabels.labelOrFallback(RecordingLabels.salinities, $0) }),
     "started_at": Member("Start", when),
+    "clock_ahead": Member("Clock") { value, _ in
+      value.integer.map { DateText.clockApart(seconds: $0) ?? "Same as the dive's" }
+        ?? value.asSent
+    },
     "cns_start": Member("CNS at the start", percent),
     "cns_end": Member("CNS at the end", percent),
     "otu_start": Member("OTU at the start", plain),
