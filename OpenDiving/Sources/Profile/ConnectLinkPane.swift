@@ -534,7 +534,7 @@ private struct ConnectLinkMorphScene<Pane: View, Camera: View>: View {
         // With no code to unfold into, the icon fades as the glass grows.
         ConnectQRIcon()
           .placed(icon)
-          .opacity(1 - min(progress / 0.3, 1))
+          .opacity(1 - min(Double(progress) / 0.3, 1))
           .allowsHitTesting(false)
           .accessibilityHidden(true)
       }
