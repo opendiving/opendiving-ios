@@ -1,18 +1,26 @@
 /// A ``ProfileChart`` with a selection applied: each shown line on its scale, the depth
-/// plot's labelled edges and the rows under it.
+/// plot's labelled edges, the rows under it and the markers.
 public struct ProfileChartLayout: Hashable, Sendable {
   public var placement: ProfileScalePlacement
   /// The shown lines, in the chart's order.
   public var shown: [ProfilePlottedLine]
+  /// The markers of each computer whose markers are shown.
+  public var events: [ProfileChartEvent]
+  public var computers: [ProfileComputer]
   public var units: UnitPreferences
   public var duration: Int
 
-  init(chart: ProfileChart, visible: Set<ProfileChannel>) {
+  init(chart: ProfileChart, showing selection: Set<ProfileSeries>) {
     units = chart.units
     duration = chart.duration
-    let placement = ProfileScalePlacement(shown: visible)
+    computers = chart.computers
+    func isShown(_ computer: Int, _ kind: ProfileSeries.Kind) -> Bool {
+      selection.contains(ProfileSeries(computer: chart.computers[computer].id, kind: kind))
+    }
+    let lines = chart.lines.filter { isShown($0.computer, .channel($0.channel)) }
+    events = chart.events.filter { isShown($0.computer, .markers) }
+    let placement = ProfileScalePlacement(shown: Set(lines.map(\.channel)))
     self.placement = placement
-    let lines = chart.lines.filter { visible.contains($0.channel) }
 
     // A row's scale is fitted to the channels shown on it, unlike depth's: a hidden
     // gradient factor in the thousands would otherwise flatten a CNS of 23 %.
@@ -95,14 +103,66 @@ public struct ProfileChartLayout: Hashable, Sendable {
           offScale: value < plotted.domain.min || value > plotted.domain.max)
       }
       return ProfileReadout(
-        id: line.id, label: line.label, channel: line.channel, panelIndex: plotted.panelIndex,
-        sample: sample)
+        id: line.id, label: line.label, channel: line.channel, computer: line.computer,
+        panelIndex: plotted.panelIndex, sample: sample)
     }
   }
 
+  /// ``readouts(at:)`` as a table: a column per computer with a line shown, in the chart's
+  /// order, and a row per label, so one cylinder or one channel read from two computers is
+  /// one row. A computer's second line of one label takes a row of its own.
+  public func readoutTable(at: Double?) -> ProfileReadoutTable {
+    let readouts = readouts(at: at)
+    let columns = Set(readouts.map(\.computer)).sorted()
+    var rows: [ProfileReadoutTable.Row] = []
+    var occurrences: [String: Int] = [:]
+    for readout in readouts {
+      let key = "\(readout.computer) \(readout.label)"
+      let occurrence = occurrences[key, default: 0]
+      occurrences[key] = occurrence + 1
+      let id = occurrence == 0 ? readout.label : "\(readout.label) \(occurrence + 1)"
+      let column = columns.firstIndex(of: readout.computer) ?? 0
+      if let row = rows.firstIndex(where: { $0.id == id }) {
+        rows[row].cells[column] = readout
+      } else {
+        var cells = [ProfileReadout?](repeating: nil, count: columns.count)
+        cells[column] = readout
+        rows.append(
+          ProfileReadoutTable.Row(
+            id: id, label: readout.label, channel: readout.channel,
+            panelIndex: readout.panelIndex, cells: cells))
+      }
+    }
+    return ProfileReadoutTable(columns: columns.map { computers[$0] }, rows: rows)
+  }
+
+  /// The shown marker nearest `at` within `tolerance` milliseconds, a tie going to the
+  /// earlier, compared on time rather than on list order.
+  public func event(near at: Double, within tolerance: Double) -> ProfileChartEvent? {
+    var best: ProfileChartEvent?
+    var bestDelta = Double.infinity
+    for event in events {
+      let delta = abs(Double(event.time) - at)
+      guard delta <= tolerance else { continue }
+      if best == nil || delta < bestDelta || (delta == bestDelta && event.time < best!.time) {
+        best = event
+        bestDelta = delta
+      }
+    }
+    return best
+  }
+
+  /// What a marker says, led by its computer's initials where more than one computer's
+  /// markers are shown: `P3 · Safety stop`.
+  public func markerText(_ event: ProfileChartEvent) -> String {
+    guard Set(events.map(\.computer)).count > 1 else { return event.text }
+    return computers[event.computer].initials + " · " + event.text
+  }
+
   /// What the chart shows, in a sentence for VoiceOver: the span, each shown channel's
-  /// telling extreme at its own decimals, and the markers when they are on.
-  public func summary(events: [ProfileChartEvent]) -> String {
+  /// telling extreme at its own decimals over every computer it is shown from, and the
+  /// markers when they are on.
+  public func summary() -> String {
     var parts = [
       "Dive profile over "
         + DiveProfileMath.formatElapsedSpoken(milliseconds: Double(duration))
@@ -305,7 +365,26 @@ public struct ProfileReadout: Hashable, Sendable, Identifiable {
   public var id: String
   public var label: String
   public var channel: ProfileChannel
+  /// Which of the chart's ``ProfileChart/computers`` recorded the line.
+  public var computer: Int
   public var panelIndex: Int?
   /// Nil where the line recorded nothing near enough to quote: the row stays, with a dash.
   public var sample: Sample?
+}
+
+/// The readings at one instant, a row per series and a column per computer.
+public struct ProfileReadoutTable: Hashable, Sendable {
+  public var columns: [ProfileComputer]
+  public var rows: [Row]
+
+  public struct Row: Hashable, Sendable, Identifiable {
+    public var id: String
+    /// `Depth`, `Tank pressure (tank 2)`.
+    public var label: String
+    public var channel: ProfileChannel
+    /// The row under the depth plot the series is drawn in, or nil for the depth plot.
+    public var panelIndex: Int?
+    /// One per column: nil where that computer shows no such line.
+    public var cells: [ProfileReadout?]
+  }
 }

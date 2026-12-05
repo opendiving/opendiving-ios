@@ -48,7 +48,15 @@ struct ProfileChartTests {
   private func chart(
     _ profile: RecordingProfileRead, units: UnitPreferences = .metric, cylinders: [Int?] = []
   ) -> ProfileChart {
-    ProfileChart(profile: profile, units: units, cylinders: cylinders)
+    ProfileChart(
+      recordings: [ProfileRecording(computer: computer(0), start: 0, profile: profile)],
+      units: units, cylinders: cylinders)
+  }
+
+  private func computer(_ position: Int, _ name: String = "Perdix 3") -> ProfileComputer {
+    ProfileComputer(
+      id: UUID(uuidString: "00000000-0000-0000-0000-00000000000\(position)")!, name: name,
+      initials: RecordingLabels.initials(name), position: position)
   }
 
   // MARK: The cut at the dive's end — `dive-profile.ts:666-701`
@@ -105,8 +113,8 @@ struct ProfileChartTests {
 
     #expect(
       built.lines.map(\.id) == [
-        "depth", "ceiling", "temperature", "pressure-0", "pressure-1", "heart_rate", "ndl",
-        "tts", "cns", "surface_gradient_factor", "gradient_factor",
+        "0/depth", "0/ceiling", "0/temperature", "0/pressure-0", "0/pressure-1", "0/heart_rate",
+        "0/ndl", "0/tts", "0/cns", "0/surface_gradient_factor", "0/gradient_factor",
       ])
     #expect(
       built.lines.map(\.label)[3...4] == ["Tank pressure (tank 1)", "Tank pressure (tank 2)"])
@@ -464,10 +472,10 @@ struct ProfileChartTests {
           marker(0, "gas_switch", gas: 0), marker(497_000, nil, label: "NoDecoTime"),
           marker(2_075_000, "gas_switch", gas: 1),
         ]))
-    #expect(built.event(near: 480_000, within: 40_000)?.text == "NoDecoTime")
-    #expect(built.event(near: 1_280_000, within: 40_000) == nil)
-    #expect(built.event(near: 300_000, within: 600_000)?.time == 497_000)
-    #expect(built.event(near: 200_000, within: 600_000)?.time == 0)
+    #expect(built.layout(hiding: []).event(near: 480_000, within: 40_000)?.text == "NoDecoTime")
+    #expect(built.layout(hiding: []).event(near: 1_280_000, within: 40_000) == nil)
+    #expect(built.layout(hiding: []).event(near: 300_000, within: 600_000)?.time == 497_000)
+    #expect(built.layout(hiding: []).event(near: 200_000, within: 600_000)?.time == 0)
   }
 
   @Test func aTieGoesToTheEarlierMarker() throws {
@@ -475,7 +483,7 @@ struct ProfileChartTests {
       try profile(
         duration: 300_000, depth: Series(times: [0, 300_000], values: [0, 0]),
         events: [marker(200_000, "bookmark"), marker(100_000, "bookmark")]))
-    #expect(built.event(near: 150_000, within: 60_000)?.time == 100_000)
+    #expect(built.layout(hiding: []).event(near: 150_000, within: 60_000)?.time == 100_000)
   }
 
   // MARK: Time axis and summary
@@ -576,15 +584,151 @@ struct ProfileChartTests {
         events: [marker(5_000, "gas_switch", gas: 0)]))
     let layout = built.layout(hiding: [.temperature])
     #expect(
-      layout.summary(events: built.events)
+      layout.summary()
         == "Dive profile over 10min, maximum depth 18.3 meters, markers: Dive started at 0min.")
+  }
+
+  // MARK: Several computers on one axis
+
+  /// A Perdix 3 from the start with depth, temperature, one cylinder and a marker; a Suunto
+  /// Ocean 20 s later with depth, temperature, a second cylinder and a heart rate.
+  private func twoComputers() throws -> ProfileChart {
+    let perdix = try profile(
+      duration: 60_000,
+      depth: Series(times: tenSeconds, values: [0, 500, 1000, 1500, 1000, 500, 0]),
+      temperature: Series(times: tenSeconds, values: [2400, 2300, 2200, 2100, 2200, 2300, 2400]),
+      pressures: [(1, Series(times: tenSeconds, values: [2000, 1900, 1800, 1700, 1600, 1500, 1400]))],
+      events: [marker(30_000, "safety_stop")])
+    let ocean = try profile(
+      duration: 60_000,
+      depth: Series(times: tenSeconds, values: [0, 1000, 2000, 3000, 2000, 1000, 0]),
+      temperature: Series(times: tenSeconds, values: [2500, 2400, 2300, 2200, 2300, 2400, 2500]),
+      pressures: [(2, Series(times: tenSeconds, values: [2000, 1950, 1900, 1850, 1800, 1750, 1700]))],
+      heartRate: Series(times: tenSeconds, values: [72, 80, 88, 86, 84, 78, 74]),
+      events: [marker(10_000, "bookmark")])
+    return ProfileChart(
+      recordings: [
+        ProfileRecording(computer: computer(0), start: 0, profile: perdix),
+        ProfileRecording(computer: computer(1, "Suunto Ocean"), start: 20_000, profile: ocean),
+      ],
+      units: .metric, cylinders: [1, 2])
+  }
+
+  @Test func eachRecordingIsPlacedOnTheSharedAxis() throws {
+    let built = try twoComputers()
+    #expect(built.duration == 80_000)
+    let depths = built.lines.filter { $0.channel == .depth }
+    #expect(depths.map(\.computer) == [0, 1])
+    #expect(depths[1].series.times.first == 20_000)
+    #expect(depths[1].series.times.last == 80_000)
+    #expect(built.events.map(\.time) == [30_000, 30_000])
+    #expect(built.events.map(\.computer) == [0, 1])
+  }
+
+  @Test func linesRunAChannelAtATimeEachComputerInTurn() throws {
+    #expect(
+      try twoComputers().lines.map(\.id) == [
+        "0/depth", "1/depth", "0/temperature", "1/temperature", "0/pressure-0", "1/pressure-0",
+        "1/heart_rate",
+      ])
+  }
+
+  /// Fixed over both computers, so switching one off moves nothing else.
+  @Test func theDepthPlotsScalesSpanEveryComputer() throws {
+    let built = try twoComputers()
+    let perdixOnly = built.layout(showing: Set(built.series(of: built.computers[0].id)))
+    #expect(perdixOnly.plotted(.depth)?.domain.max == 30)
+    #expect(perdixOnly.plotted(.temperature)?.domain.max ?? 0 >= 25)
+  }
+
+  /// Two cylinders across two computers are named, so each reads as its own row.
+  @Test func cylindersAreNamedAcrossComputers() throws {
+    #expect(
+      try twoComputers().lines.filter { $0.channel == .pressure }.map(\.label) == [
+        "Tank pressure (tank 1)", "Tank pressure (tank 2)",
+      ])
+  }
+
+  @Test func theDefaultIsThePrimarysSeriesAndWhatOnlyOthersRecorded() throws {
+    let built = try twoComputers()
+    let perdix = built.computers[0].id
+    let ocean = built.computers[1].id
+    #expect(
+      built.defaultSeries == [
+        ProfileSeries(computer: perdix, kind: .channel(.depth)),
+        ProfileSeries(computer: perdix, kind: .channel(.temperature)),
+        ProfileSeries(computer: perdix, kind: .channel(.pressure)),
+        ProfileSeries(computer: perdix, kind: .markers),
+        ProfileSeries(computer: ocean, kind: .channel(.heartRate)),
+      ])
+  }
+
+  @Test func theGridsRowsPutTheMarkersUnderTheDepthPlotsChannels() throws {
+    #expect(
+      try twoComputers().seriesKinds == [
+        .channel(.depth), .channel(.temperature), .channel(.pressure), .markers,
+        .channel(.heartRate),
+      ])
+  }
+
+  @Test func aColumnHeadingSwitchesAllOnUnlessAllAreOn() throws {
+    let built = try twoComputers()
+    let ocean = built.computers[1].id
+    let all = Set(built.series(of: ocean))
+    let opened = built.toggling(computer: ocean, in: built.defaultSeries)
+    #expect(all.isSubset(of: opened))
+    let closed = built.toggling(computer: ocean, in: opened)
+    #expect(closed.isDisjoint(with: all))
+    #expect(closed == built.defaultSeries.subtracting(all))
+  }
+
+  @Test func theReadoutTableJoinsOneLabelAcrossComputers() throws {
+    let built = try twoComputers()
+    let everything = Set(built.computers.flatMap { built.series(of: $0.id) })
+    let table = built.layout(showing: everything).readoutTable(at: 40_000)
+    #expect(table.columns.map(\.initials) == ["P3", "SO"])
+    #expect(
+      table.rows.map(\.label) == [
+        "Depth", "Temperature", "Tank pressure (tank 1)", "Tank pressure (tank 2)", "Heart rate",
+      ])
+    #expect(table.rows[0].cells.map { $0?.sample?.text } == ["10.0 m", "20.0 m"])
+    #expect(table.rows[2].cells.map { $0?.sample?.text } == ["160 bar", nil])
+    #expect(table.rows[4].cells.map { $0?.sample?.text } == [nil, "88 bpm"])
+
+    let defaulted = built.layout(showing: built.defaultSeries).readoutTable(at: 40_000)
+    #expect(defaulted.rows.map(\.cells.count) == [2, 2, 2, 2])
+  }
+
+  @Test func aMarkerNamesItsComputerOnlyBesideAnothers() throws {
+    let built = try twoComputers()
+    let defaulted = built.layout(showing: built.defaultSeries)
+    let stop = try #require(defaulted.event(near: 30_000, within: 1))
+    #expect(defaulted.markerText(stop) == "Safety stop")
+
+    let both = built.layout(
+      showing: built.defaultSeries.union([
+        ProfileSeries(computer: built.computers[1].id, kind: .markers)
+      ]))
+    #expect(both.events.map { both.markerText($0) } == ["P3 · Safety stop", "SO · Bookmark"])
   }
 
   @Test func theSummaryGivesTheHeartRatesRange() throws {
     let layout = chart(try heartRateProfile()).layout(hiding: [.cns])
     #expect(
-      layout.summary(events: [])
+      layout.summary()
         == "Dive profile over 1min, maximum depth 30.0 meters,"
         + " heart rate 57 to 107 beats per minute.")
+  }
+}
+
+extension ProfileChart {
+  /// Every computer's series but the channels in `hidden`, markers included.
+  fileprivate func layout(hiding hidden: Set<ProfileChannel>) -> ProfileChartLayout {
+    layout(
+      showing: Set(
+        computers.flatMap { series(of: $0.id) }.filter {
+          guard case .channel(let channel) = $0.kind else { return true }
+          return !hidden.contains(channel)
+        }))
   }
 }

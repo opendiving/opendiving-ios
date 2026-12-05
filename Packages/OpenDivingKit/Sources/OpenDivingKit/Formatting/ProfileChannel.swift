@@ -92,10 +92,16 @@ public enum ProfileChannel: String, Sendable, Hashable, CaseIterable {
     self == .depth || self == .ceiling
   }
 
-  /// The ceiling is the one computed curve on the depth plot, and is dashed.
-  public var isDashed: Bool {
-    self == .ceiling
+  /// The dash a line of this channel is drawn with for the computer at `position` among the
+  /// dive's — solid, dashed, dotted, then dash-dotted — so two computers' curves of one channel
+  /// stay apart in its one colour. The ceiling, the one computed curve on the depth plot, is
+  /// dashed on the primary's and takes each pattern one along.
+  public func dash(position: Int) -> [Double] {
+    Self.dashes[(position + (self == .ceiling ? 1 : 0)) % Self.dashes.count]
   }
+
+  /// A dot is a dash of next to nothing, which a round cap draws as a dot the line's width.
+  private static let dashes: [[Double]] = [[], [5, 3], [0.1, 3.5], [5, 3, 0.1, 3]]
 
   /// A gap in the ceiling means no obligation existed, which is a fact about the dive;
   /// everywhere else it means nothing was recorded.

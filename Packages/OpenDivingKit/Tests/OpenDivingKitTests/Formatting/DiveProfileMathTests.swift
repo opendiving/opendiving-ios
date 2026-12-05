@@ -64,10 +64,20 @@ struct DiveProfileMathTests {
     #expect(ProfileChannel.ceiling.scale == ProfileChannel.depth.scale)
   }
 
-  /// `:336`, `:654` — the ceiling alone is dashed and alone has meaningful gaps.
+  /// `:336`, `:654` — the ceiling alone is dashed on the primary's and alone has meaningful
+  /// gaps.
   @Test func ceilingIsTheOneComputedCurve() {
-    #expect(ProfileChannel.allCases.filter(\.isDashed) == [.ceiling])
+    #expect(ProfileChannel.allCases.filter { !$0.dash(position: 0).isEmpty } == [.ceiling])
     #expect(ProfileChannel.allCases.filter(\.gapsAreMeaningful) == [.ceiling])
+  }
+
+  /// Each computer's curves of one channel are drawn apart, the ceiling's as well as depth's.
+  @Test func eachComputerOfAChannelHasItsOwnDash() {
+    for channel in [ProfileChannel.depth, .ceiling] {
+      let dashes = (0..<4).map { channel.dash(position: $0) }
+      #expect(Set(dashes).count == 4, "\(channel)")
+    }
+    #expect(ProfileChannel.depth.dash(position: 4) == [])
   }
 
   /// `:1164-1186`.

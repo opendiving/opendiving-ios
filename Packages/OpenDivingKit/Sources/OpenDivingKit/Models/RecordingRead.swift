@@ -12,6 +12,10 @@ public struct RecordingRead: Codable, Hashable, Sendable {
   public let salinity: String?
   /// This device's own start; the profile's times count from it.
   public let startedAt: DiveTimestamp?
+  /// Where this recording's own 0 lies on the time axis the dive's recordings share, in
+  /// milliseconds from the earliest one's start. Nil where the server could not place it: no
+  /// samples, no start, or a start too far from the first recording's.
+  public let startOnDiveAxis: Int?
   /// Seconds this computer's clock read ahead of the dive's time, negative behind, as the server
   /// works it out from the depth lines; 0 where it leaves the clock as read. ``startedAt`` is the
   /// clock as read. Nil from a server that predates it, which reads as 0.

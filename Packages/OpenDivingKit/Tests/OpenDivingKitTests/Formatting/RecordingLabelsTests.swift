@@ -20,6 +20,26 @@ struct RecordingLabelsTests {
       RecordingLabels.device(brand: "  ", model: nil, serial: "D9772626", name: nil) == "D9772626")
   }
 
+  /// The model as the Dive Computers page names it, else the owner's name, else the brand.
+  @Test func shortDevice() {
+    #expect(
+      RecordingLabels.shortDevice(brand: "Shearwater", model: "Perdix 3", name: "Perdix 3")
+        == "Perdix 3")
+    #expect(
+      RecordingLabels.shortDevice(brand: "Suunto", model: "Suunto Ocean", name: "My Computer")
+        == "Suunto Ocean")
+    #expect(RecordingLabels.shortDevice(brand: "Suunto", model: " ", name: "Porvoo") == "Porvoo")
+    #expect(RecordingLabels.shortDevice(brand: "Suunto", model: nil, name: nil) == "Suunto")
+    #expect(RecordingLabels.shortDevice(brand: nil, model: nil, name: "") == nil)
+  }
+
+  @Test func initials() {
+    #expect(RecordingLabels.initials("Perdix 3") == "P3")
+    #expect(RecordingLabels.initials("Suunto Ocean") == "SO")
+    #expect(RecordingLabels.initials("Garmin descent mk3i extra") == "GDM")
+    #expect(RecordingLabels.initials("Teric") == "Te")
+  }
+
   private func settings(
     mode: String? = nil, name: String? = nil, algorithm: String? = nil, gfLow: Int? = nil,
     gfHigh: Int? = nil, conservatism: Int? = nil, salinity: String? = nil

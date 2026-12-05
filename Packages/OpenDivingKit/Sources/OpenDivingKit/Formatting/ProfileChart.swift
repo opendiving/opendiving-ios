@@ -1,121 +1,198 @@
-/// One recording's profile as the chart draws it: every series cut at the dive's end and
-/// converted to the diver's units, each line's drawable runs, and the markers inside the
-/// axis. Built once per recording and unit system; ``layout(hiding:)`` places a selection.
+/// A dive's charted recordings as the chart draws them, on the time axis they share: every
+/// series cut at its own recording's dive end, placed on that axis and converted to the
+/// diver's units, each line's drawable runs, and the markers inside each recording's span.
+/// Built once per load and unit system; ``layout(showing:)`` places a selection.
 public struct ProfileChart: Hashable, Sendable {
   public var units: UnitPreferences
-  /// The axis's span in milliseconds: the dive's end where the read carries one, else the
-  /// recording's own.
+  /// The axis's span in milliseconds: to the latest recording's end, each ending where its
+  /// read says the dive does, else at its own end.
   public var duration: Int
-  /// Every line with something to draw, in plot, legend and readout order: depth, the
-  /// ceiling, temperature, each cylinder's pressure, then the rows under the depth plot
-  /// one by one.
+  /// The computers whose recordings are charted, the primary first.
+  public var computers: [ProfileComputer]
+  /// Every line with something to draw, in plot, legend and readout order: a channel at a
+  /// time, each computer's lines of it in turn — depth, the ceiling, temperature, each
+  /// cylinder's pressure, then the rows under the depth plot one by one.
   public var lines: [ProfileChartLine]
-  /// The markers inside `[0, duration]`, dropped rather than clamped past either end.
+  /// The markers inside each recording's span, dropped rather than clamped past either end.
   public var events: [ProfileChartEvent]
 
   /// `cylinders` is each of the dive's mixtures' gas number in Tanks-card order, which a
-  /// pressure line and a gas switch are named by.
-  public init(profile: RecordingProfileRead, units: UnitPreferences, cylinders: [Int?]) {
+  /// pressure line and a gas switch are named by; the server maps every recording's gas
+  /// numbers onto the dive's.
+  public init(recordings: [ProfileRecording], units: UnitPreferences, cylinders: [Int?]) {
     self.units = units
-    let end = profile.diveEndTime
-    let duration = DiveProfileMath.chartDuration(duration: profile.duration, diveEndTime: end)
-    self.duration = duration
+    computers = recordings.map(\.computer)
 
-    func series(_ channel: ProfileChannel, _ wire: DiveProfileSeries?) -> ChannelSeries? {
-      guard let wire else { return nil }
+    func placed(
+      _ channel: ProfileChannel, _ times: [Int], _ values: [Int], gasNumber: Int? = nil,
+      in recording: ProfileRecording
+    ) -> ChannelSeries? {
+      let profile = recording.profile
       let cut = DiveProfileMath.cut(
-        times: wire.times, values: wire.values, duration: profile.duration, diveEndTime: end)
-      return DiveProfileMath.series(channel, times: cut.times, values: cut.values, units: units)
+        times: times, values: values, duration: profile.duration,
+        diveEndTime: profile.diveEndTime)
+      guard
+        var series = DiveProfileMath.series(
+          channel, times: cut.times, values: cut.values, units: units, gasNumber: gasNumber)
+      else { return nil }
+      series.times = series.times.map { $0 + recording.start }
+      return series
     }
-    func line(
-      _ id: String, _ series: ChannelSeries, label: String? = nil, domain: AxisDomain? = nil
-    ) -> ProfileChartLine {
+    func line(_ computer: Int, _ key: String, _ series: ChannelSeries, label: String? = nil)
+      -> ProfileChartLine
+    {
       let channel = series.display.channel
       return ProfileChartLine(
-        id: id, label: label ?? channel.label, series: series,
-        runs: DiveProfileMath.runs(times: series.times, channel: channel), ownDomain: domain)
+        id: "\(computer)/\(key)", computer: computer, label: label ?? channel.label,
+        series: series, runs: DiveProfileMath.runs(times: series.times, channel: channel),
+        ownDomain: nil)
     }
 
-    var lines: [ProfileChartLine] = []
-    let depth = series(.depth, profile.depth).map { line("depth", $0) }
-    let ceiling = series(.ceiling, profile.ceiling).map { line("ceiling", $0) }
-    let vertical = ProfileAxis.depthDomain(
-      depth: depth?.drawnValues ?? [], ceiling: ceiling?.drawnValues ?? [])
-    for case var entry? in [depth, ceiling] {
-      entry.ownDomain = vertical
-      lines.append(entry)
+    let pressures = recordings.map { recording in
+      recording.profile.pressures.compactMap {
+        placed(.pressure, $0.times, $0.values, gasNumber: $0.gasNumber, in: recording)
+      }
     }
+    // Named wherever two cylinders are charted, by one computer or across two, so a row of
+    // the readout is one cylinder whichever computer it is read from.
+    let namesCylinders =
+      pressures.contains { $0.count > 1 } || Set(pressures.joined().map(\.gasNumber)).count > 1
 
-    if let temperature = series(.temperature, profile.temperature) {
-      lines.append(
-        line(
-          "temperature", temperature,
-          domain: ProfileAxis.temperatureDomain(temperature.values, units: units)))
-    }
+    var raw: [ProfileChartLine] = []
+    var events: [ProfileChartEvent] = []
+    var duration = 0
+    for (index, recording) in recordings.enumerated() {
+      let profile = recording.profile
+      let own = DiveProfileMath.chartDuration(
+        duration: profile.duration, diveEndTime: profile.diveEndTime)
+      duration = Swift.max(duration, recording.start + own)
 
-    let pressures = profile.pressures.compactMap { cylinder -> ChannelSeries? in
-      let cut = DiveProfileMath.cut(
-        times: cylinder.times, values: cylinder.values, duration: profile.duration,
-        diveEndTime: end)
-      return DiveProfileMath.series(
-        .pressure, times: cut.times, values: cut.values, units: units,
-        gasNumber: cylinder.gasNumber)
-    }
-    let pressureDomain = AxisDomain.nice(pressures.flatMap(\.values))
-    for (index, cylinder) in pressures.enumerated() {
-      let label =
-        pressures.count > 1
-        ? ProfileChannel.pressure.label + " ("
-          + DiveProfileMath.cylinderName(gasNumber: cylinder.gasNumber ?? 0, cylinders: cylinders)
-          + ")"
-        : ProfileChannel.pressure.label
-      lines.append(line("pressure-\(index)", cylinder, label: label, domain: pressureDomain))
-    }
-
-    let rowed: [ProfileChannel: DiveProfileSeries?] = [
-      .heartRate: profile.heartRate, .ndl: profile.ndl, .tts: profile.tts, .ppo2: profile.ppo2,
-      .cns: profile.cns,
-      .surfaceGradientFactor: profile.surfaceGradientFactor,
-      .gradientFactor: profile.gradientFactor,
-    ]
-    for axis in ProfileAxis.panels {
-      for channel in axis.channels {
-        if let built = series(channel, rowed[channel] ?? nil) {
-          lines.append(line(channel.rawValue, built))
+      let single: [(ProfileChannel, DiveProfileSeries?)] = [
+        (.depth, profile.depth), (.ceiling, profile.ceiling), (.temperature, profile.temperature),
+      ]
+      for case let (channel, wire?) in single {
+        if let series = placed(channel, wire.times, wire.values, in: recording) {
+          raw.append(line(index, channel.rawValue, series))
         }
+      }
+      for (cylinder, series) in pressures[index].enumerated() {
+        let label =
+          namesCylinders
+          ? ProfileChannel.pressure.label + " ("
+            + DiveProfileMath.cylinderName(gasNumber: series.gasNumber ?? 0, cylinders: cylinders)
+            + ")"
+          : ProfileChannel.pressure.label
+        raw.append(line(index, "pressure-\(cylinder)", series, label: label))
+      }
+      let rowed: [ProfileChannel: DiveProfileSeries?] = [
+        .heartRate: profile.heartRate, .ndl: profile.ndl, .tts: profile.tts, .ppo2: profile.ppo2,
+        .cns: profile.cns,
+        .surfaceGradientFactor: profile.surfaceGradientFactor,
+        .gradientFactor: profile.gradientFactor,
+      ]
+      for axis in ProfileAxis.panels {
+        for channel in axis.channels {
+          if let wire = rowed[channel] ?? nil,
+            let series = placed(channel, wire.times, wire.values, in: recording)
+          {
+            raw.append(line(index, channel.rawValue, series))
+          }
+        }
+      }
+
+      events += profile.events
+        .filter { $0.time >= 0 && $0.time <= own }
+        .map {
+          ProfileChartEvent($0, cylinders: cylinders, computer: index, start: recording.start)
+        }
+    }
+    self.duration = duration
+
+    // Each scale on the depth plot is fixed over every computer's readings, whatever is shown,
+    // so switching a computer's curve on or off moves nothing else.
+    func lines(_ channel: ProfileChannel) -> [ProfileChartLine] {
+      raw.filter { $0.channel == channel }
+    }
+    let vertical = ProfileAxis.depthDomain(
+      depth: lines(.depth).flatMap(\.drawnValues), ceiling: lines(.ceiling).flatMap(\.drawnValues))
+    let temperature = ProfileAxis.temperatureDomain(
+      lines(.temperature).flatMap(\.series.values), units: units)
+    let pressure = AxisDomain.nice(lines(.pressure).flatMap(\.series.values))
+    for index in raw.indices {
+      switch raw[index].channel {
+      case .depth, .ceiling: raw[index].ownDomain = vertical
+      case .temperature: raw[index].ownDomain = temperature
+      case .pressure: raw[index].ownDomain = pressure
+      default: break
       }
     }
 
     // A line with no drawable run — a ceiling of isolated samples — is not on the chart, so
-    // it gets no toggle, no axis, no readout row and no word in the summary either.
-    self.lines = lines.filter { !$0.runs.segments.isEmpty }
-    events = profile.events
-      .filter { $0.time >= 0 && $0.time <= duration }
-      .map { ProfileChartEvent($0, cylinders: cylinders) }
+    // it gets no cell, no axis, no readout row and no word in the summary either.
+    let order = Dictionary(
+      uniqueKeysWithValues: ProfileChannel.allCases.enumerated().map { ($1, $0) })
+    self.lines = raw.enumerated()
+      .filter { !$0.element.runs.segments.isEmpty }
+      .sorted {
+        (order[$0.element.channel] ?? 0, $0.offset) < (order[$1.element.channel] ?? 0, $1.offset)
+      }
+      .map(\.element)
+    self.events = events
   }
 
-  /// The channels this recording both carries and can draw: the legend's entries.
+  /// The channels some computer both carries and can draw.
   public var availableChannels: [ProfileChannel] {
     ProfileChannel.allCases.filter { channel in lines.contains { $0.channel == channel } }
   }
 
-  /// False for a recording whose file held no sample to plot.
+  /// False where no recording's file held a sample to plot.
   public var hasSamples: Bool { !lines.isEmpty }
 
-  /// The marker nearest `at` within `tolerance` milliseconds, a tie going to the earlier,
-  /// compared on time rather than on list order.
-  public func event(near at: Double, within tolerance: Double) -> ProfileChartEvent? {
-    var best: ProfileChartEvent?
-    var bestDelta = Double.infinity
-    for event in events {
-      let delta = abs(Double(event.time) - at)
-      guard delta <= tolerance else { continue }
-      if best == nil || delta < bestDelta || (delta == bestDelta && event.time < best!.time) {
-        best = event
-        bestDelta = delta
+  /// The series grid's rows: each channel some computer can draw, in legend order, with the
+  /// markers after the depth plot's channels — whose baseline they stand on — wherever a
+  /// computer logged one.
+  public var seriesKinds: [ProfileSeries.Kind] {
+    let channels = availableChannels
+    let onPlot = channels.filter { !ProfileAxis.panels.contains($0.axis) }
+    let onRows = channels.filter { ProfileAxis.panels.contains($0.axis) }
+    return onPlot.map { .channel($0) } + (events.isEmpty ? [] : [.markers])
+      + onRows.map { .channel($0) }
+  }
+
+  /// Every series `computer` recorded, in the grid's row order.
+  public func series(of computer: ProfileComputer.ID) -> [ProfileSeries] {
+    guard let index = computers.firstIndex(where: { $0.id == computer }) else { return [] }
+    return seriesKinds.filter { kind in
+      switch kind {
+      case .channel(let channel):
+        lines.contains { $0.computer == index && $0.channel == channel }
+      case .markers:
+        events.contains { $0.computer == index }
       }
+    }.map { ProfileSeries(computer: computer, kind: $0) }
+  }
+
+  /// What the chart shows before the diver picks: everything the primary recorded, and from
+  /// each other computer in turn only what none before it did — one curve per channel, each
+  /// from the first computer that has it.
+  public var defaultSeries: Set<ProfileSeries> {
+    var shown: Set<ProfileSeries> = []
+    var kinds: Set<ProfileSeries.Kind> = []
+    for computer in computers {
+      let recorded = series(of: computer.id)
+      shown.formUnion(recorded.filter { !kinds.contains($0.kind) })
+      kinds.formUnion(recorded.map(\.kind))
     }
-    return best
+    return shown
+  }
+
+  /// `shown` with every series of `computer` switched off where all of them are on, and on
+  /// otherwise: the grid's column heading.
+  public func toggling(computer: ProfileComputer.ID, in shown: Set<ProfileSeries>)
+    -> Set<ProfileSeries>
+  {
+    let recorded = Set(series(of: computer))
+    return recorded.isSubset(of: shown) ? shown.subtracting(recorded) : shown.union(recorded)
   }
 
   /// The elapsed-time gridlines for `window` on a plot `plotWidth` points wide, each with its
@@ -130,10 +207,10 @@ public struct ProfileChart: Hashable, Sendable {
     }
   }
 
-  /// The chart with the channels in `hidden` switched off: where each scale goes, each
-  /// shown line's domain, and the rows under the depth plot.
-  public func layout(hiding hidden: Set<ProfileChannel>) -> ProfileChartLayout {
-    ProfileChartLayout(chart: self, visible: Set(availableChannels).subtracting(hidden))
+  /// The chart with the series in `shown` switched on: where each scale goes, each shown
+  /// line's domain, the rows under the depth plot and the markers.
+  public func layout(showing shown: Set<ProfileSeries>) -> ProfileChartLayout {
+    ProfileChartLayout(chart: self, showing: shown)
   }
 
   static let elapsedLabelSpacing = 44.0
@@ -142,6 +219,8 @@ public struct ProfileChart: Hashable, Sendable {
 /// One curve: a channel, or one cylinder of tank pressure.
 public struct ProfileChartLine: Hashable, Sendable, Identifiable {
   public var id: String
+  /// Which of the chart's ``ProfileChart/computers`` recorded it.
+  public var computer: Int
   /// `Tank pressure (tank 2)` on a dive with two cylinders, the channel's own label
   /// otherwise.
   public var label: String
@@ -171,15 +250,21 @@ public struct ProfileChartEvent: Hashable, Sendable {
     case circle
   }
 
+  /// On the dive's shared axis.
   public var time: Int
+  /// Which of the chart's ``ProfileChart/computers`` logged it.
+  public var computer: Int
   public var text: String
   public var glyph: Glyph
   /// A gas switch joins to a pressure curve and is drawn in the cylinders' colour; no other
   /// marker joins to anything.
   public var joinsPressure: Bool
 
-  init(_ event: DiveProfileEvent, cylinders: [Int?]) {
-    time = event.time
+  /// `start` places the recording's own time on the dive's axis; the text reads the own time,
+  /// which tells the gas the dive started on from a switch.
+  init(_ event: DiveProfileEvent, cylinders: [Int?], computer: Int, start: Int) {
+    time = event.time + start
+    self.computer = computer
     text = DiveProfileMath.describeEvent(
       time: event.time, type: event.type, gasNumber: event.gasNumber, label: event.label,
       cylinders: cylinders)
