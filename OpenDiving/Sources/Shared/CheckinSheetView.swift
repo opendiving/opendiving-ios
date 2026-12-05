@@ -10,6 +10,7 @@ struct CheckinSheetView: View {
   /// Its host's, so the decoded sides outlast the sheet leaving the screen.
   let pictures: PictureCache
   @State private var fullScreen: FullScreenCard?
+  @State private var aboutHeight: CGFloat = 0
   @Environment(\.dismiss) private var dismiss
 
   var body: some View {
@@ -106,22 +107,43 @@ struct CheckinSheetView: View {
     }
   }
 
+  /// The portrait, or its placeholder, as tall as the name and the details beside it, within
+  /// bounds.
   private func header(_ content: CheckinSheetContent) -> some View {
-    HStack(alignment: .top, spacing: 16) {
-      if let portrait = content.portrait, let image = pictures.image(portrait, from: model) {
-        Image(uiImage: image)
-          .resizable()
-          .scaledToFill()
-          .frame(width: 84, height: 108)
-          .clipShape(RoundedRectangle(cornerRadius: 8))
-          .accessibilityLabel("Portrait of \(content.name)")
-      }
+    let height = min(max(aboutHeight, Self.minPortraitHeight), Self.maxPortraitHeight)
+    return HStack(alignment: .top, spacing: 16) {
+      portrait(content)
+        .frame(width: height * CGFloat(PictureKind.portrait.aspect), height: height)
+        .clipShape(RoundedRectangle(cornerRadius: 8))
       VStack(alignment: .leading, spacing: 8) {
         Text(content.name)
           .font(.title2.weight(.semibold))
           .accessibilityAddTraits(.isHeader)
         details(content.about)
       }
+      .onGeometryChange(for: CGFloat.self) {
+        $0.size.height
+      } action: {
+        aboutHeight = $0
+      }
+    }
+  }
+
+  // Below this, beside a name with no details, a face is too small to tell; past this, at the
+  // accessibility text sizes, the portrait would crowd the name off the row.
+  private static let minPortraitHeight: CGFloat = 72
+  private static let maxPortraitHeight: CGFloat = 160
+
+  @ViewBuilder private func portrait(_ content: CheckinSheetContent) -> some View {
+    if let portrait = content.portrait, let image = pictures.image(portrait, from: model) {
+      Image(uiImage: image)
+        .resizable()
+        .scaledToFill()
+        .accessibilityLabel("Portrait of \(content.name)")
+    } else {
+      PortraitPlaceholder()
+        .accessibilityElement()
+        .accessibilityLabel("No portrait")
     }
   }
 

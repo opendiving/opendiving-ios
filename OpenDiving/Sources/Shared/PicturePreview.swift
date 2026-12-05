@@ -61,14 +61,9 @@ struct PicturePreview: View {
       UserAvatarView(initials: model.initials, picture: nil, side: width)
         .background(Color(.tertiarySystemFill))
     } else {
-      ZStack {
-        Color(.secondarySystemBackground)
-        Image(systemName: "person.crop.square")
-          .font(.largeTitle)
-          .foregroundStyle(.secondary)
-      }
-      .accessibilityElement()
-      .accessibilityLabel(drawsStored ? "Your \(kind.label)" : "No \(kind.label)")
+      PortraitPlaceholder()
+        .accessibilityElement()
+        .accessibilityLabel(drawsStored ? "Your \(kind.label)" : "No \(kind.label)")
     }
   }
 }

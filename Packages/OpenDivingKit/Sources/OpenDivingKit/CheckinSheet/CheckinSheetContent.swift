@@ -4,7 +4,7 @@ import Foundation
 /// section as the web's `/checkin` reads; a section with nothing in it is an empty list.
 public struct CheckinSheetContent: Hashable, Sendable {
   public let name: String
-  /// Nil draws no portrait and no frame.
+  /// Nil draws the portrait's placeholder.
   public let portrait: CheckinSheetFile?
   /// Date of birth, phone and email, under the name: each a value after its symbol, its label
   /// read to VoiceOver alone.
