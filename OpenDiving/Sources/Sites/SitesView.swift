@@ -146,7 +146,7 @@ private struct SitesFinder: View {
       if isGone { weatherMorph.dismiss() }
     }
     .task(id: weatherAsk) { [weatherShown] in await weather.show(weatherShown) }
-    .task { await weather.followRoute() }
+    .task { await weather.followRouteAndForeground() }
     .task(id: session.user?.avatarSha256) { if !isPushed { await avatar.load() } }
     .task { if !isPushed { await avatar.followRoute() } }
     // Nothing else here asks the server what it is until a card with a pin draws its map.
