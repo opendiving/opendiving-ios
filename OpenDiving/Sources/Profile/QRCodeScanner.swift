@@ -57,9 +57,12 @@ struct QRCodeScanner: UIViewControllerRepresentable {
     }
   }
 
-  /// Starts the scanner once it is on screen, which it needs to be, and stops it as it leaves.
+  /// Starts the scanner once it is on screen, which it needs to be, and stops it as it leaves. The
+  /// scanner is black until the camera's first frame, so it shows nothing until then and fades in
+  /// once it draws.
   final class ScannerHolder: UIViewController {
     let scanner: DataScannerViewController
+    private var running: (any NSObjectProtocol)?
 
     init(scanner: DataScannerViewController) {
       self.scanner = scanner
@@ -73,18 +76,41 @@ struct QRCodeScanner: UIViewControllerRepresentable {
       addChild(scanner)
       scanner.view.frame = view.bounds
       scanner.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+      // Never quite clear: a view taken for hidden draws nothing, and would start only as it is
+      // shown, a frame or two late.
+      scanner.view.alpha = 0.01
       view.addSubview(scanner.view)
       scanner.didMove(toParent: self)
     }
 
     override func viewDidAppear(_ animated: Bool) {
       super.viewDidAppear(animated)
+      running = NotificationCenter.default.addObserver(
+        forName: AVCaptureSession.didStartRunningNotification, object: nil, queue: .main
+      ) { [weak self] _ in
+        // The session runs a moment before its first frame is drawn.
+        MainActor.assumeIsolated { self?.fadeIn(after: .milliseconds(200)) }
+      }
       try? scanner.startScanning()
+      // Shown at the latest after this, should no word come that it runs.
+      fadeIn(after: .seconds(1.5))
     }
 
     override func viewWillDisappear(_ animated: Bool) {
       super.viewWillDisappear(animated)
       scanner.stopScanning()
+      if let running { NotificationCenter.default.removeObserver(running) }
+      running = nil
+    }
+
+    private func fadeIn(after delay: Duration) {
+      Task { [weak self] in
+        try? await Task.sleep(for: delay)
+        guard let self, scanner.view.alpha < 1 else { return }
+        UIView.animate(withDuration: 0.25, delay: 0, options: .curveEaseInOut) {
+          self.scanner.view.alpha = 1
+        }
+      }
     }
   }
 }

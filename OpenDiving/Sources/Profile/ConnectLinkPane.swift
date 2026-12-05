@@ -40,7 +40,8 @@ private struct ConnectLinkPaneContent: View {
   /// The camera is on, under the pane, from the tap on *Scan a code*.
   @State private var isScanning = false
   /// The camera is shown, softened around the pane and through it as a window, the glass and code
-  /// fading as it comes: until it draws, the pane shows the wash's shade.
+  /// fading as it comes: until it draws, the page stays around the pane and the wash's shade
+  /// fills it.
   @State private var showsCamera = false
   /// The camera is whole where the pane is, under the glass, for as long as the pane is any part
   /// of a window onto it: fading there with the rest, it would let the page through the window.
@@ -293,7 +294,7 @@ private struct ConnectLinkPaneContent: View {
     scannerUnavailable = await QRCodeScanner.unavailable()
     guard scannerUnavailable == nil else { return }
     scans += 1
-    // Its fading in is the camera's arrival, which the scene animates.
+    // Fading in as it is added, the shade under the camera; the camera itself, once it draws.
     cameraFillsPane = true
     withAnimation(Self.cameraFade) {
       isScanning = true
