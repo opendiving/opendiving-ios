@@ -703,6 +703,56 @@ struct ProfileChartTests {
     #expect(defaulted.rows.map(\.cells.count) == [2, 2, 2, 2])
   }
 
+  @Test func everySeriesReadsWhetherShownOrNot() throws {
+    let built = try twoComputers()
+    let perdix = built.computers[0].id
+    let ocean = built.computers[1].id
+    func read(_ computer: UUID, _ kind: ProfileSeries.Kind, at: Double? = 40_000)
+      -> ProfileSeriesReading?
+    {
+      built.reading(of: ProfileSeries(computer: computer, kind: kind), at: at, eventReach: 5_000)
+    }
+
+    #expect(
+      read(ocean, .channel(.depth))
+        == .values([.init(id: "1/depth", cylinder: nil, text: "20.0 m")]))
+    #expect(
+      read(perdix, .channel(.pressure))
+        == .values([.init(id: "0/pressure-0", cylinder: "tank 1", text: "160 bar")]))
+    #expect(read(perdix, .channel(.heartRate)) == nil)
+    #expect(
+      read(ocean, .channel(.depth), at: nil)
+        == .values([.init(id: "1/depth", cylinder: nil, text: nil)]))
+
+    // Each computer's own marker, and only in reach: both log one at 30 s on the shared axis.
+    guard case .marker(let stop?) = read(perdix, .markers, at: 32_000) else {
+      Issue.record("No marker in reach")
+      return
+    }
+    #expect(stop.text == "Safety stop")
+    #expect(read(ocean, .markers, at: 40_000) == .marker(nil))
+  }
+
+  @Test func aComputersTwoCylindersReadInOneCell() throws {
+    let built = chart(
+      try profile(
+        depth: Series(times: tenSeconds, values: [0, 500, 1000, 1500, 1000, 500, 0]),
+        pressures: [
+          (1, Series(times: tenSeconds, values: [2000, 1900, 1800, 1700, 1600, 1500, 1400])),
+          (2, Series(times: [30_000, 40_000], values: [2300, 2250])),
+        ]),
+      cylinders: [1, 2])
+    let reading = built.reading(
+      of: ProfileSeries(computer: built.computers[0].id, kind: .channel(.pressure)), at: 10_000,
+      eventReach: 0)
+    #expect(
+      reading
+        == .values([
+          .init(id: "0/pressure-0", cylinder: "tank 1", text: "190 bar"),
+          .init(id: "0/pressure-1", cylinder: "tank 2", text: nil),
+        ]))
+  }
+
   @Test func aMarkerNamesItsComputerOnlyBesideAnothers() throws {
     let built = try twoComputers()
     let defaulted = built.layout(showing: built.defaultSeries)

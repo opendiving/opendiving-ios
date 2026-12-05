@@ -8,16 +8,25 @@ enum OrientationLock {
 
   /// Allows `mask` and turns the screen to it, whichever way the phone is held.
   static func set(_ mask: UIInterfaceOrientationMask) {
-    guard mask != self.mask else { return }
+    guard allow(mask), let scene else { return }
+    scene.requestGeometryUpdate(.iOS(interfaceOrientations: mask))
+  }
+
+  /// Allows `mask`, the screen turning only where the phone is held in one it allows and the
+  /// screen is not. False where `mask` was already allowed.
+  @discardableResult
+  static func allow(_ mask: UIInterfaceOrientationMask) -> Bool {
+    guard mask != self.mask else { return false }
     self.mask = mask
-    guard
-      let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first
-    else { return }
-    var controller = scene.keyWindow?.rootViewController
+    var controller = scene?.keyWindow?.rootViewController
     while let current = controller {
       current.setNeedsUpdateOfSupportedInterfaceOrientations()
       controller = current.presentedViewController
     }
-    scene.requestGeometryUpdate(.iOS(interfaceOrientations: mask))
+    return true
+  }
+
+  private static var scene: UIWindowScene? {
+    UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
   }
 }

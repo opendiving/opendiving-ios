@@ -24,3 +24,27 @@ public struct ProfileSeries: Hashable, Sendable {
     self.kind = kind
   }
 }
+
+/// What one cell of the series grid reads at an instant.
+public enum ProfileSeriesReading: Hashable, Sendable {
+  /// A value per line of the channel the computer recorded, in the chart's order: one for each
+  /// cylinder's tank pressure, one for any other channel.
+  case values([Value])
+  /// The computer's marker nearest the instant, nil where none is in reach.
+  case marker(ProfileChartEvent?)
+
+  public struct Value: Hashable, Sendable, Identifiable {
+    /// The line's ``ProfileChartLine/id``.
+    public var id: String
+    /// `tank 2`, where the chart names cylinders.
+    public var cylinder: String?
+    /// `18.3 m`; nil with no instant, or where the line recorded nothing near enough.
+    public var text: String?
+
+    public init(id: String, cylinder: String?, text: String?) {
+      self.id = id
+      self.cylinder = cylinder
+      self.text = text
+    }
+  }
+}

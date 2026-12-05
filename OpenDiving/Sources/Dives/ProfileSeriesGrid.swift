@@ -1,113 +1,286 @@
 import OpenDivingKit
 import SwiftUI
 
-/// The legend and the control for what is plotted: a button sliding up a pane across the
-/// screen's width that grids every series against every computer. A cell switches one
-/// computer's series and draws it as the plot does — its colour, its computer's pattern — while
-/// it is on; a computer's heading switches all of that computer's series at once.
+/// Every series against every computer: a labelled row per series and a column per computer
+/// under its heading. A cell draws its series as the plot does — its colour, its computer's
+/// pattern — or, given an instant, what the series reads there. A cell switches its one series
+/// and a heading all of its computer's; a computer with none shown is headed muted.
 struct ProfileSeriesGrid: View {
-  let chart: ProfileChart
-  @Binding var shown: Set<ProfileSeries>
-
-  @State private var isPresented = false
-
-  var body: some View {
-    Button {
-      isPresented = true
-    } label: {
-      Image(.slidersHorizontal)
-        .frame(minWidth: 44, minHeight: 44)
-    }
-    .accentRow()
-    .accessibilityLabel("Series")
-    .sheet(isPresented: $isPresented) {
-      ScrollView { grid }
-        .presentationDetents([.medium, .large])
-        .presentationDragIndicator(.visible)
-        // The page stays live above the pane, so each switch shows on the plot as it is made.
-        .presentationBackgroundInteraction(.enabled(upThrough: .medium))
-    }
+  enum Content {
+    /// A stretch of each series' line: the legend.
+    case swatches
+    /// What each series reads at `at`, nil before the plot has been read, a marker counting
+    /// within `eventReach` milliseconds of it.
+    case readings(at: Double?, eventReach: Double)
   }
 
-  private var grid: some View {
-    Grid(alignment: .leading, horizontalSpacing: 8, verticalSpacing: 6) {
+  enum Style {
+    /// Labelled, each computer named in full, and every cell a switch.
+    case full
+    /// The values alone under each computer's initials, for a column beside the plot. Nothing
+    /// in it switches: the column opens as a whole.
+    case compact
+  }
+
+  let chart: ProfileChart
+  @Binding var shown: Set<ProfileSeries>
+  let content: Content
+  var style = Style.full
+
+  var body: some View {
+    Grid(
+      alignment: style == .full ? .leading : .trailing, horizontalSpacing: 8,
+      verticalSpacing: style == .full ? 6 : 4
+    ) {
+      if style == .compact {
+        GridRow {
+          Text(elapsed ?? "—")
+            .font(.caption)
+            .monospacedDigit()
+            .foregroundStyle(.secondary)
+            .gridCellColumns(chart.computers.count)
+        }
+      }
       GridRow {
-        Text("Series")
-          .font(.headline)
+        if style == .full { title }
         ForEach(chart.computers) { computer in
           heading(computer)
         }
       }
-      Divider()
+      Divider().gridCellUnsizedAxes(.horizontal)
       ForEach(chart.seriesKinds, id: \.self) { kind in
         GridRow {
-          Text(kind.label(chart.units))
-            .font(.subheadline)
-            .fixedSize(horizontal: false, vertical: true)
-            .frame(maxWidth: .infinity, alignment: .leading)
+          if style == .full {
+            Text(kind.label(chart.units))
+              .font(.subheadline)
+              .fixedSize(horizontal: false, vertical: true)
+              .frame(maxWidth: .infinity, alignment: .leading)
+          }
           ForEach(chart.computers) { computer in
             cell(ProfileSeries(computer: computer.id, kind: kind), computer: computer)
           }
         }
       }
     }
-    .padding(.horizontal)
-    .padding(.top, 24)
-    .padding(.bottom)
   }
 
-  private func heading(_ computer: ProfileComputer) -> some View {
-    Button {
-      shown = chart.toggling(computer: computer.id, in: shown)
-    } label: {
-      VStack(spacing: 2) {
-        Image(.diveComputer)
-        Text(computer.name)
-          .font(.caption)
-          .multilineTextAlignment(.center)
-          .fixedSize(horizontal: false, vertical: true)
+  /// `12:34` at the instant read, nil before one is.
+  private var elapsed: String? {
+    guard case .readings(let at?, _) = content else { return nil }
+    return DiveProfileMath.formatElapsed(milliseconds: at)
+  }
+
+  @ViewBuilder
+  private var title: some View {
+    switch content {
+    case .swatches:
+      Text("Series")
+        .font(.headline)
+    case .readings:
+      if let elapsed {
+        Text(elapsed + " elapsed")
+          .font(.headline)
+          .monospacedDigit()
+      } else {
+        Text("Touch the plot to read it")
+          .font(.subheadline)
+          .foregroundStyle(.secondary)
       }
-      .frame(width: Self.cellWidth)
-      .frame(minHeight: 44)
-      .accentRow()
     }
-    .buttonStyle(.plain)
-    .accessibilityLabel(computer.name)
-    .accessibilityHint("Switches all of this computer's series")
+  }
+
+  @ViewBuilder
+  private func heading(_ computer: ProfileComputer) -> some View {
+    let isMuted = !chart.series(of: computer.id).contains(where: shown.contains)
+    let color = isMuted ? AnyShapeStyle(.secondary) : AnyShapeStyle(Color.accentText)
+    switch style {
+    case .full:
+      Button {
+        shown = chart.toggling(computer: computer.id, in: shown)
+      } label: {
+        VStack(spacing: 2) {
+          Image(.diveComputer)
+          Text(computer.name)
+            .font(.caption)
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+          if isReading { key(computer) }
+        }
+        .frame(width: Self.cellWidth)
+        .frame(minHeight: 44)
+        .foregroundStyle(color)
+      }
+      .buttonStyle(.plain)
+      .accessibilityLabel(computer.name)
+      .accessibilityValue(isMuted ? "Nothing shown" : "")
+      .accessibilityHint("Switches all of this computer's series")
+    case .compact:
+      VStack(alignment: .trailing, spacing: 2) {
+        HStack(spacing: 2) {
+          // Unscaled: the generated symbols carry the medium scale only, and draw nothing at small.
+          Image(.diveComputer)
+          Text(computer.initials)
+            .lineLimit(1)
+        }
+        .font(.caption)
+        .fontWeight(.semibold)
+        key(computer)
+      }
+      .foregroundStyle(color)
+      .accessibilityElement(children: .ignore)
+      .accessibilityLabel(computer.name)
+    }
+  }
+
+  /// The pattern a computer's lines are drawn in, as the key to which curve is whose where the
+  /// cells say what they read rather than draw it.
+  private func key(_ computer: ProfileComputer) -> some View {
+    ProfileSeriesSwatch(
+      kind: .channel(.depth), position: computer.position, color: Color(.secondaryLabel)
+    )
+    .frame(width: 28, height: 4)
+  }
+
+  private var isReading: Bool {
+    if case .readings = content { true } else { false }
   }
 
   @ViewBuilder
   private func cell(_ series: ProfileSeries, computer: ProfileComputer) -> some View {
-    if chart.series(of: computer.id).contains(series) {
-      let isOn = shown.contains(series)
-      Button {
-        shown.formSymmetricDifference([series])
-      } label: {
-        ProfileSeriesSwatch(kind: series.kind, position: computer.position)
-          .opacity(isOn ? 1 : 0.3)
-          .frame(width: Self.cellWidth, height: 36)
-          .background(
-            RoundedRectangle(cornerRadius: 8)
-              .fill(isOn ? Color(.tertiarySystemFill) : .clear)
-          )
-          .overlay(
-            RoundedRectangle(cornerRadius: 8)
-              .strokeBorder(Color(.separator), lineWidth: isOn ? 0 : 1)
-          )
-          .contentShape(Rectangle())
+    let isOn = shown.contains(series)
+    switch content {
+    case .swatches:
+      if chart.series(of: computer.id).contains(series) {
+        switchCell(series, computer: computer, isOn: isOn, value: nil) {
+          ProfileSeriesSwatch(kind: series.kind, position: computer.position)
+            .opacity(isOn ? 1 : 0.3)
+        }
+      } else {
+        unrecorded(series, computer: computer)
       }
-      .buttonStyle(.plain)
-      .accessibilityLabel(series.kind.label(chart.units) + ", " + computer.name)
-      .accessibilityAddTraits(isOn ? .isSelected : [])
-    } else {
+    case .readings(let at, let eventReach):
+      if let reading = chart.reading(of: series, at: at, eventReach: eventReach) {
+        if style == .full {
+          switchCell(series, computer: computer, isOn: isOn, value: spoken(reading)) {
+            readingView(reading, kind: series.kind, isOn: isOn)
+              .padding(.vertical, 4)
+          }
+        } else {
+          readingView(reading, kind: series.kind, isOn: isOn)
+            // Wide enough for most readings, so the column holds still under a moving finger.
+            .frame(minWidth: Self.compactWidth, alignment: .trailing)
+        }
+      } else {
+        unrecorded(series, computer: computer)
+      }
+    }
+  }
+
+  private func switchCell(
+    _ series: ProfileSeries, computer: ProfileComputer, isOn: Bool, value: String?,
+    @ViewBuilder label: () -> some View
+  ) -> some View {
+    Button {
+      shown.formSymmetricDifference([series])
+    } label: {
+      label()
+        .frame(width: Self.cellWidth)
+        .frame(minHeight: 36)
+        .background(
+          RoundedRectangle(cornerRadius: 8)
+            .fill(isOn ? Color(.tertiarySystemFill) : .clear)
+        )
+        .overlay(
+          RoundedRectangle(cornerRadius: 8)
+            .strokeBorder(Color(.separator), lineWidth: isOn ? 0 : 1)
+        )
+        .contentShape(Rectangle())
+    }
+    .buttonStyle(.plain)
+    .accessibilityLabel(series.kind.label(chart.units) + ", " + computer.name)
+    .accessibilityValue(value ?? "")
+    .accessibilityAddTraits(isOn ? .isSelected : [])
+  }
+
+  @ViewBuilder
+  private func unrecorded(_ series: ProfileSeries, computer: ProfileComputer) -> some View {
+    if style == .full {
       Text("—")
         .foregroundStyle(.tertiary)
         .frame(width: Self.cellWidth)
         .accessibilityLabel(series.kind.label(chart.units) + ", not recorded by " + computer.name)
+    } else {
+      Color.clear.gridCellUnsizedAxes([.horizontal, .vertical])
+    }
+  }
+
+  /// A series' reading in its channel's colour while it is plotted, and grey while it is not.
+  @ViewBuilder
+  private func readingView(_ reading: ProfileSeriesReading, kind: ProfileSeries.Kind, isOn: Bool)
+    -> some View
+  {
+    switch reading {
+    case .values(let values):
+      VStack(alignment: style == .full ? .center : .trailing, spacing: 0) {
+        ForEach(values) { value in
+          if style == .full, let cylinder = value.cylinder {
+            Text(cylinder)
+              .font(.caption2)
+              .foregroundStyle(.secondary)
+          }
+          Text(value.text ?? "—")
+            .font(style == .full ? .subheadline : .caption)
+            .fontWeight(.semibold)
+            .monospacedDigit()
+            .lineLimit(1)
+            .foregroundStyle(
+              value.text == nil
+                ? AnyShapeStyle(.tertiary)
+                : isOn ? AnyShapeStyle(kind.color) : AnyShapeStyle(.secondary))
+        }
+      }
+    case .marker(let event?):
+      HStack(spacing: 4) {
+        Image(systemName: event.systemImage)
+          .imageScale(.small)
+          .foregroundStyle(isOn ? AnyShapeStyle(event.color) : AnyShapeStyle(.secondary))
+        if style == .full {
+          Text(event.text)
+            .font(.caption)
+            .lineLimit(2)
+            .foregroundStyle(isOn ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondary))
+        }
+      }
+      .padding(.horizontal, style == .full ? 4 : 0)
+    case .marker(nil):
+      Text("—")
+        .font(style == .full ? .subheadline : .caption)
+        .foregroundStyle(.tertiary)
+    }
+  }
+
+  private func spoken(_ reading: ProfileSeriesReading) -> String {
+    switch reading {
+    case .values(let values):
+      values.map { value in
+        [value.cylinder, value.text ?? "no reading"].compactMap(\.self).joined(separator: " ")
+      }.joined(separator: ", ")
+    case .marker(let event): event?.text ?? "no marker near"
     }
   }
 
   private static let cellWidth = 80.0
+  private static let compactWidth = 56.0
+}
+
+extension ProfileSeries.Kind {
+  /// The channel's colour; a marker's own varies, so the kind has a neutral one.
+  fileprivate var color: Color {
+    switch self {
+    case .channel(let channel): channel.color
+    case .markers: Color(.secondaryLabel)
+    }
+  }
 }
 
 /// A sample of a series as the plot draws it: a stretch of line in the channel's colour and the
@@ -141,7 +314,22 @@ struct ProfileSeriesSwatch: View {
   }
 }
 
-#Preview {
+#Preview("Swatches") {
   @Previewable @State var shown = ProfileChart.preview.defaultSeries
-  ProfileSeriesGrid(chart: .preview, shown: $shown)
+  ProfileSeriesGrid(chart: .preview, shown: $shown, content: .swatches)
+    .padding()
+}
+
+#Preview("Readings") {
+  @Previewable @State var shown = ProfileChart.preview.defaultSeries
+  VStack(spacing: 32) {
+    ProfileSeriesGrid(
+      chart: .preview, shown: $shown, content: .readings(at: 1_800_000, eventReach: 30_000))
+    ProfileSeriesGrid(
+      chart: .preview, shown: $shown, content: .readings(at: 1_800_000, eventReach: 30_000),
+      style: .compact
+    )
+    .fixedSize()
+  }
+  .padding()
 }

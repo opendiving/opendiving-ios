@@ -1,40 +1,55 @@
 import OpenDivingKit
 import SwiftUI
 
-/// The full-screen chart's readout, beside the plot: the readings at the crosshair in a narrow
-/// column per computer under its initials. A tap or a slide to the right opens it over the plot,
-/// naming each computer and series in full; a tap or a slide back closes it.
+/// The full-screen chart's readings on its side: a column the screen's height beside the plot,
+/// the series grid's values under each computer's initials. A tap or a slide to the right opens
+/// the whole grid over the plot, each computer and series named and each cell a switch; a slide
+/// back or its handle closes it.
 struct ProfileReadoutPane: View {
-  let table: ProfileReadoutTable
-  let elapsed: String?
-  let event: ProfileChartEvent?
-  let eventText: String?
+  let chart: ProfileChart
+  @Binding var shown: Set<ProfileSeries>
+  let at: Double?
+  let eventReach: Double
 
   @State private var isExpanded = false
 
   var body: some View {
-    pane(.compact)
+    panel(.compact)
       // Rigid at its own width, so the stack hands the plot everything else.
       .fixedSize(horizontal: true, vertical: false)
+      .contentShape(RoundedRectangle(cornerRadius: 12))
+      .onTapGesture { isExpanded = true }
+      .accessibilityElement(children: .combine)
+      .accessibilityAddTraits(.isButton)
+      .accessibilityHint("Opens the series grid")
+      .accessibilityAction { isExpanded = true }
       .opacity(isExpanded ? 0 : 1)
       .overlay(alignment: .topLeading) {
         if isExpanded {
-          pane(.expanded)
-            .fixedSize()
-            .transition(.opacity.combined(with: .scale(scale: 0.9, anchor: .topLeading)))
+          panel(.full)
+            .fixedSize(horizontal: true, vertical: false)
+            .transition(.move(edge: .leading).combined(with: .opacity))
         }
       }
       .animation(.snappy(duration: 0.25), value: isExpanded)
   }
 
-  private func pane(_ style: ProfileReadoutTableView.Style) -> some View {
-    ProfileReadoutTableView(
-      table: table, elapsed: elapsed, event: event, eventText: eventText, style: style
-    )
-    .padding(10)
+  private func panel(_ style: ProfileSeriesGrid.Style) -> some View {
+    HStack(spacing: 0) {
+      ScrollView {
+        ProfileSeriesGrid(
+          chart: chart, shown: $shown, content: .readings(at: at, eventReach: eventReach),
+          style: style
+        )
+        .padding(10)
+        // At its own width, which the scroll view does not hand on to it.
+        .fixedSize(horizontal: true, vertical: false)
+      }
+      .scrollBounceBehavior(.basedOnSize)
+      handle
+    }
+    .frame(maxHeight: .infinity, alignment: .top)
     .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
-    .contentShape(RoundedRectangle(cornerRadius: 12))
-    .onTapGesture { isExpanded.toggle() }
     .gesture(
       DragGesture(minimumDistance: 12).onEnded { drag in
         if drag.translation.width > Self.slide {
@@ -44,9 +59,19 @@ struct ProfileReadoutPane: View {
         }
       }
     )
-    .accessibilityElement(children: .combine)
-    .accessibilityAddTraits(.isButton)
-    .accessibilityHint(isExpanded ? "Narrows the readout" : "Names each computer and series")
+  }
+
+  /// The edge the pane opens and closes by, which says which way it goes.
+  private var handle: some View {
+    Image(systemName: isExpanded ? "chevron.left" : "chevron.right")
+      .font(.caption)
+      .foregroundStyle(.secondary)
+      .frame(width: 20)
+      .frame(maxHeight: .infinity)
+      .contentShape(Rectangle())
+      .onTapGesture { isExpanded.toggle() }
+      .accessibilityLabel(isExpanded ? "Close the series grid" : "Open the series grid")
+      .accessibilityAddTraits(.isButton)
   }
 
   /// How far a finger slides the pane open or closed.
@@ -54,12 +79,9 @@ struct ProfileReadoutPane: View {
 }
 
 #Preview {
-  let chart = ProfileChart.preview
-  let layout = chart.layout(showing: chart.defaultSeries)
+  @Previewable @State var shown = ProfileChart.preview.defaultSeries
   HStack(alignment: .top) {
-    ProfileReadoutPane(
-      table: layout.readoutTable(at: 600_000),
-      elapsed: DiveProfileMath.formatElapsed(milliseconds: 600_000), event: nil, eventText: nil)
+    ProfileReadoutPane(chart: .preview, shown: $shown, at: 600_000, eventReach: 30_000)
     Spacer()
   }
   .padding()

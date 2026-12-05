@@ -91,11 +91,7 @@ public struct ProfileChartLayout: Hashable, Sendable {
     shown.map { plotted in
       let line = plotted.line
       var sample: ProfileReadout.Sample?
-      if let at,
-        let index = DiveProfileMath.drawnSampleIndex(
-          line.series.times, at: at, tolerance: line.runs.readoutTolerance,
-          drawn: line.runs.drawn)
-      {
+      if let at, let index = line.drawnSampleIndex(at: at) {
         let value = line.series.values[index]
         sample = ProfileReadout.Sample(
           time: line.series.times[index], value: value,
@@ -139,17 +135,7 @@ public struct ProfileChartLayout: Hashable, Sendable {
   /// The shown marker nearest `at` within `tolerance` milliseconds, a tie going to the
   /// earlier, compared on time rather than on list order.
   public func event(near at: Double, within tolerance: Double) -> ProfileChartEvent? {
-    var best: ProfileChartEvent?
-    var bestDelta = Double.infinity
-    for event in events {
-      let delta = abs(Double(event.time) - at)
-      guard delta <= tolerance else { continue }
-      if best == nil || delta < bestDelta || (delta == bestDelta && event.time < best!.time) {
-        best = event
-        bestDelta = delta
-      }
-    }
-    return best
+    ProfileChartEvent.nearest(in: events, to: at, within: tolerance)
   }
 
   /// What a marker says, led by its computer's initials where more than one computer's

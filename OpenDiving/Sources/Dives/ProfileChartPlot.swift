@@ -8,10 +8,12 @@ import SwiftUI
 /// format in the phone's region.
 struct ProfileChartPlot: View {
   enum Mode {
-    /// On the dive page: a fixed height, the readout over the plot, and a way into full screen.
+    /// On the dive page: a fixed height, the readout over the plot, the series grid behind a
+    /// button, and a way into full screen.
     case card(openFullScreen: () -> Void)
-    /// Filling the screen: the readout in a pane beside the plot, holding its instant once the
-    /// finger lifts, since it is read with the finger off the glass.
+    /// Filling the screen: the series grid reading the plot — under it upright, in a pane beside
+    /// it on its side — and holding its instant once the finger lifts, since it is read with the
+    /// finger off the glass.
     case fullScreen(close: () -> Void)
   }
 
@@ -28,6 +30,10 @@ struct ProfileChartPlot: View {
   @State private var zoom: ProfileTimeWindow?
   /// Two fingers on the plot: the window they landed on, and how far across it.
   @State private var fingers: (window: ProfileTimeWindow, from: Double)?
+  /// The upright full screen's grid at its own height, which it takes up to half the screen.
+  @State private var gridHeight = CGFloat.infinity
+
+  @Environment(\.verticalSizeClass) private var verticalSizeClass
 
   var body: some View {
     let layout = chart.layout(showing: shown)
@@ -66,7 +72,7 @@ struct ProfileChartPlot: View {
               ProfileReadoutTableView(
                 table: layout.readoutTable(at: at),
                 elapsed: DiveProfileMath.formatElapsed(milliseconds: at), event: event,
-                eventText: event.map(layout.markerText), style: .card
+                eventText: event.map(layout.markerText)
               )
               .padding(8)
               .frame(maxWidth: 320, alignment: .leading)
@@ -77,17 +83,34 @@ struct ProfileChartPlot: View {
           }
       }
     case .fullScreen:
-      HStack(alignment: .top, spacing: 8) {
-        ProfileReadoutPane(
-          table: layout.readoutTable(at: at),
-          elapsed: at.map { DiveProfileMath.formatElapsed(milliseconds: $0) }, event: event,
-          eventText: event.map(layout.markerText)
-        )
-        // Over the plot once it opens.
-        .zIndex(1)
-        VStack(alignment: .trailing, spacing: 0) {
-          controls
-          plot.frame(maxHeight: .infinity)
+      Group {
+        if verticalSizeClass == .compact {
+          HStack(alignment: .top, spacing: 8) {
+            ProfileReadoutPane(chart: chart, shown: $shown, at: at, eventReach: eventReach)
+              // Over the plot once it opens.
+              .zIndex(1)
+            VStack(alignment: .trailing, spacing: 0) {
+              controls
+              plot.frame(maxHeight: .infinity)
+            }
+          }
+        } else {
+          VStack(alignment: .trailing, spacing: 0) {
+            controls
+            plot.frame(maxHeight: .infinity)
+            Divider()
+            ScrollView {
+              ProfileSeriesGrid(
+                chart: chart, shown: $shown, content: .readings(at: at, eventReach: eventReach)
+              )
+              .padding(.vertical, 12)
+              .onGeometryChange(for: CGFloat.self, of: \.size.height) { gridHeight = $0 }
+            }
+            .scrollBounceBehavior(.basedOnSize)
+            // The stack offers its less flexible child half first, so the grid takes its own
+            // height up to half the screen and the plot the rest.
+            .frame(maxHeight: gridHeight)
+          }
         }
       }
       .onChange(of: selected) {
@@ -112,9 +135,9 @@ struct ProfileChartPlot: View {
         .accentRow()
         .accessibilityLabel("Zoom out")
       }
-      ProfileSeriesGrid(chart: chart, shown: $shown)
       switch mode {
       case .card(let openFullScreen):
+        ProfileSeriesButton(chart: chart, shown: $shown)
         Button(action: openFullScreen) {
           Image(.maximize)
             .frame(minWidth: 44, minHeight: 44)

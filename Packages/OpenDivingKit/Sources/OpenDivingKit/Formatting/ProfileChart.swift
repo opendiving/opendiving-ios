@@ -38,14 +38,15 @@ public struct ProfileChart: Hashable, Sendable {
       series.times = series.times.map { $0 + recording.start }
       return series
     }
-    func line(_ computer: Int, _ key: String, _ series: ChannelSeries, label: String? = nil)
+    func line(_ computer: Int, _ key: String, _ series: ChannelSeries, cylinder: String? = nil)
       -> ProfileChartLine
     {
       let channel = series.display.channel
       return ProfileChartLine(
-        id: "\(computer)/\(key)", computer: computer, label: label ?? channel.label,
-        series: series, runs: DiveProfileMath.runs(times: series.times, channel: channel),
-        ownDomain: nil)
+        id: "\(computer)/\(key)", computer: computer,
+        label: cylinder.map { channel.label + " (" + $0 + ")" } ?? channel.label,
+        cylinder: cylinder, series: series,
+        runs: DiveProfileMath.runs(times: series.times, channel: channel), ownDomain: nil)
     }
 
     let pressures = recordings.map { recording in
@@ -76,13 +77,11 @@ public struct ProfileChart: Hashable, Sendable {
         }
       }
       for (cylinder, series) in pressures[index].enumerated() {
-        let label =
+        let name =
           namesCylinders
-          ? ProfileChannel.pressure.label + " ("
-            + DiveProfileMath.cylinderName(gasNumber: series.gasNumber ?? 0, cylinders: cylinders)
-            + ")"
-          : ProfileChannel.pressure.label
-        raw.append(line(index, "pressure-\(cylinder)", series, label: label))
+          ? DiveProfileMath.cylinderName(gasNumber: series.gasNumber ?? 0, cylinders: cylinders)
+          : nil
+        raw.append(line(index, "pressure-\(cylinder)", series, cylinder: name))
       }
       let rowed: [ProfileChannel: DiveProfileSeries?] = [
         .heartRate: profile.heartRate, .ndl: profile.ndl, .tts: profile.tts, .ppo2: profile.ppo2,
@@ -213,6 +212,35 @@ public struct ProfileChart: Hashable, Sendable {
     ProfileChartLayout(chart: self, showing: shown)
   }
 
+  /// What `series` reads at `at`, shown or hidden: a value for each of its lines from the
+  /// nearest drawn sample in reach, as ``ProfileChartLayout/readouts(at:)`` quotes them, or its
+  /// computer's marker nearest within `eventReach` milliseconds. Nil where the computer did not
+  /// record it.
+  public func reading(of series: ProfileSeries, at: Double?, eventReach: Double)
+    -> ProfileSeriesReading?
+  {
+    guard let computer = computers.firstIndex(where: { $0.id == series.computer }) else {
+      return nil
+    }
+    switch series.kind {
+    case .channel(let channel):
+      let recorded = lines.filter { $0.computer == computer && $0.channel == channel }
+      guard !recorded.isEmpty else { return nil }
+      return .values(
+        recorded.map { line in
+          ProfileSeriesReading.Value(
+            id: line.id, cylinder: line.cylinder,
+            text: at.flatMap(line.drawnSampleIndex(at:)).map {
+              line.series.display.format(line.series.values[$0])
+            })
+        })
+    case .markers:
+      let own = events.filter { $0.computer == computer }
+      guard !own.isEmpty else { return nil }
+      return .marker(at.flatMap { ProfileChartEvent.nearest(in: own, to: $0, within: eventReach) })
+    }
+  }
+
   static let elapsedLabelSpacing = 44.0
 }
 
@@ -224,6 +252,8 @@ public struct ProfileChartLine: Hashable, Sendable, Identifiable {
   /// `Tank pressure (tank 2)` on a dive with two cylinders, the channel's own label
   /// otherwise.
   public var label: String
+  /// `tank 2`, where the label names a cylinder.
+  public var cylinder: String?
   public var series: ChannelSeries
   public var runs: ProfileRuns
   /// The domain a depth-plot line is scaled against, fixed whatever else is shown; nil for
@@ -236,6 +266,13 @@ public struct ProfileChartLine: Hashable, Sendable, Identifiable {
   /// so a sample dropped from an undrawable run cannot stretch an axis or a summary.
   public var drawnValues: [Double] {
     runs.drawn.sorted().map { series.values[$0] }
+  }
+
+  /// The nearest drawn sample in reach of `at` — never an interpolation — or nil where the
+  /// line recorded nothing near enough.
+  func drawnSampleIndex(at: Double) -> Int? {
+    DiveProfileMath.drawnSampleIndex(
+      series.times, at: at, tolerance: runs.readoutTolerance, drawn: runs.drawn)
   }
 }
 
@@ -276,6 +313,22 @@ public struct ProfileChartEvent: Hashable, Sendable {
       glyph = .triangle
     default: glyph = .circle
     }
+  }
+
+  /// The marker of `events` nearest `at` within `tolerance` milliseconds, a tie going to the
+  /// earlier, compared on time rather than on list order.
+  static func nearest(in events: [Self], to at: Double, within tolerance: Double) -> Self? {
+    var best: Self?
+    var bestDelta = Double.infinity
+    for event in events {
+      let delta = abs(Double(event.time) - at)
+      guard delta <= tolerance else { continue }
+      if best == nil || delta < bestDelta || (delta == bestDelta && event.time < best!.time) {
+        best = event
+        bestDelta = delta
+      }
+    }
+    return best
   }
 }
 
