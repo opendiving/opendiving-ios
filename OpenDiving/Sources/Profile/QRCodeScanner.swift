@@ -88,12 +88,15 @@ struct QRCodeScanner: UIViewControllerRepresentable {
       running = NotificationCenter.default.addObserver(
         forName: AVCaptureSession.didStartRunningNotification, object: nil, queue: .main
       ) { [weak self] _ in
-        // The session runs a moment before its first frame is drawn.
-        MainActor.assumeIsolated { self?.fadeIn(after: .milliseconds(200)) }
+        // A session's previews draw by the time it runs.
+        MainActor.assumeIsolated { self?.fadeIn() }
       }
       try? scanner.startScanning()
       // Shown at the latest after this, should no word come that it runs.
-      fadeIn(after: .seconds(1.5))
+      Task { [weak self] in
+        try? await Task.sleep(for: .seconds(1.5))
+        self?.fadeIn()
+      }
     }
 
     override func viewWillDisappear(_ animated: Bool) {
@@ -103,13 +106,10 @@ struct QRCodeScanner: UIViewControllerRepresentable {
       running = nil
     }
 
-    private func fadeIn(after delay: Duration) {
-      Task { [weak self] in
-        try? await Task.sleep(for: delay)
-        guard let self, scanner.view.alpha < 1 else { return }
-        UIView.animate(withDuration: 0.25, delay: 0, options: .curveEaseInOut) {
-          self.scanner.view.alpha = 1
-        }
+    private func fadeIn() {
+      guard scanner.view.alpha < 1 else { return }
+      UIView.animate(withDuration: 0.25, delay: 0, options: .curveEaseInOut) {
+        self.scanner.view.alpha = 1
       }
     }
   }
