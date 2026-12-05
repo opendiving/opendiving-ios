@@ -402,11 +402,95 @@ struct MapWeatherTests {
     while !model.isUnreachable { await Task.yield() }
     #expect(model.current == nil)
     world.route.isRouteAvailable = true
-    model.routeAppeared()
+    model.wake()
     await asking.value
     #expect(model.current != nil)
     #expect(!model.isUnreachable)
     #expect(asked.all == ["28.5,34.5", "27.9,34.3"])
+  }
+
+  @Test func aRouteAppearingGivesUpAnAskStillOutAndAsksAgain() async throws {
+    let asked = Asked()
+    let givenUp = Mutex(false)
+    let dahab = Self.dahab
+    let world = try FormWorld()
+    world.server.override { request, _ in
+      guard request.route == "GET dive-conditions/current" else { return nil }
+      asked.record(request.url)
+      guard asked.all.count == 1 else { return .json(dahab) }
+      // As on a connection that has gone: nothing comes back until the ask is given up.
+      do {
+        try await Task.sleep(for: .seconds(3600))
+      } catch {
+        givenUp.withLock { $0 = true }
+        throw error
+      }
+      return .json(dahab)
+    }
+    try await world.session.loadAccount()
+    let model = patientModel(world)
+    let asking = Task { await model.show(Self.site(28.5, 34.5)) }
+    while asked.all.isEmpty { await Task.yield() }
+    model.wake()
+    await asking.value
+    #expect(givenUp.withLock { $0 })
+    #expect(model.current?.weather?.weatherCode == 2)
+    #expect(asked.all == ["28.5,34.5", "28.5,34.5"])
+  }
+
+  @Test func theWaitsDoubleAndARouteAppearingStartsThemOver() async throws {
+    let world = try FormWorld()
+    world.server.override { request, _ in
+      guard request.route == "GET dive-conditions/current" else { return nil }
+      throw URLError(.notConnectedToInternet)
+    }
+    try await world.session.loadAccount()
+    let model = model(world)
+    model.retryDelay = .seconds(15)
+    let pauses = Mutex<[Duration]>([])
+    // Every wait passes at once but a minute's, which lasts until it is cut short.
+    model.sleep = { pause in
+      pauses.withLock { $0.append(pause) }
+      if pause >= .seconds(60) { try await Task.sleep(for: .seconds(3600)) }
+    }
+    let asking = Task { await model.show(Self.site(28.5, 34.5)) }
+    while pauses.withLock({ $0.count }) < 4 { await Task.yield() }
+    model.wake()
+    while pauses.withLock({ $0.count }) < 7 { await Task.yield() }
+    asking.cancel()
+    await asking.value
+    // The settle, then three waits, then three more from the first.
+    #expect(
+      pauses.withLock { $0 } == [
+        .zero, .seconds(15), .seconds(30), .seconds(60), .seconds(15), .seconds(30), .seconds(60),
+      ])
+    #expect(model.isUnreachable)
+  }
+
+  @Test func theAppComingBackToTheForegroundAsksAgainAtOnce() async throws {
+    let connectivity = SettingsConnectivity()
+    let world = try OutboxWorld(connectivity: connectivity)
+    let failing = Mutex(true)
+    let dahab = Self.dahab
+    world.server.override { request, _ in
+      guard request.route == "GET dive-conditions/current" else { return nil }
+      if failing.withLock({ $0 }) { throw URLError(.timedOut) }
+      return .json(dahab)
+    }
+    try await world.session.loadAccount()
+    let model = MapWeatherModel(session: world.session)
+    model.settleDelay = .zero
+    model.retryDelay = .seconds(3600)
+    let following = Task { await model.followRouteAndForeground() }
+    while !connectivity.isFollowed { await Task.yield() }
+    let asking = Task { await model.show(Self.site(28.5, 34.5)) }
+    while !model.isUnreachable { await Task.yield() }
+    failing.withLock { $0 = false }
+    connectivity.becomeActive()
+    await asking.value
+    following.cancel()
+    #expect(model.current?.weather?.weatherCode == 2)
+    #expect(!model.isUnreachable)
   }
 
   @Test func aRequestThatNeverArrivesSaysSoAndZoomingOutClearsIt() async throws {

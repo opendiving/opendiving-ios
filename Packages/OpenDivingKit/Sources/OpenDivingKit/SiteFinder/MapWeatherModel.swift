@@ -41,10 +41,16 @@ public final class MapWeatherModel {
   @ObservationIgnored var retryDelay = Duration.seconds(15)
   static let longestPause = Duration.seconds(300)
   @ObservationIgnored var now: @Sendable () -> Date = { Date() }
+  /// Stands in for the clock in a test.
+  @ObservationIgnored var sleep: @Sendable (Duration) async throws -> Void = {
+    try await Task.sleep(for: $0)
+  }
   @ObservationIgnored private var held: [Cell: (at: Date, read: DiveConditionsCurrentRead)] = [:]
   @ObservationIgnored private var shown: Cell?
-  /// The waits between asks, which a route appearing ends.
-  @ObservationIgnored private var waits: [UUID: AsyncStream<Never>.Continuation] = [:]
+  /// The asks and the waits between them that ``wake()`` cuts short.
+  @ObservationIgnored private var wakes: [UUID: AsyncStream<Never>.Continuation] = [:]
+  /// How many times ``wake()`` has run, so that one landing between an ask and its wait counts.
+  @ObservationIgnored private var woken = 0
   /// The server the answers are from, and whether it fetches no conditions at all.
   @ObservationIgnored private var origin: ServerOrigin?
   @ObservationIgnored private var isOff = false
@@ -66,8 +72,10 @@ public final class MapWeatherModel {
 
   /// Shows the weather at `site`, or nothing for nil: a held answer within ``reuseRadius`` at
   /// once, else, once the site has stayed picked, the server's, asking until it answers: a failed
-  /// ask waits ``retryDelay``, doubling, or until a route appears, and asks again. Ends once
-  /// another site is shown or the calling task is cancelled, as picking another site does.
+  /// ask waits ``retryDelay``, doubling, and asks again. A route appearing or the app coming back
+  /// to the foreground ends the wait, or an ask still out on a connection that may have gone, and
+  /// starts the doubling over. Ends once another site is shown or the calling task is cancelled,
+  /// as picking another site does.
   public func show(_ site: SiteFinderModel.WeatherSite?) async {
     let cell = site.map { Self.cell($0.pin) }
     shown = cell
@@ -87,15 +95,21 @@ public final class MapWeatherModel {
       self.site = site
       return
     }
-    try? await Task.sleep(for: settleDelay)
+    try? await sleep(settleDelay)
     var pause = retryDelay
+    var seen = woken
     while isShown(cell) {
-      let appearances = session.connectivity.routeAppearances
-      guard await !ask(cell, for: site) else { return }
-      // A route that appeared while the ask was out is a reason to ask again now.
-      guard session.connectivity.routeAppearances == appearances else { continue }
-      await wait(pause)
-      pause = min(pause * 2, Self.longestPause)
+      let answered = await untilWoken { await self.ask(cell, for: site) }
+      if woken == seen {
+        if answered == true { return }
+        _ = await untilWoken { [pause] in try? await self.sleep(pause) }
+      }
+      if woken == seen {
+        pause = min(pause * 2, Self.longestPause)
+      } else {
+        seen = woken
+        pause = retryDelay
+      }
     }
   }
 
@@ -157,17 +171,23 @@ public final class MapWeatherModel {
     return error == .signedOut
   }
 
-  /// Waits `pause`, or until a route appears or the calling task is cancelled.
-  private func wait(_ pause: Duration) async {
+  /// What `step` returns, or nil once ``wake()`` has cancelled it.
+  private func untilWoken<Value: Sendable>(
+    _ step: @escaping @MainActor @Sendable () async -> Value
+  ) async -> Value? {
     let id = UUID()
     let (ended, wake) = AsyncStream<Never>.makeStream()
-    waits[id] = wake
-    defer { waits[id] = nil }
-    await withTaskGroup(of: Void.self) { group in
-      group.addTask { try? await Task.sleep(for: pause) }
-      group.addTask { for await _ in ended {} }
-      await group.next()
+    wakes[id] = wake
+    defer { wakes[id] = nil }
+    return await withTaskGroup(of: Value?.self) { group in
+      group.addTask { await step() }
+      group.addTask {
+        for await _ in ended {}
+        return nil
+      }
+      let first = await group.next() ?? nil
       group.cancelAll()
+      return first
     }
   }
 
@@ -175,13 +195,15 @@ public final class MapWeatherModel {
     !Task.isCancelled && shown == cell
   }
 
-  /// Ends the wait of a cell whose ask failed each time a route appears, until the calling task
-  /// is cancelled, so the bar fills as soon as the server can be reached again.
-  public func followRoute() async {
-    await session.connectivity.eachRouteAppearance { routeAppeared() }
+  /// Wakes a cell whose ask failed each time a route appears or the app comes back to the
+  /// foreground, until the calling task is cancelled, so the bar fills as soon as the server can
+  /// be reached again.
+  public func followRouteAndForeground() async {
+    for await _ in session.connectivity.moments() { wake() }
   }
 
-  func routeAppeared() {
-    for wake in waits.values { wake.finish() }
+  func wake() {
+    woken += 1
+    for wake in wakes.values { wake.finish() }
   }
 }
