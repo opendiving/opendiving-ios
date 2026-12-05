@@ -19,6 +19,11 @@ final class PicturePicker {
     self.kind = kind
   }
 
+  /// Whether a pick is being made ready, or `model` is fetching an original or sending an edit.
+  func isBusy(with model: PictureFieldModel) -> Bool {
+    preparing || model.opening != nil || model.isSending
+  }
+
   /// Runs `preparation` off the main actor and opens the crop on what it made.
   func prepare(
     _ preparation:

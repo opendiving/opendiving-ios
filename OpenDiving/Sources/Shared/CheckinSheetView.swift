@@ -11,6 +11,7 @@ struct CheckinSheetView: View {
   let pictures: PictureCache
   @State private var fullScreen: FullScreenCard?
   @State private var aboutHeight: CGFloat = 0
+  @Environment(Session.self) private var session
   @Environment(\.dismiss) private var dismiss
 
   var body: some View {
@@ -112,9 +113,8 @@ struct CheckinSheetView: View {
   private func header(_ content: CheckinSheetContent) -> some View {
     let height = min(max(aboutHeight, Self.minPortraitHeight), Self.maxPortraitHeight)
     return HStack(alignment: .top, spacing: 16) {
-      portrait(content)
-        .frame(width: height * CGFloat(PictureKind.portrait.aspect), height: height)
-        .clipShape(RoundedRectangle(cornerRadius: 8))
+      CheckinPortrait(
+        content: content, model: model, pictures: pictures, height: height, session: session)
       VStack(alignment: .leading, spacing: 8) {
         Text(content.name)
           .font(.title2.weight(.semibold))
@@ -133,19 +133,6 @@ struct CheckinSheetView: View {
   // accessibility text sizes, the portrait would crowd the name off the row.
   private static let minPortraitHeight: CGFloat = 72
   private static let maxPortraitHeight: CGFloat = 160
-
-  @ViewBuilder private func portrait(_ content: CheckinSheetContent) -> some View {
-    if let portrait = content.portrait, let image = pictures.image(portrait, from: model) {
-      Image(uiImage: image)
-        .resizable()
-        .scaledToFill()
-        .accessibilityLabel("Portrait of \(content.name)")
-    } else {
-      PortraitPlaceholder()
-        .accessibilityElement()
-        .accessibilityLabel("No portrait")
-    }
-  }
 
   /// Each detail's value after its symbol, the label left to VoiceOver.
   private func details(_ facts: [Fact]) -> some View {
@@ -213,6 +200,71 @@ struct CheckinSheetView: View {
     .buttonStyle(.plain)
     .accessibilityLabel("\(side.label) of \(card.name)")
     .accessibilityHint("Shows the card full-screen")
+  }
+}
+
+/// The diver's portrait, or its placeholder, `height` tall. Signed in, a tap opens the portrait's
+/// menu, as *Account*'s picture opens the profile picture's, and the sheet is read again once the
+/// server has the change.
+private struct CheckinPortrait: View {
+  let content: CheckinSheetContent
+  let model: CheckinSheetModel
+  let pictures: PictureCache
+  let height: CGFloat
+
+  @State private var editor: PictureFieldModel
+  @State private var picker = PicturePicker(kind: .portrait)
+  @State private var rereading = false
+
+  init(
+    content: CheckinSheetContent, model: CheckinSheetModel, pictures: PictureCache,
+    height: CGFloat, session: Session
+  ) {
+    self.content = content
+    self.model = model
+    self.pictures = pictures
+    self.height = height
+    _editor = State(initialValue: PictureFieldModel(kind: .portrait, session: session))
+  }
+
+  private let shape = RoundedRectangle(cornerRadius: 8)
+
+  var body: some View {
+    if model.isSignedIn {
+      picture
+        .accessibilityHidden(true)
+        .sendingPicture(picker.isBusy(with: editor) || rereading, in: shape)
+        .pictureMenu(
+          editor, picker: picker,
+          accessibilityLabel: editor.hasPicture ? "Edit portrait" : "Add portrait",
+          menuTop: height
+        ) {
+          rereading = true
+          await model.refresh()
+          // Reads the new version from the sheet just cached, which ends the edit's stand-in.
+          await editor.loadStored()
+          rereading = false
+        }
+    } else {
+      picture
+        .clipShape(shape)
+    }
+  }
+
+  private var picture: some View {
+    Group {
+      if let portrait = content.portrait, let image = pictures.image(portrait, from: model) {
+        Image(uiImage: image)
+          .resizable()
+          .scaledToFill()
+          .accessibilityLabel("Portrait of \(content.name)")
+      } else {
+        PortraitPlaceholder()
+          .accessibilityElement()
+          .accessibilityLabel("No portrait")
+      }
+    }
+    .frame(width: height * CGFloat(PictureKind.portrait.aspect), height: height)
   }
 }
 
@@ -317,12 +369,10 @@ private struct FullScreenCardView: View {
 }
 
 #Preview {
+  let session = Session.signedOutStub(transport: StubTransport(routes: [:]))
   ScrollView {
-    CheckinSheetView(
-      model: CheckinSheetModel(
-        session: Session.signedOutStub(transport: StubTransport(routes: [:]))),
-      pictures: PictureCache()
-    )
-    .padding()
+    CheckinSheetView(model: CheckinSheetModel(session: session), pictures: PictureCache())
+      .padding()
   }
+  .environment(session)
 }

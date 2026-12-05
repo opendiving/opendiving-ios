@@ -18,7 +18,7 @@ struct PictureFieldView: View {
     _picker = State(initialValue: PicturePicker(kind: model.kind))
   }
 
-  private var busy: Bool { picker.preparing || model.opening != nil || model.isSending }
+  private var busy: Bool { picker.isBusy(with: model) }
 
   var body: some View {
     VStack(alignment: .leading, spacing: 8) {
