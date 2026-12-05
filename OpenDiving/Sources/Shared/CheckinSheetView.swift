@@ -39,10 +39,14 @@ struct CheckinSheetView: View {
 
   private func sheet(_ content: CheckinSheetContent) -> some View {
     VStack(alignment: .leading, spacing: 16) {
-      if model.lastUpdated != nil || model.refreshError != nil || !model.isSignedIn {
-        status
+      // In line with the cards' text, as the section titles stand, rather than their edge.
+      Group {
+        if model.lastUpdated != nil || model.refreshError != nil || !model.isSignedIn {
+          status
+        }
+        header(content)
       }
-      header(content)
+      .cardTextInset()
       section("Diving") {
         facts(content.diving)
       }

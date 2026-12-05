@@ -235,11 +235,12 @@ struct CheckinSheetStoreTests {
     await model.refresh()
     #expect(model.sheet == cached)
     #expect(model.refreshError != nil)
-    #expect(model.lastUpdated == cached.updatedAt)
+    // Online it says why, not how old: a refresh can still replace it.
+    #expect(model.lastUpdated == nil)
     #expect(!model.isRefreshing)
   }
 
-  @Test func theSheetSaysHowOldItIsOnlyOnceARefreshLeavesIt() async throws {
+  @Test func theSheetSaysHowOldItIsOnlyWithoutARoute() async throws {
     let route = RouteSwitch(available: true)
     let session = signedIn(over: route)
     let model = CheckinSheetModel(session: session)

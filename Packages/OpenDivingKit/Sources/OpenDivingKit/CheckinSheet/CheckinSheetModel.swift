@@ -14,9 +14,6 @@ public final class CheckinSheetModel {
   public private(set) var isRefreshing = false
   /// Why the last refresh failed, shown under the *last updated* line; nil once one lands.
   public private(set) var refreshError: String?
-  /// A refresh has ended since the sheet on screen was read without taking its place: skipped
-  /// for want of a route, failed, or cut short.
-  private var sheetOutlivedRefresh = false
 
   @ObservationIgnored private let session: Session
 
@@ -29,14 +26,10 @@ public final class CheckinSheetModel {
     if case .signedIn = session.state { true } else { false }
   }
 
-  /// When the sheet on screen was read: while the phone has no route, once a refresh has ended
-  /// and left it there, and always signed out, with nothing to refresh it from. Nil while a
-  /// refresh behind it is on its way with a route, so one that lands never flashes the line
-  /// saying how old the sheet is.
+  /// When the sheet on screen was read, said only where nothing can refresh it: while the phone
+  /// has no route, and always signed out. Online, a refresh behind it lands or says why it failed.
   public var lastUpdated: Date? {
-    guard let sheet, !isSignedIn || sheetOutlivedRefresh || session.isWithoutRoute else {
-      return nil
-    }
+    guard let sheet, !isSignedIn || session.isWithoutRoute else { return nil }
     return sheet.updatedAt
   }
 
@@ -56,7 +49,6 @@ public final class CheckinSheetModel {
   public func refresh() async {
     guard isSignedIn, !isRefreshing else { return }
     guard session.connectivity.isRouteAvailable else {
-      sheetOutlivedRefresh = true
       if sheet == nil { refreshError = APIError.noRoute.message }
       return
     }
@@ -66,10 +58,8 @@ public final class CheckinSheetModel {
       let refreshed = try await CheckinSheetStore.refresh(with: session)
       shownFrom = refreshed.store
       sheet = refreshed.sheet
-      sheetOutlivedRefresh = false
       refreshError = nil
     } catch {
-      sheetOutlivedRefresh = true
       // A refresh cut short has no outcome to report.
       guard !Task.isCancelled else { return }
       refreshError = (error as? APIError)?.message ?? String(describing: error)

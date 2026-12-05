@@ -27,7 +27,7 @@ struct ListCard<Content: View>: View {
 
   // A form's row as each system draws it, measured: from iOS 26 a 52-point row, its content and
   // its rule 16 in from either side; before, a 44-point row, 20 in, its rule running to the edge.
-  private static var sideInset: CGFloat {
+  fileprivate static var sideInset: CGFloat {
     if #available(iOS 26, *) { 16 } else { 20 }
   }
 
@@ -41,6 +41,14 @@ struct ListCard<Content: View>: View {
 
   private static var ruleTrailingInset: CGFloat {
     if #available(iOS 26, *) { 16 } else { 0 }
+  }
+}
+
+extension View {
+  /// Stands the view in from a card's edge as far as a card's rows stand, so it lines up with
+  /// their text rather than with the cards' edge.
+  func cardTextInset() -> some View {
+    padding(.horizontal, ListCard<EmptyView>.sideInset)
   }
 }
 
