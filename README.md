@@ -23,15 +23,15 @@ whose recording it shows. It is built for the Shearwater Perdix 3 and the Suunto
 support is experimental, and every other computer libdc-swift opens is untried. Dives are logged and edited
 on the phone, on the web's own form; a dive begun on the phone is a draft the web can finish, and
 a gear set opens as a checklist to tick at the water's edge. The profile's *Cards* holds your
-check-in sheet, whose details are edited there, and your certifications, each card pictured from
-the camera, the photo library or Files. Its *More* holds the rest of the logbook: the aquatic life
-you have logged to browse, and gear, courses, people and contacts to add, edit and delete as on
-the web, gear archived and serviced on its schedules. Every
-change is made with or without signal and reaches your server when the phone can, and the pages
-the phone has shown open without it.
-Your account's settings are changed on the phone as on the web too — its two pictures,
-signed-in devices and API keys, notifications, units, data export and the account itself — though only with signal, and a passkey is added on the phone where the build carries
-the server's associated domain, and on the web everywhere else.
+check-in sheet and your certifications, each card pictured from the camera, the photo library or
+Files. Its *More* holds the rest of the logbook: the aquatic life you have logged to browse, and
+gear, courses, people and contacts to add, edit and delete as on the web, gear archived and
+serviced on its schedules. Every change is made with or without signal and reaches your server
+when the phone can, and the pages the phone has shown open without it.
+Your account's settings are changed on the phone as on the web too — its two pictures, the
+check-in sheet's details, signed-in devices and API keys, notifications, units, data export and
+the account itself — though only with signal, and a passkey is added on the phone where the build
+carries the server's associated domain, and on the web everywhere else.
 The profile's QR code is your connect link: whoever scans it can add you to their people,
 connected to your account, and shows under *Added you* at the top of your People. A person
 connected to an account shows its picture and username, and each side sees the other's.
