@@ -41,28 +41,47 @@ struct CheckinSheetView: View {
         status
       }
       header(content)
-      SectionCard(title: "Diving") {
-        rows(content.diving)
+      section("Diving") {
+        facts(content.diving)
       }
       if !content.insurance.isEmpty {
-        SectionCard(title: "Dive Insurance") {
-          groups(content.insurance)
+        section("Dive Insurance") {
+          ForEach(Array(content.insurance.enumerated()), id: \.offset) { _, policy in
+            facts(policy)
+          }
         }
       }
       if !content.emergencyContacts.isEmpty {
-        SectionCard(title: "Emergency Contacts") {
-          groups(content.emergencyContacts)
+        section("Emergency Contacts") {
+          ForEach(Array(content.emergencyContacts.enumerated()), id: \.offset) { _, contact in
+            facts(contact)
+          }
         }
       }
       if !content.cards.isEmpty {
-        SectionCard(title: "Certifications") {
-          VStack(alignment: .leading, spacing: 16) {
-            ForEach(Array(content.cards.enumerated()), id: \.element.id) { index, card in
-              if index > 0 { Divider() }
-              certification(card)
-            }
+        section("Certifications") {
+          ForEach(content.cards) { card in
+            certification(card)
           }
         }
+      }
+    }
+  }
+
+  /// A section's title over its cards, a policy, a contact or a certification to each.
+  private func section(_ title: String, @ViewBuilder cards: () -> some View) -> some View {
+    VStack(alignment: .leading, spacing: 6) {
+      SectionTitle(title: title)
+      VStack(spacing: 12) {
+        cards()
+      }
+    }
+  }
+
+  private func facts(_ figures: [Figure]) -> some View {
+    ListCard {
+      ForEach(figures, id: \.label) { figure in
+        FactRow(label: figure.label, value: figure.value ?? "")
       }
     }
   }
@@ -117,39 +136,33 @@ struct CheckinSheetView: View {
     }
   }
 
-  private func groups(_ groups: [[Figure]]) -> some View {
-    VStack(alignment: .leading, spacing: 12) {
-      ForEach(Array(groups.enumerated()), id: \.offset) { index, figures in
-        if index > 0 { Divider() }
-        rows(figures)
-      }
-    }
-  }
-
+  /// The card's name and sides as its first row, then its details as the facts' rows.
   private func certification(_ card: CheckinCardContent) -> some View {
-    VStack(alignment: .leading, spacing: 12) {
-      FlowLayout(spacing: 8, lineSpacing: 6) {
-        Text(card.name)
-          .font(.headline)
-        if let agency = card.agency {
-          BadgeView(agency, style: .outline)
+    ListCard {
+      VStack(alignment: .leading, spacing: 12) {
+        FlowLayout(spacing: 8, lineSpacing: 6) {
+          Text(card.name)
+            .font(.headline)
+          if let agency = card.agency {
+            BadgeView(agency, style: .outline)
+          }
+          if let expiry = card.expiry {
+            BadgeView(expiry.label, style: expiry == .expired ? .destructive : .coral)
+          }
         }
-        if let expiry = card.expiry {
-          BadgeView(expiry.label, style: expiry == .expired ? .destructive : .coral)
+        ForEach(card.sides) { side in
+          VStack(alignment: .leading, spacing: 6) {
+            Text(side.label)
+              .font(.subheadline.weight(.medium))
+            sideView(side, of: card)
+          }
         }
       }
-      ForEach(card.sides) { side in
-        VStack(alignment: .leading, spacing: 6) {
-          Text(side.label)
-            .font(.subheadline.weight(.medium))
-          sideView(side, of: card)
-        }
+      ForEach(card.rows, id: \.label) { figure in
+        FactRow(label: figure.label, value: figure.value ?? "")
       }
-      rows(card.rows)
       if let notes = card.notes {
-        InfoRow(label: "Notes") {
-          Text(notes)
-        }
+        FactRow(label: "Notes", value: notes, isWide: true)
       }
     }
   }

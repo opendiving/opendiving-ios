@@ -1,8 +1,7 @@
 import OpenDivingKit
 import SwiftUI
 
-/// The card each section of a dive, a trip, a site and the check-in sheet sits in, under its
-/// title.
+/// The card each section of a record's page sits in, under its title.
 struct SectionCard<Content: View>: View {
   let title: String
   let icon: Icon?
