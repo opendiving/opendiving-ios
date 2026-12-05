@@ -3,14 +3,19 @@ import SwiftUI
 /// What stands in the portrait's frame while there is no portrait: a person's outline on a fill,
 /// sized to the frame, which its host gives.
 struct PortraitPlaceholder: View {
+  /// Off under a spinner, where the outline, blurred, would stand behind it as a tile.
+  var showsSymbol = true
+
   var body: some View {
     Color(.secondarySystemBackground)
       .overlay {
-        GeometryReader { frame in
-          Image(systemName: "person.crop.square")
-            .font(.system(size: frame.size.width * 0.36))
-            .foregroundStyle(.secondary)
-            .frame(width: frame.size.width, height: frame.size.height)
+        if showsSymbol {
+          GeometryReader { frame in
+            Image(systemName: "person.crop.square")
+              .font(.system(size: frame.size.width * 0.36))
+              .foregroundStyle(.secondary)
+              .frame(width: frame.size.width, height: frame.size.height)
+          }
         }
       }
   }

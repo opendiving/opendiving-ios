@@ -229,11 +229,13 @@ private struct CheckinPortrait: View {
 
   private let shape = RoundedRectangle(cornerRadius: 8)
 
+  private var busy: Bool { picker.isBusy(with: editor) || rereading }
+
   var body: some View {
     if model.isSignedIn {
       picture
         .accessibilityHidden(true)
-        .sendingPicture(picker.isBusy(with: editor) || rereading, in: shape)
+        .sendingPicture(busy, in: shape)
         .pictureMenu(
           editor, picker: picker,
           accessibilityLabel: editor.hasPicture ? "Edit portrait" : "Add portrait",
@@ -259,7 +261,7 @@ private struct CheckinPortrait: View {
           .scaledToFill()
           .accessibilityLabel("Portrait of \(content.name)")
       } else {
-        PortraitPlaceholder()
+        PortraitPlaceholder(showsSymbol: !busy)
           .accessibilityElement()
           .accessibilityLabel("No portrait")
       }
