@@ -13,6 +13,7 @@ public enum Icon: String, CaseIterable, Hashable, Sendable {
   case bookUser = "book-user"
   case bookmark
   case building2 = "building-2"
+  case cake
   case calendar
   case chartLine = "chart-line"
   case clipboardCheck = "clipboard-check"

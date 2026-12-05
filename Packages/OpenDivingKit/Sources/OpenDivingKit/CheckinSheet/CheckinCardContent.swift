@@ -3,14 +3,12 @@ import Foundation
 /// One c-card as the sheet draws it, every value already a string: the web's certification
 /// dialog, row for row, with each empty row left out.
 public struct CheckinCardContent: Hashable, Sendable, Identifiable {
-  /// One face of the card: a stored picture, or the frame saying there is none.
+  /// One face of the card that has a stored picture.
   public struct Side: Hashable, Sendable, Identifiable {
     public var id: String { label }
-    /// `Front` or `Back`.
+    /// `Front` or `Back`, which the picture is named by to VoiceOver.
     public let label: String
-    /// `No front image`, drawn in a dashed frame where there is no file.
-    public let missingText: String
-    public let file: CheckinSheetFile?
+    public let file: CheckinSheetFile
   }
 
   public let id: UUID
@@ -21,7 +19,7 @@ public struct CheckinCardContent: Hashable, Sendable, Identifiable {
   /// instructor number, those that have a value.
   public let rows: [Figure]
   public let notes: String?
-  /// Front, then back, each whether or not it has a file.
+  /// Front, then back, those with a stored picture.
   public let sides: [Side]
 
   public init(_ card: CheckinSheetCard, today: CalendarDate) {
@@ -43,10 +41,8 @@ public struct CheckinCardContent: Hashable, Sendable, Identifiable {
       Figure.row("Instructor number", certification.instructorNumber),
     ].compactMap { $0 }
     notes = certification.notes.isEmpty ? nil : certification.notes
-    sides = [("front", card.front), ("back", card.back)].map { side, file in
-      Side(
-        label: VocabularyLabels.certificationSide(side) ?? side,
-        missingText: "No \(side) image", file: file)
+    sides = [("front", card.front), ("back", card.back)].compactMap { side, file in
+      file.map { Side(label: VocabularyLabels.certificationSide(side) ?? side, file: $0) }
     }
   }
 }

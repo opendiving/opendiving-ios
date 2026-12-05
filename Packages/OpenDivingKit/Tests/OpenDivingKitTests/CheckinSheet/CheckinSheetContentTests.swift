@@ -42,9 +42,9 @@ struct CheckinSheetContentTests {
     #expect(content.name == "Test Diver")
     #expect(
       content.about == [
-        Figure(label: "Date of birth", value: "Apr 12, 1988"),
-        Figure(label: "Phone", value: "+20 100 000 0000"),
-        Figure(label: "Email", value: "desk@example.org"),
+        Fact(text: "Apr 12, 1988", icon: .cake, accessibilityLabel: "Date of birth"),
+        Fact(text: "+20 100 000 0000", icon: .phone, accessibilityLabel: "Phone"),
+        Fact(text: "desk@example.org", icon: .mail, accessibilityLabel: "Email"),
       ])
     #expect(
       content.insurance == [
@@ -110,10 +110,8 @@ struct CheckinSheetContentTests {
         Figure(label: "Instructor number", value: "00000"),
       ])
     #expect(content.notes == nil)
-    #expect(content.sides.map(\.label) == ["Front", "Back"])
-    #expect(content.sides.map(\.missingText) == ["No front image", "No back image"])
-    #expect(content.sides[0].file?.isPDF == true)
-    #expect(content.sides[1].file == nil)
+    #expect(content.sides.map(\.label) == ["Front"])
+    #expect(content.sides[0].file.isPDF)
   }
 
   @Test func anOtherAgencyAndNotes() throws {

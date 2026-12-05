@@ -120,41 +120,50 @@ struct CheckinSheetView: View {
         Text(content.name)
           .font(.title2.weight(.semibold))
           .accessibilityAddTraits(.isHeader)
-        rows(content.about)
+        details(content.about)
       }
     }
   }
 
-  private func rows(_ figures: [Figure]) -> some View {
+  /// Each detail's value after its symbol, the label left to VoiceOver.
+  private func details(_ facts: [Fact]) -> some View {
     VStack(alignment: .leading, spacing: 8) {
-      ForEach(figures, id: \.label) { figure in
-        InfoRow(label: figure.label) {
-          Text(figure.value ?? "")
-            .textSelection(.enabled)
+      ForEach(facts, id: \.self) { fact in
+        if let text = fact.text, let icon = fact.icon {
+          Label {
+            Text(text)
+              .textSelection(.enabled)
+          } icon: {
+            Image(icon)
+              .foregroundStyle(.secondary)
+          }
+          .font(.subheadline)
+          .accessibilityElement(children: .combine)
+          .accessibilityLabel(fact.accessibilityLabel.map { "\($0): \(text)" } ?? text)
         }
       }
     }
   }
 
-  /// The card's name and sides as its first row, then its details as the facts' rows.
+  /// The card's name, its agency at the row's end, and its stored pictures as its first row,
+  /// then its details as the facts' rows.
   private func certification(_ card: CheckinCardContent) -> some View {
     ListCard {
       VStack(alignment: .leading, spacing: 12) {
-        FlowLayout(spacing: 8, lineSpacing: 6) {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
           Text(card.name)
             .font(.headline)
-          if let agency = card.agency {
-            BadgeView(agency, style: .outline)
-          }
           if let expiry = card.expiry {
             BadgeView(expiry.label, style: expiry == .expired ? .destructive : .coral)
           }
+          Spacer(minLength: 0)
+          if let agency = card.agency {
+            BadgeView(agency, style: .outline)
+          }
         }
         ForEach(card.sides) { side in
-          VStack(alignment: .leading, spacing: 6) {
-            Text(side.label)
-              .font(.subheadline.weight(.medium))
-            sideView(side, of: card)
+          if let image = pictures.image(side.file, from: model) {
+            sideView(side, image: image, of: card)
           }
         }
       }
@@ -167,30 +176,21 @@ struct CheckinSheetView: View {
     }
   }
 
-  @ViewBuilder
-  private func sideView(_ side: CheckinCardContent.Side, of card: CheckinCardContent)
-    -> some View
-  {
-    if let file = side.file, let image = pictures.image(file, from: model) {
-      Button {
-        fullScreen = FullScreenCard(card: card, startingAt: side, pictures: pictures, model: model)
-      } label: {
-        CertificationCardFrame {
-          Image(uiImage: image)
-            .resizable()
-            .scaledToFill()
-        }
-      }
-      .buttonStyle(.plain)
-      .accessibilityLabel("\(side.label) of \(card.name)")
-      .accessibilityHint("Shows the card full-screen")
-    } else {
-      CertificationCardFrame(isEmpty: true) {
-        Text(side.file == nil ? side.missingText : "Couldn't show this image")
-          .font(.footnote)
-          .foregroundStyle(.secondary)
+  private func sideView(
+    _ side: CheckinCardContent.Side, image: UIImage, of card: CheckinCardContent
+  ) -> some View {
+    Button {
+      fullScreen = FullScreenCard(card: card, startingAt: side, pictures: pictures, model: model)
+    } label: {
+      CertificationCardFrame {
+        Image(uiImage: image)
+          .resizable()
+          .scaledToFill()
       }
     }
+    .buttonStyle(.plain)
+    .accessibilityLabel("\(side.label) of \(card.name)")
+    .accessibilityHint("Shows the card full-screen")
   }
 }
 
@@ -236,10 +236,9 @@ private struct FullScreenCard: Identifiable {
   ) {
     title = card.name
     pages = card.sides.compactMap { side in
-      guard let file = side.file, let image = pictures.image(file, from: model) else {
-        return nil
+      pictures.image(side.file, from: model).map {
+        Page(id: side.id, label: side.label, image: $0)
       }
-      return Page(id: side.id, label: side.label, image: image)
     }
     start = side.id
   }
