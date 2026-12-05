@@ -196,7 +196,7 @@ private struct CertificationInfoRow: View {
       if let badge = row.badge {
         LabeledContent(row.label) {
           HStack(spacing: 8) {
-            BadgeView(badge.label, style: badge == .expired ? .destructive : .coral)
+            BadgeView(badge.badge)
             Text(row.value)
           }
         }

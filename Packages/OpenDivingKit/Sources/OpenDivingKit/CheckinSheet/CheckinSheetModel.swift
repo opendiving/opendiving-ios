@@ -18,6 +18,10 @@ public final class CheckinSheetModel {
   /// The portrait's menu on the sheet, which saves a change as it is chosen.
   public let portrait: PictureFieldModel
 
+  /// The refresh under way, in a task of its own: the profile's *Cards* and the sheet's page share
+  /// this model, and the push between them cancels the task of whichever asked first.
+  @ObservationIgnored private var running: Task<Void, Never>?
+
   @ObservationIgnored private let session: Session
 
   public init(session: Session) {
@@ -47,15 +51,29 @@ public final class CheckinSheetModel {
     sheet = shownFrom?.load()
   }
 
-  /// Refreshes the sheet when signed in, keeping the cached one whole on any failure. With no
-  /// route nothing is asked for: a kept sheet stands as it is, and without one the sheet says
+  /// Refreshes the sheet when signed in, keeping the cached one whole on any failure; a call
+  /// while one is under way waits for that one, which no caller's cancellation cuts short. With
+  /// no route nothing is asked for: a kept sheet stands as it is, and without one the sheet says
   /// it needs a connection.
   public func refresh() async {
-    guard isSignedIn, !isRefreshing else { return }
+    guard isSignedIn else { return }
+    if let running {
+      await running.value
+      return
+    }
     guard session.connectivity.isRouteAvailable else {
       if sheet == nil { refreshError = APIError.noRoute.message }
       return
     }
+    let read = Task {
+      await self.read()
+      self.running = nil
+    }
+    running = read
+    await read.value
+  }
+
+  private func read() async {
     isRefreshing = true
     defer { isRefreshing = false }
     do {
@@ -64,8 +82,6 @@ public final class CheckinSheetModel {
       sheet = refreshed.sheet
       refreshError = nil
     } catch {
-      // A refresh cut short has no outcome to report.
-      guard !Task.isCancelled else { return }
       refreshError = (error as? APIError)?.message ?? String(describing: error)
     }
   }
