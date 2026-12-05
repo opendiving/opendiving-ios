@@ -39,9 +39,13 @@ private struct ConnectLinkPaneContent: View {
   @State private var model: ConnectLinkModel
   /// The camera is on, under the pane, from the tap on *Scan a code*.
   @State private var isScanning = false
-  /// The camera is shown, softened around the pane and through it as a window, the glass and code
-  /// fading as it comes: until it draws, the page stays around the pane and the wash's shade
-  /// fills it.
+  /// The camera, on, has drawn its first frame.
+  @State private var cameraDraws = false
+  /// The code is drawn. It goes as *Scan a code* is tapped, ahead of the camera, which takes a
+  /// moment to draw, and comes back over the camera.
+  @State private var showsCode = true
+  /// The camera is shown once it draws, softened around the pane and through it as a window, the
+  /// glass fading as it comes.
   @State private var showsCamera = false
   /// The camera is whole where the pane is, under the glass, for as long as the pane is any part
   /// of a window onto it: fading there with the rest, it would let the page through the window.
@@ -86,8 +90,9 @@ private struct ConnectLinkPaneContent: View {
           buttonFrame: buttonFrame.offsetBy(dx: -origin.x, dy: -origin.y), paneFrame: paneFrame,
           codeFrame: codeFrame, address: model.linkAddress, shade: shade, wash: wash,
           close: close,
-          camera: isScanning ? QRCodeScanner { give($0) } : nil, showsCamera: showsCamera,
-          cameraFillsPane: cameraFillsPane,
+          camera: isScanning
+            ? QRCodeScanner(found: { give($0) }, draws: { cameraDrew() }) : nil,
+          showsCode: showsCode, showsCamera: showsCamera, cameraFillsPane: cameraFillsPane,
           pane: pane(in: scene.size))
       }
     }
@@ -284,6 +289,8 @@ private struct ConnectLinkPaneContent: View {
 
   private func close() {
     isScanning = false
+    cameraDraws = false
+    showsCode = true
     showsCamera = false
     cameraFillsPane = false
     morph.close()
@@ -294,12 +301,24 @@ private struct ConnectLinkPaneContent: View {
     scannerUnavailable = await QRCodeScanner.unavailable()
     guard scannerUnavailable == nil else { return }
     scans += 1
-    // Fading in as it is added, the shade under the camera; the camera itself, once it draws.
-    cameraFillsPane = true
     withAnimation(Self.cameraFade) {
       isScanning = true
-      showsCamera = true
+      showsCode = false
     }
+    // A camera still on from the last scan, whose fading out this cuts short, draws already.
+    showCamera()
+  }
+
+  private func cameraDrew() {
+    cameraDraws = true
+    showCamera()
+  }
+
+  /// The camera around the pane and through it, as the glass goes, once it draws.
+  private func showCamera() {
+    guard cameraDraws, isScanning, !showsCode, !showsCamera else { return }
+    withAnimation(Self.behindGlass) { cameraFillsPane = true }
+    withAnimation(Self.cameraFade) { showsCamera = true }
   }
 
   /// The code back over the camera, which is turned off once it is hidden.
@@ -307,13 +326,17 @@ private struct ConnectLinkPaneContent: View {
     guard isScanning else { return }
     let scan = scans
     withAnimation(Self.cameraFade) {
+      showsCode = true
       showsCamera = false
     } completion: {
-      guard scan == scans, !showsCamera else { return }
+      guard scan == scans else { return }
       withAnimation(Self.behindGlass) {
         cameraFillsPane = false
       } completion: {
-        if scan == scans, !showsCamera { isScanning = false }
+        if scan == scans {
+          isScanning = false
+          cameraDraws = false
+        }
       }
     }
   }
@@ -374,7 +397,7 @@ private struct BottomBarGap: ToolbarContent {
 /// pane, the button's icon unfolds into the code as it moves to the code's place, the page dims,
 /// and what else the pane holds fades in over the second half of the way. While the camera reads a
 /// code it fills the screen in the page's place, softened like it everywhere but the pane, which
-/// is a window onto it, fading in as the glass and the code fade out.
+/// is a window onto it, fading in as the glass fades out, the code having gone ahead of it.
 private struct ConnectLinkMorphScene<Pane: View, Camera: View>: View {
   let progress: CGFloat
   let isOpen: Bool
@@ -389,6 +412,7 @@ private struct ConnectLinkMorphScene<Pane: View, Camera: View>: View {
   let close: () -> Void
   /// The camera, on under everything while the pane reads a code.
   let camera: Camera?
+  let showsCode: Bool
   let showsCamera: Bool
   let cameraFillsPane: Bool
   let pane: Pane
@@ -412,12 +436,14 @@ private struct ConnectLinkMorphScene<Pane: View, Camera: View>: View {
           .position(x: glass.midX, y: glass.midY)
           .opacity(cameraFillsPane ? 1 : 0)
           .accessibilityHidden(true)
-          .transition(.opacity.animation(ConnectLinkPaneContent.behindGlass))
+          .transition(.identity)
         camera
           .frame(maxWidth: .infinity, maxHeight: .infinity)
           .mask {
             ZStack(alignment: .topLeading) {
-              Rectangle().opacity(showsCamera ? 1 : 0)
+              // Never quite clear while it waits: a camera taken for hidden draws nothing, and
+              // would start only as it is shown, a frame or two late.
+              Rectangle().opacity(showsCamera ? 1 : 0.01)
               shape
                 .frame(width: glass.width, height: glass.height)
                 .position(x: glass.midX, y: glass.midY)
@@ -426,7 +452,8 @@ private struct ConnectLinkMorphScene<Pane: View, Camera: View>: View {
           }
           .accessibilityLabel(ConnectLinkModel.scannerLabel)
           .accessibilityHidden(!showsCamera)
-          .transition(.opacity.animation(ConnectLinkPaneContent.cameraFade))
+          // Gone at once: brought back on its way out, it would show its last frame, then black.
+          .transition(.identity)
       }
       BackdropBlur(amount: 0.3)
         .opacity(progress)
@@ -468,8 +495,8 @@ private struct ConnectLinkMorphScene<Pane: View, Camera: View>: View {
         )
         .frame(width: code.width, height: code.height)
         .position(x: code.midX, y: code.midY)
-        .opacity(showsCamera ? 0 : 1)
-        .accessibilityHidden(showsCamera)
+        .opacity(showsCode ? 1 : 0)
+        .accessibilityHidden(!showsCode)
         .allowsHitTesting(false)
       } else {
         // With no code to unfold into, the icon fades as the glass grows.
