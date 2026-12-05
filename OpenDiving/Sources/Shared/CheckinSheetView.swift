@@ -3,8 +3,8 @@ import PDFKit
 import SwiftUI
 import UIKit
 
-/// The check-in sheet a dive centre reads at a counter, as the profile's *Cards* and the signed-out
-/// sheet draw it, inside the host's scroll view: or, with none on the phone, why not.
+/// The check-in sheet a dive centre reads at a counter, as *Dive center check-in* and the
+/// signed-out sheet draw it, inside the host's scroll view: or, with none on the phone, why not.
 struct CheckinSheetView: View {
   let model: CheckinSheetModel
   /// Its host's, so the decoded sides outlast the sheet leaving the screen.

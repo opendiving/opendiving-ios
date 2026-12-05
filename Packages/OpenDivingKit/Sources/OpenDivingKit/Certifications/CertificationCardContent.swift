@@ -1,6 +1,6 @@
 import Foundation
 
-/// One certification as a card on More's *Certifications* (`CertificationCard`): its level on one
+/// One certification as a card on the profile's *Cards* (`CertificationCard`): its level on one
 /// line over the foot of its front, the expiry badge beside it and the agency's mark at the end.
 public struct CertificationCardContent: Hashable, Sendable, Identifiable {
   public let id: UUID

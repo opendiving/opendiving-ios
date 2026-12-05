@@ -5,8 +5,8 @@ import UIKit
 
 @testable import OpenDiving
 
-/// More's certifications: what the list and the pane say when they cannot show, the pane hosted,
-/// and the form hosted on each of its openings.
+/// The profile's certifications: what the list and the pane say when they cannot show, the pane
+/// hosted, and the form hosted on each of its openings.
 @MainActor
 struct CertificationScreensTests {
   private func host(_ view: some View) -> UIView? {
@@ -20,9 +20,9 @@ struct CertificationScreensTests {
   }
 
   @Test func offlineTheListAndThePaneSayTheyShowOnceTheServerCanBeReached() {
-    #expect(CertificationListView.failure(.noRoute) == OfflineText.certificationsNotShown)
+    #expect(ProfileCards.failure(.noRoute) == OfflineText.certificationsNotShown)
     #expect(
-      CertificationListView.failure(.http(status: 500, message: nil))
+      ProfileCards.failure(.http(status: 500, message: nil))
         == "Failed to load certifications. Please try again.")
     #expect(CertificationSheet.failure(.noRoute) == OfflineText.certificationNotShown)
   }

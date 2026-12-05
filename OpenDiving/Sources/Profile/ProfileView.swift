@@ -5,8 +5,8 @@ import SwiftUI
 /// their trips went, with the logbook's figures, as the web's Home has it; the way back to the
 /// map, the dive-computer button, the menu that makes a new record, the QR code that opens the
 /// diver's connect link, and the settings in the top bar; their picture, which opens *Account*;
-/// and under the head their dives, their trips, their check-in sheet or *More*, the menu of the
-/// rest, one at a time.
+/// and under the head their dives, their trips, their c-cards under the way to their check-in
+/// sheet, or *More*, the menu of the rest, one at a time.
 struct ProfileView: View {
   let page: ProfilePage
 
@@ -37,6 +37,7 @@ private struct ProfileContent: View {
   private var dives: PagedList<DiveListItem> { page.dives }
   private var numbering: DiveNumberingModel { page.numbering }
   private var trips: PagedList<TripRead> { page.trips }
+  private var certifications: PagedList<CertificationRead> { page.certifications }
   private var checkin: CheckinSheetModel { page.checkin }
   private var pictures: PictureCache { page.pictures }
   private var section: ProfileSection { page.section }
@@ -71,7 +72,8 @@ private struct ProfileContent: View {
             ProfileDives(
               list: dives, numbering: numbering.description, units: session.units)
           case .trips: ProfileTrips(list: trips, units: session.units)
-          case .cards: CheckinSheetView(model: checkin, pictures: pictures)
+          case .cards:
+            ProfileCards(list: certifications, checkin: checkin, pictures: pictures)
           case .more: MoreMenu()
           }
         }
@@ -87,7 +89,7 @@ private struct ProfileContent: View {
       StuckSectionTabs(selection: $page.section, isStuck: tabsStuck, onReselect: scrollOnReselect)
     }
     .background(Color.pageBackground)
-    .heroUnderTopBar { [model, dives, numbering, trips, checkin, section] in
+    .heroUnderTopBar { [model, dives, numbering, trips, certifications, checkin, section] in
       async let head: Void = model.refresh()
       switch section {
       case .dives:
@@ -95,7 +97,10 @@ private struct ProfileContent: View {
         await dives.refresh()
         await numbered
       case .trips: await trips.refresh()
-      case .cards: await checkin.refresh()
+      case .cards:
+        async let sheet: Void = checkin.refresh()
+        await certifications.refresh()
+        await sheet
       case .more: break
       }
       await head
@@ -143,7 +148,8 @@ private struct ProfileContent: View {
     .task(id: session.user?.avatarSha256) { await avatar.load() }
     // Each section reads when it is shown, again on return while it shows only the phone's
     // copy, since a switch or a push cancels the read, and again when a route appears. The
-    // check-in sheet refreshes on every visit.
+    // check-in sheet is read behind *Cards* on every visit, so the phone's copy is current for the
+    // desk whether or not its page is opened.
     .task(id: section) {
       switch section {
       case .dives:
@@ -153,8 +159,9 @@ private struct ProfileContent: View {
       case .trips: await trips.showFollowingRoute()
       case .cards:
         checkin.load()
-        await checkin.refresh()
-        await checkin.followRoute()
+        async let sheet: Void = checkin.refresh()
+        await certifications.showFollowingRoute()
+        await sheet
       case .more: break
       }
     }

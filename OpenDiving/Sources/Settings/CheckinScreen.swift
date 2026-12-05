@@ -2,7 +2,7 @@ import OpenDivingKit
 import SwiftUI
 
 /// *Settings* → *Check-in*: the details a dive shop's desk asks for, in three groups that each
-/// save alone. The sheet they print on is the profile's *Cards*.
+/// save alone. The sheet they print on is the profile's *Cards* → *Dive center check-in*.
 struct CheckinScreen: View {
   @Environment(Session.self) private var session
 

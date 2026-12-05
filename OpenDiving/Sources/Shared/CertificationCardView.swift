@@ -2,7 +2,7 @@ import OpenDivingKit
 import SwiftUI
 import UIKit
 
-/// One certification as a card, on More's *Certifications* and on a course's: its front behind the
+/// One certification as a card, on the profile's *Cards* and on a course's: its front behind the
 /// details, in the card's shape so the front shows whole, or the water and an icon where there is
 /// no picture to show — none stored, a PDF, or one that could not be had. Nothing while the
 /// picture is on its way, so a card that has one does not flash an icon first.
