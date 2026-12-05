@@ -1,8 +1,7 @@
 import OpenDivingKit
 import SwiftUI
 
-/// *About You*: the portrait, the date of birth, the phone and the email the diver gives out. A
-/// field added to the group goes inside this section, and rides its save.
+/// *About You*: the portrait, the date of birth, the phone and the email the diver gives out.
 struct CheckinAboutSection: View {
   @Bindable var model: CheckinDetailsModel
 
@@ -20,10 +19,6 @@ struct CheckinAboutSection: View {
         TextBox(
           label: "Email", text: $model.draft.email, message: model.problems[.email],
           keyboard: .emailAddress, contentType: .emailAddress, verbatim: true)
-        FieldMessage(
-          "Printed on your check-in sheet and carried in your exports. The address you sign in"
-            + " with stays private.",
-          isNote: true)
         if let signIn = model.signInEmail, !model.draft.emailIs(signIn) {
           Button("Use my sign-in email") { model.draft.email = signIn }
             .accentRow()

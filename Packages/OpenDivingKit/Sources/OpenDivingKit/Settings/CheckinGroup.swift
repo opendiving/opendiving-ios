@@ -14,16 +14,4 @@ public enum CheckinGroup: String, CaseIterable, Hashable, Sendable, Identifiable
     case .emergency: "Emergency Contacts"
     }
   }
-
-  public var description: String {
-    switch self {
-    case .about: "Your own details, as a desk asks for them."
-    case .insurance:
-      "Each policy a shop takes down: the provider, the policy number, and when the cover runs"
-        + " out."
-    case .emergency:
-      "Who a shop calls if something goes wrong, and how they know you. The first is called"
-        + " first."
-    }
-  }
 }

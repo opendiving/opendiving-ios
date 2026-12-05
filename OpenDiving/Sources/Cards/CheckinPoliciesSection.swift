@@ -9,9 +9,6 @@ struct CheckinPoliciesSection: View {
   var body: some View {
     let policies = model.draft.insurancePolicies
     CheckinGroupSection(model: model, group: .insurance) {
-      if policies.isEmpty {
-        Text("No insurance policies yet.").foregroundStyle(.secondary)
-      }
       SortableRows(
         items: $model.draft.insurancePolicies, identity: \.id,
         title: { $0.provider.isEmpty ? "Policy" : $0.provider },

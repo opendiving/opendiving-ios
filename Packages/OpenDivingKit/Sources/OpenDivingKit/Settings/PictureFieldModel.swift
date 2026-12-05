@@ -143,9 +143,9 @@ public final class PictureFieldModel {
     return showsStored ? .remove : nil
   }
 
-  /// What the slot will hold once the form is saved, in words: a preview alone cannot tell a new
-  /// picture from the stored one.
-  public var caption: String {
+  /// What the slot will hold once the form is saved, in words, while a change is pending: a
+  /// preview alone cannot tell a new picture from the stored one.
+  public var caption: String? {
     let hasStored = storedSha != nil
     switch edit {
     case .replace:
@@ -159,7 +159,7 @@ public final class PictureFieldModel {
     case .remove:
       return "Removed when you save."
     case nil:
-      return kind.help
+      return nil
     }
   }
 

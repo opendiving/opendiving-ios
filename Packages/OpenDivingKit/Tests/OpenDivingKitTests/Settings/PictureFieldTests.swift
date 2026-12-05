@@ -329,7 +329,7 @@ struct PictureFieldTests {
     let server = try SettingsServer()
     let session = try await loaded(server)
     let picture = PictureFieldModel(kind: .avatar, session: session)
-    #expect(picture.caption == PictureKind.avatar.help)
+    #expect(picture.caption == nil)
     #expect(picture.primaryLabel == "Replace")
     #expect(picture.showsStored)
 

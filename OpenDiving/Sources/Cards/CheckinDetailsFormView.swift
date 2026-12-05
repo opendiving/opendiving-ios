@@ -27,35 +27,28 @@ private struct CheckinForm: View {
 
   var body: some View {
     Form {
-      Section {
-        if model.details == nil {
-          if let failure = model.loadFailure, !model.isLoading {
-            VStack(alignment: .leading, spacing: 8) {
-              FieldMessage("Your check-in details didn’t load. \(failure)")
-              Button("Try again") { Task { await model.load() } }
-                .needsServer()
-                .accentRow()
-                .buttonStyle(.borderless)
-            }
-          } else {
-            HStack {
-              BubbleSpinner()
-              Text("Loading your check-in details…")
-            }
-            .foregroundStyle(.secondary)
-          }
-        }
-      } header: {
-        Text(
-          "What a dive shop asks for at the desk. Fill in what you want to hand over; anything"
-            + " you leave empty is left off your check-in summary."
-        )
-        .textCase(nil)
-      }
       if model.details != nil {
         CheckinAboutSection(model: model)
         CheckinPoliciesSection(model: model)
         CheckinContactsSection(model: model)
+      } else if let failure = model.loadFailure, !model.isLoading {
+        Section {
+          VStack(alignment: .leading, spacing: 8) {
+            FieldMessage("Your check-in details didn’t load. \(failure)")
+            Button("Try again") { Task { await model.load() } }
+              .needsServer()
+              .accentRow()
+              .buttonStyle(.borderless)
+          }
+        }
+      } else {
+        Section {
+          HStack {
+            BubbleSpinner()
+            Text("Loading your check-in details…")
+          }
+          .foregroundStyle(.secondary)
+        }
       }
     }
     .background(TapEndsTyping())

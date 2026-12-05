@@ -29,18 +29,6 @@ public enum PictureKind: String, Hashable, Sendable, CaseIterable {
     }
   }
 
-  /// What the slot says while nothing is pending.
-  public var help: String {
-    switch self {
-    case .avatar:
-      "Shown in the account menu. The photo you pick is kept without its location data, so its"
-        + " crop can be adjusted later."
-    case .portrait:
-      "Your face, as on a passport photo, for a dive shop's desk: shown on your check-in page and"
-        + " nowhere else. The photo you pick is kept without its location data."
-    }
-  }
-
   public static let cropTitle = "Adjust Your Photo"
   /// The web's *Use this crop*, cut to its verb: on a 375-point phone the full label leaves the
   /// title no room between it and *Cancel*. For a form that sends the crop with its own save.

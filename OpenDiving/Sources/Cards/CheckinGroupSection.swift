@@ -1,8 +1,8 @@
 import OpenDivingKit
 import SwiftUI
 
-/// One group of the check-in details: its title over its fields and its line under them, the
-/// fields off while the form saves.
+/// One group of the check-in details: its title over its fields, the fields off while the form
+/// saves.
 struct CheckinGroupSection<Fields: View>: View {
   let model: CheckinDetailsModel
   let group: CheckinGroup
@@ -14,8 +14,6 @@ struct CheckinGroupSection<Fields: View>: View {
         .disabled(model.isSaving)
     } header: {
       Text(group.title)
-    } footer: {
-      Text(group.description)
     }
   }
 }

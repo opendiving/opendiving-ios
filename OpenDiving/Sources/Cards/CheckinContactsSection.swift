@@ -8,9 +8,6 @@ struct CheckinContactsSection: View {
   var body: some View {
     let contacts = model.draft.emergencyContacts
     CheckinGroupSection(model: model, group: .emergency) {
-      if contacts.isEmpty {
-        Text("No emergency contacts yet.").foregroundStyle(.secondary)
-      }
       SortableRows(
         items: $model.draft.emergencyContacts, identity: \.id,
         title: { $0.name.isEmpty ? "Contact" : $0.name },

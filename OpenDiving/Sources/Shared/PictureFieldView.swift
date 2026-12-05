@@ -32,9 +32,11 @@ struct PictureFieldView: View {
         .brandBorderedButton()
         .disabled(busy)
       }
-      Text(model.caption)
-        .font(.caption)
-        .foregroundStyle(.secondary)
+      if let caption = model.caption {
+        Text(caption)
+          .font(.caption)
+          .foregroundStyle(.secondary)
+      }
     }
     .padding(.vertical, 4)
     .picturePicker(picker, confirm: PictureKind.cropConfirm) { model.set($0) }
