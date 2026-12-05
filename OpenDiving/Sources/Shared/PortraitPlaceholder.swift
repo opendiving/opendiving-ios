@@ -7,7 +7,8 @@ struct PortraitPlaceholder: View {
   var showsSymbol = true
 
   var body: some View {
-    Color(.secondarySystemBackground)
+    // A fill, not a ground: it shows on the sheet's page and on a form's grouped ground alike.
+    Color(.tertiarySystemFill)
       .overlay {
         if showsSymbol {
           GeometryReader { frame in

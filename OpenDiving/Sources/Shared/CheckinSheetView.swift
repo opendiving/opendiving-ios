@@ -243,14 +243,14 @@ private struct CheckinPortrait: View {
         .pictureMenu(
           editor, picker: picker,
           accessibilityLabel: editor.hasPicture ? "Edit portrait" : "Add portrait",
-          menuTop: height
-        ) {
-          rereading = true
-          await model.refresh()
-          // Reads the new version from the sheet just cached, which ends the edit's stand-in.
-          await editor.loadStored()
-          rereading = false
-        }
+          menuTop: height,
+          save: .atOnce {
+            rereading = true
+            await model.refresh()
+            // Reads the new version from the sheet just cached, which ends the edit's stand-in.
+            await editor.loadStored()
+            rereading = false
+          })
     } else {
       picture
         .clipShape(shape)

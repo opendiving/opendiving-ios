@@ -31,7 +31,7 @@ private struct AccountList: View {
     List {
       if session.user != nil {
         Section {
-          AccountPictureHeader(model: picture)
+          PictureHeader(model: picture)
             .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 5, trailing: 0))
         }
         .listRowBackground(Color.clear)

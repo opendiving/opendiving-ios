@@ -115,11 +115,12 @@ struct PicturePreparerTests {
   }
 
   @MainActor
-  @Test func bothFieldsHost() {
+  @Test func bothHeadsHost() {
     let session = Session.stub(transport: StubTransport(routes: [:]))
     for kind in PictureKind.allCases {
+      let model = PictureFieldModel(kind: kind, session: session)
       let host = UIHostingController(
-        rootView: Form { PictureFieldView(model: PictureFieldModel(kind: kind, session: session)) }
+        rootView: Form { PictureHeader(model: model, save: .withForm) }.environment(session)
       )
       host.loadViewIfNeeded()
       host.view.layoutIfNeeded()
