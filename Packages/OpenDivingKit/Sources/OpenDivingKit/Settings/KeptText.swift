@@ -128,7 +128,7 @@ public enum OfflineText {
   public static let gearServiceNotShown =
     "This gear's service has not been shown on this phone, so it shows once the server can be"
     + " reached."
-  /// More's *Certifications*, or a course's, never listed.
+  /// The profile's *Cards*, or a course's, never listed.
   public static let certificationsNotShown =
     "These certifications have not been listed on this phone, so they show once the server can"
     + " be reached."

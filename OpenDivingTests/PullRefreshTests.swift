@@ -23,7 +23,6 @@ struct PullRefreshTests {
   @Test func aPullOnAListReadsItThrough() async throws {
     try await pull(GearListView())
     try await pull(AquaticLifeListView())
-    try await pull(CertificationListView())
     try await pull(CourseListView())
     try await pull(PeopleListView())
     try await pull(ContactListView())

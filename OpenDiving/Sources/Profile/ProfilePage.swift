@@ -13,6 +13,7 @@ final class ProfilePage {
   let dives: PagedList<DiveListItem>
   let numbering: DiveNumberingModel
   let trips: PagedList<TripRead>
+  let certifications: PagedList<CertificationRead>
   let checkin: CheckinSheetModel
   let pictures = PictureCache()
   var section = ProfileSection.dives
@@ -27,6 +28,7 @@ final class ProfilePage {
     dives = ProfileDives.list(session)
     numbering = DiveNumberingModel(session: session)
     trips = ProfileTrips.list(session)
+    certifications = .certifications(session)
     checkin = CheckinSheetModel(session: session)
   }
 
@@ -34,5 +36,6 @@ final class ProfilePage {
   func visit() {
     dives.markStale()
     trips.markStale()
+    certifications.markStale()
   }
 }

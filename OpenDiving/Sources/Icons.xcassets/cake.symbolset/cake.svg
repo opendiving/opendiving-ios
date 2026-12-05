@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg version="1.1" xmlns="http://www.w3.org/2000/svg" width="3300" height="2200">
+  <g id="Notes">
+    <rect height="2200" id="artboard" style="fill:white;opacity:1" width="3300" x="0" y="0"/>
+    <text id="template-version" style="stroke:none;fill:black;font-family:sans-serif;font-size:13;" transform="matrix(1 0 0 1 3036 1933)">Template v.3.0</text>
+  </g>
+  <g id="Guides">
+    <line id="Baseline-S" style="fill:none;stroke:#27AAE1;opacity:1;stroke-width:0.5;" x1="263" x2="3036" y1="696" y2="696"/>
+    <line id="Capline-S" style="fill:none;stroke:#27AAE1;opacity:1;stroke-width:0.5;" x1="263" x2="3036" y1="625.54" y2="625.54"/>
+    <line id="Baseline-M" style="fill:none;stroke:#27AAE1;opacity:1;stroke-width:0.5;" x1="263" x2="3036" y1="1126" y2="1126"/>
+    <line id="Capline-M" style="fill:none;stroke:#27AAE1;opacity:1;stroke-width:0.5;" x1="263" x2="3036" y1="1055.54" y2="1055.54"/>
+    <line id="Baseline-L" style="fill:none;stroke:#27AAE1;opacity:1;stroke-width:0.5;" x1="263" x2="3036" y1="1556" y2="1556"/>
+    <line id="Capline-L" style="fill:none;stroke:#27AAE1;opacity:1;stroke-width:0.5;" x1="263" x2="3036" y1="1485.54" y2="1485.54"/>
+    <line id="left-margin-Regular-M" style="fill:none;stroke:#27AAE1;opacity:1;stroke-width:0.5;" x1="1400" x2="1400" y1="1026" y2="1156"/>
+    <line id="right-margin-Regular-M" style="fill:none;stroke:#27AAE1;opacity:1;stroke-width:0.5;" x1="1508" x2="1508" y1="1026" y2="1156"/>
+  </g>
+  <g id="Symbols">
+    <g id="Regular-M" transform="matrix(1 0 0 1 1400 1126)">
+      <path class="monochrome-0 multicolor-0:tintColor hierarchical-0:primary" d="M85.5,5.27 L85.5,-30.73 Q85.5,-35.23 81,-35.23 L27,-35.23 Q22.5,-35.23 22.5,-30.73 L22.5,5.27 Q22.5,7.13 21.18,8.45 Q19.86,9.77 18,9.77 Q16.14,9.77 14.82,8.45 Q13.5,7.13 13.5,5.27 L13.5,-30.73 Q13.5,-44.23 27,-44.23 L81,-44.23 Q94.5,-44.23 94.5,-30.73 L94.5,5.27 Q94.5,7.13 93.18,8.45 Q91.86,9.77 90,9.77 Q88.14,9.77 86.82,8.45 Q85.5,7.13 85.5,5.27 Z"/>
+      <path class="monochrome-0 multicolor-0:tintColor hierarchical-0:primary" d="M13.98,-19.24 Q17.47,-26.23 27,-26.23 Q31.95,-26.23 38.81,-20.74 Q43.2,-17.23 45,-17.23 Q46.8,-17.23 51.19,-20.74 Q58.05,-26.23 63,-26.23 Q67.95,-26.23 74.81,-20.74 Q79.2,-17.23 81,-17.23 Q84.97,-17.23 85.98,-19.24 Q86.81,-20.91 88.58,-21.5 Q90.35,-22.09 92.01,-21.25 Q93.68,-20.42 94.27,-18.65 Q94.86,-16.88 94.02,-15.22 Q90.53,-8.23 81,-8.23 Q76.05,-8.23 69.19,-13.72 Q64.8,-17.23 63,-17.23 Q61.2,-17.23 56.81,-13.72 Q49.95,-8.23 45,-8.23 Q40.05,-8.23 33.19,-13.72 Q28.8,-17.23 27,-17.23 Q23.03,-17.23 22.02,-15.22 Q21.19,-13.55 19.42,-12.96 Q17.65,-12.37 15.99,-13.21 Q14.32,-14.04 13.73,-15.81 Q13.14,-17.58 13.98,-19.24 Z"/>
+      <path class="monochrome-0 multicolor-0:tintColor hierarchical-0:primary" d="M9,0.77 L99,0.77 Q100.86,0.77 102.18,2.09 Q103.5,3.41 103.5,5.27 Q103.5,7.13 102.18,8.45 Q100.86,9.77 99,9.77 L9,9.77 Q7.14,9.77 5.82,8.45 Q4.5,7.13 4.5,5.27 Q4.5,3.41 5.82,2.09 Q7.14,0.77 9,0.77 Z"/>
+      <path class="monochrome-0 multicolor-0:tintColor hierarchical-0:primary" d="M36,-53.23 L36,-39.73 Q36,-37.87 34.68,-36.55 Q33.36,-35.23 31.5,-35.23 Q29.64,-35.23 28.32,-36.55 Q27,-37.87 27,-39.73 L27,-53.23 Q27,-55.09 28.32,-56.41 Q29.64,-57.73 31.5,-57.73 Q33.36,-57.73 34.68,-56.41 Q36,-55.09 36,-53.23 Z"/>
+      <path class="monochrome-0 multicolor-0:tintColor hierarchical-0:primary" d="M58.5,-53.23 L58.5,-39.73 Q58.5,-37.87 57.18,-36.55 Q55.86,-35.23 54,-35.23 Q52.14,-35.23 50.82,-36.55 Q49.5,-37.87 49.5,-39.73 L49.5,-53.23 Q49.5,-55.09 50.82,-56.41 Q52.14,-57.73 54,-57.73 Q55.86,-57.73 57.18,-56.41 Q58.5,-55.09 58.5,-53.23 Z"/>
+      <path class="monochrome-0 multicolor-0:tintColor hierarchical-0:primary" d="M81,-53.23 L81,-39.73 Q81,-37.87 79.68,-36.55 Q78.36,-35.23 76.5,-35.23 Q74.64,-35.23 73.32,-36.55 Q72,-37.87 72,-39.73 L72,-53.23 Q72,-55.09 73.32,-56.41 Q74.64,-57.73 76.5,-57.73 Q78.36,-57.73 79.68,-56.41 Q81,-55.09 81,-53.23 Z"/>
+      <path class="monochrome-0 multicolor-0:tintColor hierarchical-0:primary" d="M31.5,-75.73 L31.55,-75.73 Q33.41,-75.73 34.73,-74.41 Q36.05,-73.09 36.05,-71.23 Q36.05,-69.37 34.73,-68.05 Q33.41,-66.73 31.55,-66.73 L31.5,-66.73 Q29.64,-66.73 28.32,-68.05 Q27,-69.37 27,-71.23 Q27,-73.09 28.32,-74.41 Q29.64,-75.73 31.5,-75.73 Z"/>
+      <path class="monochrome-0 multicolor-0:tintColor hierarchical-0:primary" d="M54,-75.73 L54.05,-75.73 Q55.91,-75.73 57.23,-74.41 Q58.55,-73.09 58.55,-71.23 Q58.55,-69.37 57.23,-68.05 Q55.91,-66.73 54.05,-66.73 L54,-66.73 Q52.14,-66.73 50.82,-68.05 Q49.5,-69.37 49.5,-71.23 Q49.5,-73.09 50.82,-74.41 Q52.14,-75.73 54,-75.73 Z"/>
+      <path class="monochrome-0 multicolor-0:tintColor hierarchical-0:primary" d="M76.5,-75.73 L76.54,-75.73 Q78.41,-75.73 79.73,-74.41 Q81.04,-73.09 81.04,-71.23 Q81.04,-69.37 79.73,-68.05 Q78.41,-66.73 76.54,-66.73 L76.5,-66.73 Q74.64,-66.73 73.32,-68.05 Q72,-69.37 72,-71.23 Q72,-73.09 73.32,-74.41 Q74.64,-75.73 76.5,-75.73 Z"/>
+    </g>
+  </g>
+</svg>

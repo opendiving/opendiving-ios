@@ -7,10 +7,7 @@ struct CheckinContactsSection: View {
 
   var body: some View {
     let contacts = model.draft.emergencyContacts
-    CheckinGroupSection(model: model, group: .emergency) {
-      if contacts.isEmpty {
-        Text("No emergency contacts yet.").foregroundStyle(.secondary)
-      }
+    Section(CheckinGroup.emergency.title) {
       SortableRows(
         items: $model.draft.emergencyContacts, identity: \.id,
         title: { $0.name.isEmpty ? "Contact" : $0.name },
@@ -25,15 +22,19 @@ struct CheckinContactsSection: View {
   private func row(_ id: UUID, movable: Bool) -> some View {
     let contact = binding(id)
     return VStack(alignment: .leading, spacing: 12) {
-      TextBox(
-        label: "Name", text: contact.name, message: model.problems[.contactName(id)],
-        contentType: .name)
-      TextBox(
-        label: "Phone number", text: contact.phone, message: model.problems[.contactPhone(id)],
-        keyboard: .phonePad, contentType: .telephoneNumber)
-      TextBox(
-        label: "Relationship to you", placeholder: "Partner, parent, friend…",
-        text: contact.relationship, message: model.problems[.contactRelationship(id)])
+      InlineTextField(
+        title: "Name", text: contact.name,
+        error: model.problems[.contactName(id)], contentType: .name)
+      Divider()
+      InlineTextField(
+        title: "Phone number", text: contact.phone,
+        error: model.problems[.contactPhone(id)], keyboard: .phonePad,
+        contentType: .telephoneNumber)
+      Divider()
+      InlineTextField(
+        title: "Relationship to you", placeholder: "Partner, parent, friend…",
+        text: contact.relationship, error: model.problems[.contactRelationship(id)])
+      Divider()
       HStack {
         Button("Remove") { model.draft.emergencyContacts.removeAll { $0.id == id } }
           .dangerRow()

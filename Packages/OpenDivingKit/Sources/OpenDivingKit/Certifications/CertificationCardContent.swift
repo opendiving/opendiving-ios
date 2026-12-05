@@ -1,6 +1,6 @@
 import Foundation
 
-/// One certification as a card on More's *Certifications* (`CertificationCard`): its level on one
+/// One certification as a card on the profile's *Cards* (`CertificationCard`): its level on one
 /// line over the foot of its front, the expiry badge beside it and the agency's mark at the end.
 public struct CertificationCardContent: Hashable, Sendable, Identifiable {
   public let id: UUID
@@ -18,9 +18,7 @@ public struct CertificationCardContent: Hashable, Sendable, Identifiable {
   public init(_ certification: CertificationRead, today: CalendarDate) {
     id = certification.uuid
     name = certification.name
-    badge = CertificationExpiry(expiresOn: certification.expiresOn, today: today).map {
-      Badge($0.label, style: $0 == .expired ? .destructive : .coral)
-    }
+    badge = CertificationExpiry(expiresOn: certification.expiresOn, today: today)?.badge
     agency = VocabularyLabels.certificationAgency(
       certification.agency, other: certification.agencyOther)
     let file = certification.file(side: CertificationSide.front.rawValue)

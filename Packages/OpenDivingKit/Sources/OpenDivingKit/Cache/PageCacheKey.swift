@@ -118,7 +118,7 @@ extension PageCacheKey where Item == CourseRead {
 }
 
 extension PageCacheKey where Item == CertificationRead {
-  /// More's *Certifications*: the account's own list, apart from the check-in sheet's copy.
+  /// The profile's *Cards*: the account's own list, apart from the check-in sheet's copy.
   public static var certifications: Self { Self("certifications", record: \.uuid) }
 
   /// The certifications on one course's page, kept and dropped with the course's own copy.

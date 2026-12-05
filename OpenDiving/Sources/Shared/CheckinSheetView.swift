@@ -3,13 +3,14 @@ import PDFKit
 import SwiftUI
 import UIKit
 
-/// The check-in sheet a dive centre reads at a counter, as the profile's *Cards* and the signed-out
-/// sheet draw it, inside the host's scroll view: or, with none on the phone, why not.
+/// The check-in sheet a dive centre reads at a counter, as *Dive Center Check-in* and the
+/// signed-out sheet draw it, inside the host's scroll view: or, with none on the phone, why not.
 struct CheckinSheetView: View {
   let model: CheckinSheetModel
   /// Its host's, so the decoded sides outlast the sheet leaving the screen.
   let pictures: PictureCache
   @State private var fullScreen: FullScreenCard?
+  @State private var aboutHeight: CGFloat = 0
   @Environment(\.dismiss) private var dismiss
 
   var body: some View {
@@ -37,33 +38,63 @@ struct CheckinSheetView: View {
 
   private func sheet(_ content: CheckinSheetContent) -> some View {
     VStack(alignment: .leading, spacing: 16) {
-      if model.lastUpdated != nil || model.refreshError != nil || !model.isSignedIn {
-        status
+      // In line with the cards' text, as the section titles stand, rather than their edge.
+      Group {
+        if model.lastUpdated != nil || model.refreshError != nil || !model.isSignedIn {
+          status
+        }
+        header(content)
       }
-      header(content)
-      SectionCard(title: "Diving") {
-        rows(content.diving)
+      .cardTextInset()
+      section("Diving") {
+        facts(content.diving)
       }
       if !content.insurance.isEmpty {
-        SectionCard(title: "Dive Insurance") {
-          groups(content.insurance)
+        section("Dive Insurance") {
+          eachFacts(content.insurance)
         }
       }
       if !content.emergencyContacts.isEmpty {
-        SectionCard(title: "Emergency Contacts") {
-          groups(content.emergencyContacts)
+        section("Emergency Contacts") {
+          eachFacts(content.emergencyContacts)
         }
       }
       if !content.cards.isEmpty {
-        SectionCard(title: "Certifications") {
-          VStack(alignment: .leading, spacing: 16) {
-            ForEach(Array(content.cards.enumerated()), id: \.element.id) { index, card in
-              if index > 0 { Divider() }
-              certification(card)
-            }
+        section("Certifications") {
+          ForEach(content.cards) { card in
+            certification(card)
           }
         }
       }
+    }
+  }
+
+  /// A section's title over its cards, a policy, a contact or a certification to each.
+  private func section(_ title: String, @ViewBuilder cards: () -> some View) -> some View {
+    VStack(alignment: .leading, spacing: 6) {
+      SectionTitle(title: title)
+      VStack(spacing: 12) {
+        cards()
+      }
+    }
+  }
+
+  private func facts(_ figures: [Figure]) -> some View {
+    ListCard {
+      factRows(figures)
+    }
+  }
+
+  /// A card to each group: a policy's, a contact's.
+  private func eachFacts(_ groups: [[Figure]]) -> some View {
+    ForEach(Array(groups.enumerated()), id: \.offset) { _, figures in
+      facts(figures)
+    }
+  }
+
+  private func factRows(_ figures: [Figure]) -> some View {
+    ForEach(figures, id: \.label) { figure in
+      FactRow(label: figure.label, value: figure.value ?? "")
     }
   }
 
@@ -87,97 +118,149 @@ struct CheckinSheetView: View {
     }
   }
 
+  /// The portrait, or its placeholder, as tall as the name and the details beside it, within
+  /// bounds.
   private func header(_ content: CheckinSheetContent) -> some View {
-    HStack(alignment: .top, spacing: 16) {
-      if let portrait = content.portrait, let image = pictures.image(portrait, from: model) {
-        Image(uiImage: image)
-          .resizable()
-          .scaledToFill()
-          .frame(width: 84, height: 108)
-          .clipShape(RoundedRectangle(cornerRadius: 8))
-          .accessibilityLabel("Portrait of \(content.name)")
-      }
+    let height = min(max(aboutHeight, Self.minPortraitHeight), Self.maxPortraitHeight)
+    return HStack(alignment: .top, spacing: 16) {
+      CheckinPortrait(content: content, model: model, pictures: pictures, height: height)
       VStack(alignment: .leading, spacing: 8) {
         Text(content.name)
           .font(.title2.weight(.semibold))
           .accessibilityAddTraits(.isHeader)
-        rows(content.about)
+        details(content.about)
+      }
+      .onGeometryChange(for: CGFloat.self) {
+        $0.size.height
+      } action: {
+        aboutHeight = $0
       }
     }
   }
 
-  private func rows(_ figures: [Figure]) -> some View {
+  // Below this, beside a name with no details, a face is too small to tell; past this, at the
+  // accessibility text sizes, the portrait would crowd the name off the row.
+  private static let minPortraitHeight: CGFloat = 72
+  private static let maxPortraitHeight: CGFloat = 160
+
+  /// Each detail's value after its symbol, the label left to VoiceOver.
+  private func details(_ facts: [Fact]) -> some View {
     VStack(alignment: .leading, spacing: 8) {
-      ForEach(figures, id: \.label) { figure in
-        InfoRow(label: figure.label) {
-          Text(figure.value ?? "")
-            .textSelection(.enabled)
+      ForEach(facts, id: \.self) { fact in
+        if let text = fact.text, let icon = fact.icon {
+          Label {
+            Text(text)
+              .textSelection(.enabled)
+          } icon: {
+            Image(icon)
+              .foregroundStyle(.secondary)
+          }
+          .font(.subheadline)
+          .accessibilityElement(children: .combine)
+          .accessibilityLabel(fact.accessibilityLabel.map { "\($0): \(text)" } ?? text)
         }
       }
     }
   }
 
-  private func groups(_ groups: [[Figure]]) -> some View {
-    VStack(alignment: .leading, spacing: 12) {
-      ForEach(Array(groups.enumerated()), id: \.offset) { index, figures in
-        if index > 0 { Divider() }
-        rows(figures)
-      }
-    }
-  }
-
+  /// The card's name, its agency at the row's end, and its stored pictures as its first row,
+  /// then its details as the facts' rows.
   private func certification(_ card: CheckinCardContent) -> some View {
-    VStack(alignment: .leading, spacing: 12) {
-      FlowLayout(spacing: 8, lineSpacing: 6) {
-        Text(card.name)
-          .font(.headline)
-        if let agency = card.agency {
-          BadgeView(agency, style: .outline)
+    ListCard {
+      VStack(alignment: .leading, spacing: 12) {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+          Text(card.name)
+            .font(.headline)
+          if let expiry = card.expiry {
+            BadgeView(expiry.badge)
+          }
+          Spacer(minLength: 0)
+          if let agency = card.agency {
+            BadgeView(agency, style: .outline)
+          }
         }
-        if let expiry = card.expiry {
-          BadgeView(expiry.label, style: expiry == .expired ? .destructive : .coral)
+        ForEach(card.sides) { side in
+          if let image = pictures.image(side.file, from: model) {
+            sideView(side, image: image, of: card)
+          }
         }
       }
-      ForEach(card.sides) { side in
-        VStack(alignment: .leading, spacing: 6) {
-          Text(side.label)
-            .font(.subheadline.weight(.medium))
-          sideView(side, of: card)
-        }
-      }
-      rows(card.rows)
+      factRows(card.rows)
       if let notes = card.notes {
-        InfoRow(label: "Notes") {
-          Text(notes)
-        }
+        FactRow(label: "Notes", value: notes, isWide: true)
       }
     }
   }
 
-  @ViewBuilder
-  private func sideView(_ side: CheckinCardContent.Side, of card: CheckinCardContent)
-    -> some View
-  {
-    if let file = side.file, let image = pictures.image(file, from: model) {
-      Button {
-        fullScreen = FullScreenCard(card: card, startingAt: side, pictures: pictures, model: model)
-      } label: {
-        CertificationCardFrame {
-          Image(uiImage: image)
-            .resizable()
-            .scaledToFill()
-        }
-      }
-      .buttonStyle(.plain)
-      .accessibilityLabel("\(side.label) of \(card.name)")
-      .accessibilityHint("Shows the card full-screen")
-    } else {
-      CertificationCardFrame(isEmpty: true) {
-        Text(side.file == nil ? side.missingText : "Couldn't show this image")
-          .font(.footnote)
-          .foregroundStyle(.secondary)
+  private func sideView(
+    _ side: CheckinCardContent.Side, image: UIImage, of card: CheckinCardContent
+  ) -> some View {
+    Button {
+      fullScreen = FullScreenCard(card: card, startingAt: side, pictures: pictures, model: model)
+    } label: {
+      CertificationCardFrame {
+        Image(uiImage: image)
+          .resizable()
+          .scaledToFill()
       }
     }
+    .buttonStyle(.plain)
+    .accessibilityLabel("\(side.label) of \(card.name)")
+    .accessibilityHint("Shows the card full-screen")
+  }
+}
+
+/// The diver's portrait, or its placeholder, `height` tall. Signed in, a tap opens the portrait's
+/// menu, as *Account*'s picture opens the profile picture's, and the sheet takes the portrait
+/// once the server has the change.
+private struct CheckinPortrait: View {
+  let content: CheckinSheetContent
+  let model: CheckinSheetModel
+  let pictures: PictureCache
+  let height: CGFloat
+
+  @State private var picker = PicturePicker(kind: .portrait)
+  @State private var rereading = false
+
+  private var editor: PictureFieldModel { model.portrait }
+  private var shape: AnyShape { PictureKind.portrait.shape }
+
+  private var busy: Bool { picker.isBusy(with: editor) || rereading }
+
+  var body: some View {
+    if model.isSignedIn {
+      picture
+        .accessibilityHidden(true)
+        .sendingPicture(busy, in: shape)
+        .pictureMenu(
+          editor, picker: picker,
+          accessibilityLabel: editor.hasPicture ? "Edit portrait" : "Add portrait",
+          menuTop: height,
+          save: .atOnce {
+            rereading = true
+            await model.portraitSaved()
+            rereading = false
+          })
+    } else {
+      picture
+        .clipShape(shape)
+    }
+  }
+
+  private var picture: some View {
+    Group {
+      if let portrait = content.portrait, let image = pictures.image(portrait, from: model) {
+        Image(uiImage: image)
+          .resizable()
+          .scaledToFill()
+          .accessibilityLabel("Portrait of \(content.name)")
+      } else {
+        PortraitPlaceholder(showsSymbol: !busy)
+          .accessibilityElement()
+          .accessibilityLabel("No portrait")
+      }
+    }
+    .frame(width: height * CGFloat(PictureKind.portrait.aspect), height: height)
   }
 }
 
@@ -223,10 +306,9 @@ private struct FullScreenCard: Identifiable {
   ) {
     title = card.name
     pages = card.sides.compactMap { side in
-      guard let file = side.file, let image = pictures.image(file, from: model) else {
-        return nil
+      pictures.image(side.file, from: model).map {
+        Page(id: side.id, label: side.label, image: $0)
       }
-      return Page(id: side.id, label: side.label, image: image)
     }
     start = side.id
   }
@@ -283,12 +365,10 @@ private struct FullScreenCardView: View {
 }
 
 #Preview {
+  let session = Session.signedOutStub(transport: StubTransport(routes: [:]))
   ScrollView {
-    CheckinSheetView(
-      model: CheckinSheetModel(
-        session: Session.signedOutStub(transport: StubTransport(routes: [:]))),
-      pictures: PictureCache()
-    )
-    .padding()
+    CheckinSheetView(model: CheckinSheetModel(session: session), pictures: PictureCache())
+      .padding()
   }
+  .environment(session)
 }

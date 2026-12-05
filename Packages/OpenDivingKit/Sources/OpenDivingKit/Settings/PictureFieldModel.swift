@@ -27,15 +27,15 @@ public final class PictureFieldModel {
     case cropping(PictureCropping)
   }
 
-  /// The control that takes a picture off the slot, or puts one back.
+  /// The menu item that takes a picture off the slot, or puts one back.
   public enum Bin: Hashable, Sendable {
     case keep, discard, remove
 
-    public func label(_ kind: PictureKind) -> String {
+    public var title: String {
       switch self {
-      case .keep: "Keep your \(kind.label)"
-      case .discard: "Discard the new \(kind.label)"
-      case .remove: "Remove your \(kind.label)"
+      case .keep: "Keep photo"
+      case .discard: "Discard new photo"
+      case .remove: "Delete"
       }
     }
   }
@@ -119,10 +119,6 @@ public final class PictureFieldModel {
 
   private var isRemoved: Bool { edit == .remove }
 
-  public var primaryLabel: String {
-    shown?.source != nil || showsStored ? "Replace" : "Upload"
-  }
-
   /// Whether *Adjust* has something to open: a pending picture, or a stored one.
   public var canAdjust: Bool {
     edit?.source != nil || (sent == nil && !isRemoved && storedSha != nil)
@@ -143,9 +139,9 @@ public final class PictureFieldModel {
     return showsStored ? .remove : nil
   }
 
-  /// What the slot will hold once the form is saved, in words: a preview alone cannot tell a new
-  /// picture from the stored one.
-  public var caption: String {
+  /// What the slot will hold once the form is saved, in words, while a change is pending: a
+  /// preview alone cannot tell a new picture from the stored one.
+  public var caption: String? {
     let hasStored = storedSha != nil
     switch edit {
     case .replace:
@@ -159,7 +155,7 @@ public final class PictureFieldModel {
     case .remove:
       return "Removed when you save."
     case nil:
-      return kind.help
+      return nil
     }
   }
 

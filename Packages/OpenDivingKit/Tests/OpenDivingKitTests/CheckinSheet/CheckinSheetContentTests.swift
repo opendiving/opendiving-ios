@@ -10,7 +10,7 @@ struct CheckinSheetContentTests {
     _ certification: CertificationRead, front: CheckinSheetFile? = nil
   ) -> CheckinSheetCard {
     CheckinSheetCard(
-      certification: certification, courseName: "Solo Diver", diveCenterName: "Big Blue Tech",
+      certification: certification, diveCenterName: "Big Blue Tech",
       instructorName: "Ivy Instructor", front: front, back: nil)
   }
 
@@ -42,9 +42,9 @@ struct CheckinSheetContentTests {
     #expect(content.name == "Test Diver")
     #expect(
       content.about == [
-        Figure(label: "Date of birth", value: "Apr 12, 1988"),
-        Figure(label: "Phone", value: "+20 100 000 0000"),
-        Figure(label: "Email", value: "desk@example.org"),
+        Fact(text: "Apr 12, 1988", icon: .cake, accessibilityLabel: "Date of birth"),
+        Fact(text: "+20 100 000 0000", icon: .phone, accessibilityLabel: "Phone"),
+        Fact(text: "desk@example.org", icon: .mail, accessibilityLabel: "Email"),
       ])
     #expect(
       content.insurance == [
@@ -103,17 +103,14 @@ struct CheckinSheetContentTests {
     #expect(
       content.rows == [
         Figure(label: "Certification number", value: "0000000"),
-        Figure(label: "Course", value: "Solo Diver"),
         Figure(label: "Certified on", value: "Sep 25, 2025"),
         Figure(label: "Dive center", value: "Big Blue Tech"),
         Figure(label: "Instructor", value: "Ivy Instructor"),
         Figure(label: "Instructor number", value: "00000"),
       ])
     #expect(content.notes == nil)
-    #expect(content.sides.map(\.label) == ["Front", "Back"])
-    #expect(content.sides.map(\.missingText) == ["No front image", "No back image"])
-    #expect(content.sides[0].file?.isPDF == true)
-    #expect(content.sides[1].file == nil)
+    #expect(content.sides.map(\.label) == ["Front"])
+    #expect(content.sides[0].file.isPDF)
   }
 
   @Test func anOtherAgencyAndNotes() throws {

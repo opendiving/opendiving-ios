@@ -12,7 +12,7 @@ struct MoreMenuTests {
   @Test func theRowsFollowTheWebsNavigation() {
     #expect(
       MoreRow.allCases.map(\.title) == [
-        "Aquatic Life", "Gear", "Certifications", "Courses", "People", "Contacts",
+        "Aquatic Life", "Gear", "Courses", "People", "Contacts",
       ])
   }
 
@@ -32,7 +32,6 @@ struct MoreMenuTests {
 
   @Test func theListsHost() {
     #expect(host(GearListView()) != nil)
-    #expect(host(CertificationListView()) != nil)
     #expect(host(CourseListView()) != nil)
     #expect(host(PeopleListView()) != nil)
     #expect(host(ContactListView()) != nil)

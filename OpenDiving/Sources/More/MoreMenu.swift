@@ -14,7 +14,7 @@ struct MoreMenu: View {
         NavigationLink {
           row.destination
         } label: {
-          MoreRowLabel(row: row)
+          MenuRowLabel(title: row.title, icon: row.icon)
         }
         .buttonStyle(.plain)
       }
@@ -25,13 +25,12 @@ struct MoreMenu: View {
 
 /// One of the menu's rows, declared in the menu's order.
 enum MoreRow: Hashable, CaseIterable {
-  case aquaticLife, gear, certifications, courses, people, contacts
+  case aquaticLife, gear, courses, people, contacts
 
   var title: String {
     switch self {
     case .aquaticLife: "Aquatic Life"
     case .gear: "Gear"
-    case .certifications: "Certifications"
     case .courses: "Courses"
     case .people: "People"
     case .contacts: "Contacts"
@@ -42,7 +41,6 @@ enum MoreRow: Hashable, CaseIterable {
     switch self {
     case .aquaticLife: .fish
     case .gear: .backpack
-    case .certifications: .badgeCheck
     case .courses: .graduationCap
     case .people: .users
     case .contacts: .bookUser
@@ -53,33 +51,10 @@ enum MoreRow: Hashable, CaseIterable {
     switch self {
     case .aquaticLife: AquaticLifeListView()
     case .gear: GearListView()
-    case .certifications: CertificationListView()
     case .courses: CourseListView()
     case .people: PeopleListView()
     case .contacts: ContactListView()
     }
-  }
-}
-
-private struct MoreRowLabel: View {
-  let row: MoreRow
-
-  var body: some View {
-    HStack(spacing: 12) {
-      Image(row.icon)
-        .foregroundStyle(.secondary)
-        .frame(width: 24)
-        .accessibilityHidden(true)
-      Text(row.title)
-      Spacer()
-      Image(systemName: "chevron.right")
-        .font(.footnote.weight(.semibold))
-        .foregroundStyle(.tertiary)
-        .accessibilityHidden(true)
-    }
-    .padding(.horizontal, 16)
-    .frame(minHeight: 48)
-    .contentShape(Rectangle())
   }
 }
 

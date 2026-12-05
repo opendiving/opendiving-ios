@@ -75,7 +75,7 @@ struct TrainingFields<Leading: View, BesideAgency: View>: View {
       }
       if isCompact {
         InlineTextField(
-          title: "Instructor number", placeholder: "", text: $instructorNumber,
+          title: "Instructor number", text: $instructorNumber,
           error: message("instructor_number"))
       } else {
         TextBox(

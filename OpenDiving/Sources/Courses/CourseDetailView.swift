@@ -165,7 +165,7 @@ private struct CourseDetailContent: View {
   }
 }
 
-/// The certifications the course issued, a card each as More's *Certifications* draws them, each
+/// The certifications the course issued, a card each as the profile's *Cards* draws them, each
 /// opening its pane; while it has none, the top bar's *Add certifications*. A course with no
 /// agency offers it too, where the web hides its card: the tab is there for every course, and the
 /// diver who opens it is asking for its cards.

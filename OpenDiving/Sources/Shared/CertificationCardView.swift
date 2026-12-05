@@ -2,7 +2,7 @@ import OpenDivingKit
 import SwiftUI
 import UIKit
 
-/// One certification as a card, on More's *Certifications* and on a course's: its front behind the
+/// One certification as a card, on the profile's *Cards* and on a course's: its front behind the
 /// details, in the card's shape so the front shows whole, or the water and an icon where there is
 /// no picture to show — none stored, a PDF, or one that could not be had. Nothing while the
 /// picture is on its way, so a card that has one does not flash an icon first.
@@ -13,13 +13,22 @@ struct CertificationCardView: View {
   @Environment(Session.self) private var session
   @State private var front: UIImage?
   @State private var loading = true
+  @State private var detailsHeight: CGFloat = 0
 
   var body: some View {
     Color.clear
       .aspectRatio(CertificationCardCrop.aspect, contentMode: .fit)
       .frame(maxWidth: .infinity)
       .background { backdrop }
-      .overlay(alignment: .bottom) { details }
+      .overlay(alignment: .bottom) {
+        details
+          .onGeometryChange(for: CGFloat.self) {
+            $0.size.height
+          } action: {
+            detailsHeight = $0
+          }
+          .padding(.top, CardBackdropFrame.glassInset)
+      }
       .background(Color(.systemBackground))
       .clipShape(.formSection)
       .accessibilityElement(children: .combine)
@@ -33,7 +42,7 @@ struct CertificationCardView: View {
         .scaledToFill()
         .accessibilityHidden(true)
     } else if !loading {
-      UnplacedBackdropView(icon: content.missingFrontIcon, coveredBottom: 100)
+      UnplacedBackdropView(icon: content.missingFrontIcon, coveredBottom: detailsHeight)
     }
   }
 
@@ -56,7 +65,7 @@ struct CertificationCardView: View {
     .shadow(color: Color(.systemBackground).opacity(0.6), radius: 3)
     .padding(CardBackdropFrame.glassPadding)
     .background { GlassCard(shape: .formSection(inset: CardBackdropFrame.glassInset)) }
-    .padding(CardBackdropFrame.glassInset)
+    .padding([.horizontal, .bottom], CardBackdropFrame.glassInset)
   }
 
   private func load() async {

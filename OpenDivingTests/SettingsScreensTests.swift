@@ -10,7 +10,6 @@ import UIKit
 struct SettingsScreensTests {
   private static let sections: [(String, AnyView)] = [
     ("Account", AnyView(AccountScreen())),
-    ("Check-in", AnyView(CheckinScreen())),
     ("Authentication", AnyView(AuthenticationScreen())),
     ("Data", AnyView(DataScreen())),
     ("Notifications", AnyView(NotificationsScreen())),

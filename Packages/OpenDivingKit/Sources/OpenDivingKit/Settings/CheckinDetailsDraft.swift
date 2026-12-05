@@ -1,7 +1,7 @@
 import Foundation
 
-/// The check-in details as the screen edits them: text as typed, a blank meaning not set, and
-/// the two lists as rows. ``update(for:)`` turns one group back into what the API stores.
+/// The check-in details as the form edits them: text as typed, a blank meaning not set, and the
+/// two lists as rows. ``update(for:)`` turns groups back into what the API stores.
 public struct CheckinDetailsDraft: Hashable, Sendable {
   public var email = ""
   public var phone = ""
@@ -53,50 +53,47 @@ public struct CheckinDetailsDraft: Hashable, Sendable {
   public init() {}
 
   public init(_ details: CheckinDetailsRead) {
-    for group in CheckinGroup.allCases { reset(group, to: details) }
-  }
-
-  /// Puts `group`'s members back as `details` holds them, leaving the other groups as typed.
-  public mutating func reset(_ group: CheckinGroup, to details: CheckinDetailsRead) {
-    switch group {
-    case .about:
-      email = details.email ?? ""
-      phone = details.phone ?? ""
-      dateOfBirth = details.dateOfBirth
-    case .insurance:
-      insurancePolicies = details.insurancePolicies.map {
-        Policy(provider: $0.provider, number: $0.number ?? "", expiresOn: $0.expiresOn)
-      }
-    case .emergency:
-      emergencyContacts = details.emergencyContacts.map {
-        Contact(name: $0.name, phone: $0.phone ?? "", relationship: $0.relationship ?? "")
-      }
+    email = details.email ?? ""
+    phone = details.phone ?? ""
+    dateOfBirth = details.dateOfBirth
+    insurancePolicies = details.insurancePolicies.map {
+      Policy(provider: $0.provider, number: $0.number ?? "", expiresOn: $0.expiresOn)
+    }
+    emergencyContacts = details.emergencyContacts.map {
+      Contact(name: $0.name, phone: $0.phone ?? "", relationship: $0.relationship ?? "")
     }
   }
 
-  /// The body saving `group`: its members and no others, trimmed, a blank sent as null so an
+  /// The body saving `groups`: their members and no others, trimmed, a blank sent as null so an
   /// emptied member is cleared, and a list whole.
-  public func update(for group: CheckinGroup) -> CheckinDetailsUpdate {
-    switch group {
-    case .about:
-      CheckinDetailsUpdate(
-        email: Self.patch(email), phone: Self.patch(phone),
-        dateOfBirth: dateOfBirth.map(Patch.value) ?? .null)
-    case .insurance:
-      CheckinDetailsUpdate(
-        insurancePolicies: insurancePolicies.map {
-          InsurancePolicyWrite(
-            provider: Self.trimmed($0.provider), number: Self.orNil($0.number),
-            expiresOn: $0.expiresOn)
-        })
-    case .emergency:
-      CheckinDetailsUpdate(
-        emergencyContacts: emergencyContacts.map {
-          EmergencyContactWrite(
-            name: Self.trimmed($0.name), phone: Self.orNil($0.phone),
-            relationship: Self.orNil($0.relationship))
-        })
+  public func update(for groups: Set<CheckinGroup>) -> CheckinDetailsUpdate {
+    var body = CheckinDetailsUpdate()
+    if groups.contains(.about) {
+      body.email = Self.patch(email)
+      body.phone = Self.patch(phone)
+      body.dateOfBirth = dateOfBirth.map(Patch.value) ?? .null
     }
+    if groups.contains(.insurance) {
+      body.insurancePolicies = insurancePolicies.map {
+        InsurancePolicyWrite(
+          provider: Self.trimmed($0.provider), number: Self.orNil($0.number),
+          expiresOn: $0.expiresOn)
+      }
+    }
+    if groups.contains(.emergency) {
+      body.emergencyContacts = emergencyContacts.map {
+        EmergencyContactWrite(
+          name: Self.trimmed($0.name), phone: Self.orNil($0.phone),
+          relationship: Self.orNil($0.relationship))
+      }
+    }
+    return body
+  }
+
+  /// The groups whose body differs from the one `details` would send: what a save sends.
+  public func changedGroups(from details: CheckinDetailsRead) -> Set<CheckinGroup> {
+    let stored = CheckinDetailsDraft(details)
+    return Set(CheckinGroup.allCases.filter { update(for: [$0]) != stored.update(for: [$0]) })
   }
 
   /// What the API would refuse in `group`, by box, in the web's words. Lengths are counted
@@ -141,16 +138,17 @@ public struct CheckinDetailsDraft: Hashable, Sendable {
     return found
   }
 
-  /// Whether the box already holds `address`, as the web compares them.
-  public func emailIs(_ address: String) -> Bool {
-    Self.trimmed(email).lowercased() == address.lowercased()
+  /// Whether `text`, as typed, is `address`, as the web compares them.
+  public static func email(_ text: String, is address: String) -> Bool {
+    trimmed(text).lowercased() == address.lowercased()
   }
 
   private static func trimmed(_ text: String) -> String {
     text.trimmingCharacters(in: .whitespacesAndNewlines)
   }
 
-  private static func orNil(_ text: String) -> String? {
+  /// `text` as a save sends it: trimmed, and nil where that leaves nothing.
+  static func orNil(_ text: String) -> String? {
     let text = trimmed(text)
     return text.isEmpty ? nil : text
   }

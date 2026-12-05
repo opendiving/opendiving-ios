@@ -1,7 +1,7 @@
 import OpenDivingKit
 import SwiftUI
 
-/// The box a c-card is drawn in wherever one is drawn — the check-in sheet, More's certifications
+/// The box a c-card is drawn in wherever one is drawn — the check-in sheet, the profile's *Cards*
 /// and the certification form (`CertificationCardFrame`): the card's shape, the app's corner, and
 /// whatever fills it clipped to that corner. A picture fills it, as a card stored uncropped loses a
 /// sliver of its edge rather than sitting in a letterbox.

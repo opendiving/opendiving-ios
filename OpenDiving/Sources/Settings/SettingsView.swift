@@ -96,7 +96,6 @@ private struct SettingsList: View {
   private static func screen(_ section: SettingsSection) -> some View {
     switch section {
     case .account: AccountScreen()
-    case .checkin: CheckinScreen()
     case .authentication: AuthenticationScreen()
     case .data: DataScreen()
     case .notifications: NotificationsScreen()

@@ -4,10 +4,11 @@ import Foundation
 /// section as the web's `/checkin` reads; a section with nothing in it is an empty list.
 public struct CheckinSheetContent: Hashable, Sendable {
   public let name: String
-  /// Nil draws no portrait and no frame.
+  /// Nil draws the portrait's placeholder.
   public let portrait: CheckinSheetFile?
-  /// Date of birth, phone and email, under the name.
-  public let about: [Figure]
+  /// Date of birth, phone and email, under the name: each a value after its symbol, its label
+  /// read to VoiceOver alone.
+  public let about: [Fact]
   /// Dives logged, max depth and last dive.
   public let diving: [Figure]
   /// One group of rows per policy.
@@ -22,9 +23,11 @@ public struct CheckinSheetContent: Hashable, Sendable {
     portrait = sheet.portrait
     let details = sheet.details
     about = [
-      Figure.row("Date of birth", details.dateOfBirth.map { DateText.date($0, relativeTo: nil) }),
-      Figure.row("Phone", details.phone),
-      Figure.row("Email", details.email),
+      Fact.detail(
+        "Date of birth", details.dateOfBirth.map(CheckinAboutField.birthday),
+        icon: CheckinAboutField.dateOfBirth.icon),
+      Fact.detail("Phone", details.phone, icon: CheckinAboutField.phone.icon),
+      Fact.detail("Email", details.email, icon: CheckinAboutField.email.icon),
     ].compactMap { $0 }
     diving = [
       Figure.row("Dives logged", String(sheet.totalDives)),
@@ -47,5 +50,13 @@ public struct CheckinSheetContent: Hashable, Sendable {
       ].compactMap { $0 }
     }.filter { !$0.isEmpty }
     cards = sheet.cards.map { CheckinCardContent($0, today: today) }
+  }
+}
+
+extension Fact {
+  /// A detail with a value, or nil to leave it out, as `Figure.row` does.
+  fileprivate static func detail(_ label: String, _ value: String?, icon: Icon) -> Fact? {
+    guard let value, !value.isEmpty else { return nil }
+    return Fact(text: value, icon: icon, accessibilityLabel: label)
   }
 }

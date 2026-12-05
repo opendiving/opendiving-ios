@@ -34,13 +34,9 @@ struct PicturePreview: View {
         .transition(.opacity)
     }
     .frame(width: width, height: width / kind.aspect)
-    .clipShape(shape)
+    .clipShape(kind.shape)
     .animation(.easeInOut(duration: 0.35), value: showing)
     .task(id: model.storedSha) { await model.loadStored() }
-  }
-
-  private var shape: AnyShape {
-    kind == .avatar ? AnyShape(Circle()) : AnyShape(RoundedRectangle(cornerRadius: 8))
   }
 
   @ViewBuilder private var picture: some View {
@@ -61,14 +57,9 @@ struct PicturePreview: View {
       UserAvatarView(initials: model.initials, picture: nil, side: width)
         .background(Color(.tertiarySystemFill))
     } else {
-      ZStack {
-        Color(.secondarySystemBackground)
-        Image(systemName: "person.crop.square")
-          .font(.largeTitle)
-          .foregroundStyle(.secondary)
-      }
-      .accessibilityElement()
-      .accessibilityLabel(drawsStored ? "Your \(kind.label)" : "No \(kind.label)")
+      PortraitPlaceholder()
+        .accessibilityElement()
+        .accessibilityLabel(drawsStored ? "Your \(kind.label)" : "No \(kind.label)")
     }
   }
 }
