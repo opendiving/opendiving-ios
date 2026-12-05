@@ -3,7 +3,7 @@ import SwiftUI
 /// A line of text on one row.
 struct InlineTextField: View {
   let title: String
-  let placeholder: String
+  var placeholder = ""
   let text: Binding<String>
   var error: String?
   var keyboard: UIKeyboardType = .default
@@ -31,6 +31,6 @@ struct InlineTextField: View {
 #Preview {
   @Previewable @State var text = ""
   Form {
-    InlineTextField(title: "Instructor number", placeholder: "", text: $text)
+    InlineTextField(title: "Instructor number", text: $text)
   }
 }

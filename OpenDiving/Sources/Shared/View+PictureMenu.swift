@@ -21,7 +21,7 @@ extension View {
   /// menu grows out of the view's foot, from `menuTop` down.
   func pictureMenu(
     _ model: PictureFieldModel, picker: PicturePicker, accessibilityLabel: String,
-    menuTop: CGFloat, save: PictureMenuSave = .atOnce()
+    menuTop: CGFloat, save: PictureMenuSave
   ) -> some View {
     modifier(
       PictureMenu(

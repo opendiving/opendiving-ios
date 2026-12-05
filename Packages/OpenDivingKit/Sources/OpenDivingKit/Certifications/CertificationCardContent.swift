@@ -18,9 +18,7 @@ public struct CertificationCardContent: Hashable, Sendable, Identifiable {
   public init(_ certification: CertificationRead, today: CalendarDate) {
     id = certification.uuid
     name = certification.name
-    badge = CertificationExpiry(expiresOn: certification.expiresOn, today: today).map {
-      Badge($0.label, style: $0 == .expired ? .destructive : .coral)
-    }
+    badge = CertificationExpiry(expiresOn: certification.expiresOn, today: today)?.badge
     agency = VocabularyLabels.certificationAgency(
       certification.agency, other: certification.agencyOther)
     let file = certification.file(side: CertificationSide.front.rawValue)

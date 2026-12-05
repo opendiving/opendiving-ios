@@ -11,7 +11,6 @@ struct CheckinSheetView: View {
   let pictures: PictureCache
   @State private var fullScreen: FullScreenCard?
   @State private var aboutHeight: CGFloat = 0
-  @Environment(Session.self) private var session
   @Environment(\.dismiss) private var dismiss
 
   var body: some View {
@@ -52,16 +51,12 @@ struct CheckinSheetView: View {
       }
       if !content.insurance.isEmpty {
         section("Dive Insurance") {
-          ForEach(Array(content.insurance.enumerated()), id: \.offset) { _, policy in
-            facts(policy)
-          }
+          eachFacts(content.insurance)
         }
       }
       if !content.emergencyContacts.isEmpty {
         section("Emergency Contacts") {
-          ForEach(Array(content.emergencyContacts.enumerated()), id: \.offset) { _, contact in
-            facts(contact)
-          }
+          eachFacts(content.emergencyContacts)
         }
       }
       if !content.cards.isEmpty {
@@ -86,9 +81,20 @@ struct CheckinSheetView: View {
 
   private func facts(_ figures: [Figure]) -> some View {
     ListCard {
-      ForEach(figures, id: \.label) { figure in
-        FactRow(label: figure.label, value: figure.value ?? "")
-      }
+      factRows(figures)
+    }
+  }
+
+  /// A card to each group: a policy's, a contact's.
+  private func eachFacts(_ groups: [[Figure]]) -> some View {
+    ForEach(Array(groups.enumerated()), id: \.offset) { _, figures in
+      facts(figures)
+    }
+  }
+
+  private func factRows(_ figures: [Figure]) -> some View {
+    ForEach(figures, id: \.label) { figure in
+      FactRow(label: figure.label, value: figure.value ?? "")
     }
   }
 
@@ -117,8 +123,7 @@ struct CheckinSheetView: View {
   private func header(_ content: CheckinSheetContent) -> some View {
     let height = min(max(aboutHeight, Self.minPortraitHeight), Self.maxPortraitHeight)
     return HStack(alignment: .top, spacing: 16) {
-      CheckinPortrait(
-        content: content, model: model, pictures: pictures, height: height, session: session)
+      CheckinPortrait(content: content, model: model, pictures: pictures, height: height)
       VStack(alignment: .leading, spacing: 8) {
         Text(content.name)
           .font(.title2.weight(.semibold))
@@ -167,7 +172,7 @@ struct CheckinSheetView: View {
           Text(card.name)
             .font(.headline)
           if let expiry = card.expiry {
-            BadgeView(expiry.label, style: expiry == .expired ? .destructive : .coral)
+            BadgeView(expiry.badge)
           }
           Spacer(minLength: 0)
           if let agency = card.agency {
@@ -180,9 +185,7 @@ struct CheckinSheetView: View {
           }
         }
       }
-      ForEach(card.rows, id: \.label) { figure in
-        FactRow(label: figure.label, value: figure.value ?? "")
-      }
+      factRows(card.rows)
       if let notes = card.notes {
         FactRow(label: "Notes", value: notes, isWide: true)
       }
@@ -208,30 +211,19 @@ struct CheckinSheetView: View {
 }
 
 /// The diver's portrait, or its placeholder, `height` tall. Signed in, a tap opens the portrait's
-/// menu, as *Account*'s picture opens the profile picture's, and the sheet is read again once the
-/// server has the change.
+/// menu, as *Account*'s picture opens the profile picture's, and the sheet takes the portrait
+/// once the server has the change.
 private struct CheckinPortrait: View {
   let content: CheckinSheetContent
   let model: CheckinSheetModel
   let pictures: PictureCache
   let height: CGFloat
 
-  @State private var editor: PictureFieldModel
   @State private var picker = PicturePicker(kind: .portrait)
   @State private var rereading = false
 
-  init(
-    content: CheckinSheetContent, model: CheckinSheetModel, pictures: PictureCache,
-    height: CGFloat, session: Session
-  ) {
-    self.content = content
-    self.model = model
-    self.pictures = pictures
-    self.height = height
-    _editor = State(initialValue: PictureFieldModel(kind: .portrait, session: session))
-  }
-
-  private let shape = RoundedRectangle(cornerRadius: 8)
+  private var editor: PictureFieldModel { model.portrait }
+  private var shape: AnyShape { PictureKind.portrait.shape }
 
   private var busy: Bool { picker.isBusy(with: editor) || rereading }
 
@@ -246,9 +238,7 @@ private struct CheckinPortrait: View {
           menuTop: height,
           save: .atOnce {
             rereading = true
-            await model.refresh()
-            // Reads the new version from the sheet just cached, which ends the edit's stand-in.
-            await editor.loadStored()
+            await model.portraitSaved()
             rereading = false
           })
     } else {

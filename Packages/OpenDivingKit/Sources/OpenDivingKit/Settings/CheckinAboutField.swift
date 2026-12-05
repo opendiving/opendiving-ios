@@ -31,18 +31,23 @@ public enum CheckinAboutField: CaseIterable, Hashable, Sendable {
     }
   }
 
+  /// The draft's text a text field edits; nil for the date of birth, which a date picker edits.
+  public var text: WritableKeyPath<CheckinDetailsDraft, String>? {
+    switch self {
+    case .dateOfBirth: nil
+    case .phone: \.phone
+    case .email: \.email
+    }
+  }
+
   /// What the row shows of `draft`: the detail as it will be saved, or nil while it is blank.
   public func shown(in draft: CheckinDetailsDraft) -> String? {
-    let text: String
-    switch self {
-    case .dateOfBirth:
-      guard let day = draft.dateOfBirth else { return nil }
-      // A birthday is never *Yesterday*.
-      text = DateText.date(day, relativeTo: nil)
-    case .phone: text = draft.phone
-    case .email: text = draft.email
-    }
-    let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-    return trimmed.isEmpty ? nil : trimmed
+    guard let text else { return draft.dateOfBirth.map(Self.birthday) }
+    return CheckinDetailsDraft.orNil(draft[keyPath: text])
+  }
+
+  /// A date of birth as the form and the sheet show it: a birthday is never *Yesterday*.
+  public static func birthday(_ day: CalendarDate) -> String {
+    DateText.date(day, relativeTo: nil)
   }
 }

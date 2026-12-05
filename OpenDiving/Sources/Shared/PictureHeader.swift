@@ -22,10 +22,6 @@ struct PictureHeader: View {
 
   private var withForm: Bool { save.isWithForm }
 
-  private var shape: AnyShape {
-    model.kind == .avatar ? AnyShape(Circle()) : AnyShape(RoundedRectangle(cornerRadius: 8))
-  }
-
   var body: some View {
     VStack(spacing: Self.spacing) {
       VStack(spacing: Self.spacing) {
@@ -54,7 +50,7 @@ struct PictureHeader: View {
     PicturePreview(
       model: model, width: Self.height * CGFloat(model.kind.aspect), showsPending: withForm
     )
-    .sendingPicture(picker.isBusy(with: model), in: shape)
+    .sendingPicture(picker.isBusy(with: model), in: model.kind.shape)
     // In the name's colour, as on the diver's own page.
     .overlay {
       if model.kind == .avatar { Circle().strokeBorder(Color.primary, lineWidth: 1) }

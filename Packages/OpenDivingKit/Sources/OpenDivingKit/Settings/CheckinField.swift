@@ -11,13 +11,4 @@ public enum CheckinField: Hashable, Sendable {
   case contactRelationship(UUID)
   case policyProvider(UUID)
   case policyNumber(UUID)
-
-  /// The group whose save checks it.
-  public var group: CheckinGroup {
-    switch self {
-    case .email, .phone, .dateOfBirth: .about
-    case .contactName, .contactPhone, .contactRelationship: .emergency
-    case .policyProvider, .policyNumber: .insurance
-    }
-  }
 }

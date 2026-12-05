@@ -27,6 +27,7 @@ struct CertificationCardView: View {
           } action: {
             detailsHeight = $0
           }
+          .padding(.top, CardBackdropFrame.glassInset)
       }
       .background(Color(.systemBackground))
       .clipShape(.formSection)
@@ -41,10 +42,7 @@ struct CertificationCardView: View {
         .scaledToFill()
         .accessibilityHidden(true)
     } else if !loading {
-      // Centred between the card's top and the glass, not the inset above it.
-      UnplacedBackdropView(
-        icon: content.missingFrontIcon,
-        coveredBottom: max(detailsHeight - CardBackdropFrame.glassInset, 0))
+      UnplacedBackdropView(icon: content.missingFrontIcon, coveredBottom: detailsHeight)
     }
   }
 
@@ -67,7 +65,7 @@ struct CertificationCardView: View {
     .shadow(color: Color(.systemBackground).opacity(0.6), radius: 3)
     .padding(CardBackdropFrame.glassPadding)
     .background { GlassCard(shape: .formSection(inset: CardBackdropFrame.glassInset)) }
-    .padding(CardBackdropFrame.glassInset)
+    .padding([.horizontal, .bottom], CardBackdropFrame.glassInset)
   }
 
   private func load() async {

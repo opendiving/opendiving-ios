@@ -21,6 +21,16 @@ struct CheckinAboutFieldTests {
     #expect(CheckinAboutField.dateOfBirth.shown(in: draft)?.contains("Today") == false)
   }
 
+  @Test func aTextDetailIsWrittenWhereItsRowReadsIt() {
+    var draft = CheckinDetailsDraft()
+    for field in CheckinAboutField.allCases {
+      guard let text = field.text else { continue }
+      draft[keyPath: text] = " \(field.label) "
+      #expect(field.shown(in: draft) == field.label)
+    }
+    #expect(CheckinAboutField.dateOfBirth.text == nil)
+  }
+
   @Test func eachRowNamesTheBoxItsRefusalIsShownUnder() {
     #expect(CheckinAboutField.allCases.map(\.field) == [.dateOfBirth, .phone, .email])
   }

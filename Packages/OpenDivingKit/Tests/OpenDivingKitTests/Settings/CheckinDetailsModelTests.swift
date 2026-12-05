@@ -160,7 +160,7 @@ struct CheckinDetailsModelTests {
     model.draft.phone = ""
     model.draft.email = ""
     #expect(await !model.save(today: today))
-    #expect(model.problems.keys.map(\.group) == [.emergency])
+    #expect(Array(model.problems.keys) == [.contactName(blank.id)])
     #expect(writes(server).isEmpty)
 
     model.draft.emergencyContacts.removeAll { $0.id == blank.id }

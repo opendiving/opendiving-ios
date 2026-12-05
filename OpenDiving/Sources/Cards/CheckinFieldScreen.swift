@@ -16,7 +16,7 @@ struct CheckinFieldScreen: View {
   init(field: CheckinAboutField, model: CheckinDetailsModel) {
     self.field = field
     self.model = model
-    _text = State(initialValue: field == .phone ? model.draft.phone : model.draft.email)
+    _text = State(initialValue: field.text.map { model.draft[keyPath: $0] } ?? "")
     _day = State(
       initialValue: model.draft.dateOfBirth.flatMap(CalendarDateField.instant) ?? Date())
   }
@@ -71,10 +71,10 @@ struct CheckinFieldScreen: View {
   }
 
   private func done() {
-    switch field {
-    case .dateOfBirth: model.draft.dateOfBirth = CalendarDateField.calendarDate(day)
-    case .phone: model.draft.phone = text
-    case .email: model.draft.email = text
+    if let path = field.text {
+      model.draft[keyPath: path] = text
+    } else {
+      model.draft.dateOfBirth = CalendarDateField.calendarDate(day)
     }
     dismiss()
   }

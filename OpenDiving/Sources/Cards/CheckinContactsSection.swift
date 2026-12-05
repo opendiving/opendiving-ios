@@ -7,7 +7,7 @@ struct CheckinContactsSection: View {
 
   var body: some View {
     let contacts = model.draft.emergencyContacts
-    CheckinGroupSection(model: model, group: .emergency) {
+    Section(CheckinGroup.emergency.title) {
       SortableRows(
         items: $model.draft.emergencyContacts, identity: \.id,
         title: { $0.name.isEmpty ? "Contact" : $0.name },
@@ -23,11 +23,11 @@ struct CheckinContactsSection: View {
     let contact = binding(id)
     return VStack(alignment: .leading, spacing: 12) {
       InlineTextField(
-        title: "Name", placeholder: "", text: contact.name,
+        title: "Name", text: contact.name,
         error: model.problems[.contactName(id)], contentType: .name)
       Divider()
       InlineTextField(
-        title: "Phone number", placeholder: "", text: contact.phone,
+        title: "Phone number", text: contact.phone,
         error: model.problems[.contactPhone(id)], keyboard: .phonePad,
         contentType: .telephoneNumber)
       Divider()

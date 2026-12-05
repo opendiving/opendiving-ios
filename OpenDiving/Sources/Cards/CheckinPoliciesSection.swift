@@ -8,7 +8,7 @@ struct CheckinPoliciesSection: View {
 
   var body: some View {
     let policies = model.draft.insurancePolicies
-    CheckinGroupSection(model: model, group: .insurance) {
+    Section(CheckinGroup.insurance.title) {
       SortableRows(
         items: $model.draft.insurancePolicies, identity: \.id,
         title: { $0.provider.isEmpty ? "Policy" : $0.provider },
@@ -28,7 +28,7 @@ struct CheckinPoliciesSection: View {
         error: model.problems[.policyProvider(id)])
       Divider()
       InlineTextField(
-        title: "Policy number", placeholder: "", text: policy.number,
+        title: "Policy number", text: policy.number,
         error: model.problems[.policyNumber(id)], verbatim: true)
       Divider()
       CalendarDateField(label: "Expires on", date: policy.expiresOn)

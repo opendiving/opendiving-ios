@@ -28,4 +28,9 @@ public enum CertificationExpiry: Hashable, Sendable {
     case .expired: "Expired"
     }
   }
+
+  /// The flag on the card: coral while it can still be renewed in time, red once it has lapsed.
+  public var badge: Badge {
+    Badge(label, style: self == .expired ? .destructive : .coral)
+  }
 }

@@ -53,24 +53,14 @@ public struct CheckinDetailsDraft: Hashable, Sendable {
   public init() {}
 
   public init(_ details: CheckinDetailsRead) {
-    for group in CheckinGroup.allCases { reset(group, to: details) }
-  }
-
-  /// Puts `group`'s members back as `details` holds them, leaving the other groups as typed.
-  public mutating func reset(_ group: CheckinGroup, to details: CheckinDetailsRead) {
-    switch group {
-    case .about:
-      email = details.email ?? ""
-      phone = details.phone ?? ""
-      dateOfBirth = details.dateOfBirth
-    case .insurance:
-      insurancePolicies = details.insurancePolicies.map {
-        Policy(provider: $0.provider, number: $0.number ?? "", expiresOn: $0.expiresOn)
-      }
-    case .emergency:
-      emergencyContacts = details.emergencyContacts.map {
-        Contact(name: $0.name, phone: $0.phone ?? "", relationship: $0.relationship ?? "")
-      }
+    email = details.email ?? ""
+    phone = details.phone ?? ""
+    dateOfBirth = details.dateOfBirth
+    insurancePolicies = details.insurancePolicies.map {
+      Policy(provider: $0.provider, number: $0.number ?? "", expiresOn: $0.expiresOn)
+    }
+    emergencyContacts = details.emergencyContacts.map {
+      Contact(name: $0.name, phone: $0.phone ?? "", relationship: $0.relationship ?? "")
     }
   }
 
@@ -157,7 +147,8 @@ public struct CheckinDetailsDraft: Hashable, Sendable {
     text.trimmingCharacters(in: .whitespacesAndNewlines)
   }
 
-  private static func orNil(_ text: String) -> String? {
+  /// `text` as a save sends it: trimmed, and nil where that leaves nothing.
+  static func orNil(_ text: String) -> String? {
     let text = trimmed(text)
     return text.isEmpty ? nil : text
   }

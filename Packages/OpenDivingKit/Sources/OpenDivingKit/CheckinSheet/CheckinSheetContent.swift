@@ -24,10 +24,10 @@ public struct CheckinSheetContent: Hashable, Sendable {
     let details = sheet.details
     about = [
       Fact.detail(
-        "Date of birth", details.dateOfBirth.map { DateText.date($0, relativeTo: nil) },
-        icon: .cake),
-      Fact.detail("Phone", details.phone, icon: .phone),
-      Fact.detail("Email", details.email, icon: .mail),
+        "Date of birth", details.dateOfBirth.map(CheckinAboutField.birthday),
+        icon: CheckinAboutField.dateOfBirth.icon),
+      Fact.detail("Phone", details.phone, icon: CheckinAboutField.phone.icon),
+      Fact.detail("Email", details.email, icon: CheckinAboutField.email.icon),
     ].compactMap { $0 }
     diving = [
       Figure.row("Dives logged", String(sheet.totalDives)),

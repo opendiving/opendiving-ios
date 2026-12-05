@@ -41,7 +41,7 @@ private struct AccountList: View {
           NavigationLink {
             EmailChangeScreen(model: email)
           } label: {
-            row("Email", value: email.currentEmail ?? "", icon: .mail)
+            FieldRowLabel(label: "Email", value: email.currentEmail ?? "", icon: .mail)
           }
         }
         Section {
@@ -71,18 +71,10 @@ private struct AccountList: View {
     NavigationLink {
       AccountFieldScreen(field: field, write: write)
     } label: {
-      row(
-        field.label, value: AccountFieldModel.shown(field, write: write, session: session),
+      FieldRowLabel(
+        label: field.label, value: AccountFieldModel.shown(field, write: write, session: session),
         icon: icon)
     }
-  }
-
-  /// The value beside its symbol, which stands in for the label on screen and not to VoiceOver.
-  private func row(_ label: String, value: String, icon: Icon) -> some View {
-    Label(row: value, icon: icon)
-      .accessibilityElement(children: .ignore)
-      .accessibilityLabel(label)
-      .accessibilityValue(value)
   }
 }
 

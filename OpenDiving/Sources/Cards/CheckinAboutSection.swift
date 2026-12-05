@@ -10,34 +10,19 @@ struct CheckinAboutSection: View {
   var body: some View {
     Section {
       PictureHeader(model: model.portrait, save: .withForm)
-        .disabled(model.isSaving)
         .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 5, trailing: 0))
     }
     .listRowBackground(Color.clear)
-    CheckinGroupSection(model: model, group: .about) {
+    Section(CheckinGroup.about.title) {
       ForEach(CheckinAboutField.allCases, id: \.self) { field in
-        row(field)
-      }
-    }
-  }
-
-  private func row(_ field: CheckinAboutField) -> some View {
-    let value = field.shown(in: model.draft)
-    return NavigationLink {
-      CheckinFieldScreen(field: field, model: model)
-    } label: {
-      VStack(alignment: .leading, spacing: 6) {
-        Label {
-          // The label stands in while there is nothing to show, as a box's placeholder does.
-          Text(value ?? field.label)
-            .foregroundStyle(value == nil ? .secondary : .primary)
-        } icon: {
-          RowLabelIcon(icon: field.icon)
+        NavigationLink {
+          CheckinFieldScreen(field: field, model: model)
+        } label: {
+          VStack(alignment: .leading, spacing: 6) {
+            FieldRowLabel(label: field.label, value: field.shown(in: model.draft), icon: field.icon)
+            FieldMessage(model.problems[field.field])
+          }
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(field.label)
-        .accessibilityValue(value ?? "Not set")
-        FieldMessage(model.problems[field.field])
       }
     }
   }

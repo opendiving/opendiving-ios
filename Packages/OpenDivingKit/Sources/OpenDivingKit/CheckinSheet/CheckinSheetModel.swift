@@ -15,10 +15,14 @@ public final class CheckinSheetModel {
   /// Why the last refresh failed, shown under the *last updated* line; nil once one lands.
   public private(set) var refreshError: String?
 
+  /// The portrait's menu on the sheet, which saves a change as it is chosen.
+  public let portrait: PictureFieldModel
+
   @ObservationIgnored private let session: Session
 
   public init(session: Session) {
     self.session = session
+    portrait = PictureFieldModel(kind: .portrait, session: session)
   }
 
   /// Whether a refresh can run; signed out, the view offers *Sign in to refresh* instead.
@@ -64,6 +68,20 @@ public final class CheckinSheetModel {
       guard !Task.isCancelled else { return }
       refreshError = (error as? APIError)?.message ?? String(describing: error)
     }
+  }
+
+  /// Puts the portrait the server now names into the kept sheet and shows it, rather than reading
+  /// the whole sheet again for one picture; the menu then reads that version from the kept sheet,
+  /// which ends the edit's stand-in. A portrait that could not be fetched shows at the next
+  /// refresh.
+  public func portraitSaved() async {
+    if let store = AccountStores.current(session)?.checkinSheet,
+      let client = try? session.routedClient()
+    {
+      try? await store.replacePortrait(version: session.user?.portraitSha256, using: client)
+    }
+    load()
+    await portrait.loadStored()
   }
 
   /// Refreshes the sheet each time a route appears, until the calling task is cancelled.
