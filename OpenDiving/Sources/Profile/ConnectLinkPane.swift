@@ -68,9 +68,6 @@ private struct ConnectLinkPaneContent: View {
   /// The camera is whole where the pane is, under the glass, for as long as the pane is any part
   /// of a window onto it: fading there with the rest, it would let the page through the window.
   @State private var cameraFillsPane = false
-  /// Counts the times the camera is turned on, so the end of one's fading out does not turn off
-  /// the next.
-  @State private var scans = 0
   @State private var scannerUnavailable: ConnectLinkModel.ScannerUnavailable?
   @State private var answer: GivenLinkAnswer?
   /// The screen a given link opens, once the pane has closed.
@@ -317,13 +314,10 @@ private struct ConnectLinkPaneContent: View {
     answer = nil
     scannerUnavailable = await QRCodeScanner.unavailable()
     guard scannerUnavailable == nil else { return }
-    scans += 1
     withAnimation(Self.cameraFade) {
       isScanning = true
       showsCode = false
     }
-    // A camera still on from the last scan, whose fading out this cuts short, draws already.
-    showCamera()
   }
 
   private func cameraDrew() {
@@ -341,19 +335,15 @@ private struct ConnectLinkPaneContent: View {
   /// The code back over the camera, which is turned off once it is hidden.
   private func hideCamera() {
     guard isScanning else { return }
-    let scan = scans
     withAnimation(Self.cameraFade) {
       showsCode = true
       showsCamera = false
     } completion: {
-      guard scan == scans else { return }
       withAnimation(Self.behindGlass) {
         cameraFillsPane = false
       } completion: {
-        if scan == scans {
-          isScanning = false
-          cameraDraws = false
-        }
+        isScanning = false
+        cameraDraws = false
       }
     }
   }
