@@ -88,6 +88,7 @@ struct ProfileChartPlot: View {
       Group {
         if verticalSizeClass == .compact {
           HStack(alignment: .top, spacing: 8) {
+            // At the screen's edge, unpadded, so the pane runs to it.
             ProfileReadoutPane(
               chart: chart, shown: $shown, isOpen: $isPaneOpen, at: at, eventReach: eventReach
             )
@@ -97,6 +98,7 @@ struct ProfileChartPlot: View {
               controls
               plot.frame(maxHeight: .infinity)
             }
+            .padding([.vertical, .trailing], 8)
             .simultaneousGesture(
               TapGesture().onEnded {
                 withAnimation(.snappy(duration: 0.25)) { isPaneOpen = false }
@@ -116,6 +118,7 @@ struct ProfileChartPlot: View {
               padding: EdgeInsets(top: 12, leading: 0, bottom: 12, trailing: 0)
             )
           }
+          .padding(8)
         }
       }
       .onChange(of: selected) {

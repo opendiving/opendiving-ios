@@ -1,11 +1,11 @@
 import OpenDivingKit
 import SwiftUI
 
-/// The full-screen chart's series grid on its side: a column the screen's height beside the
-/// plot, the grid with its labels out of sight past the edge and its cells small enough for
-/// every series. A slide to the right pulls it open over the plot under the finger, the labels
-/// coming in and the cells growing to full size; a slide back, its handle or a tap on the plot
-/// closes it.
+/// The full-screen chart's series grid on its side: a pane the screen's height at its leading
+/// edge, as a sheet is at its bottom, the grid's labels out of sight past the pane's edge and its
+/// cells small enough for every series. A slide to the right pulls it open over the plot under
+/// the finger, the labels coming in and the cells growing to full size; a slide back, a tap on
+/// its pull tag or on the plot closes it.
 struct ProfileReadoutPane: View {
   let chart: ProfileChart
   @Binding var shown: Set<ProfileSeries>
@@ -15,9 +15,6 @@ struct ProfileReadoutPane: View {
 
   /// How open a slide in progress holds the pane, nil between slides.
   @State private var sliding: Double?
-  /// Whether the slide in progress runs across, decided on its first move, rather than up or
-  /// down the rows.
-  @State private var slidesAcross: Bool?
   @State private var labelsWidth = 0.0
 
   var body: some View {
@@ -31,31 +28,26 @@ struct ProfileReadoutPane: View {
           chart: chart, shown: $shown, at: at, eventReach: eventReach, openness: openness,
           labelsWidth: labelsWidth, width: width,
           onLabelsLaidOut: { labelsWidth = $0 },
-          toggle: { withAnimation(Self.settle) { isOpen.toggle() } }
+          toggle: { withAnimation(Self.snap) { isOpen.toggle() } }
         )
-        .gesture(slide)
+        .gesture(
+          AcrossPan(
+            onChanged: { sliding = self.openness(after: $0) },
+            onEnded: settle
+          )
+        )
         // Unmeasured, the labels would show past the column for a frame.
         .opacity(labelsWidth > 0 ? 1 : 0)
       }
   }
 
-  private var slide: some Gesture {
-    DragGesture(minimumDistance: 10)
-      .onChanged { drag in
-        let across = slidesAcross ?? (abs(drag.translation.width) > abs(drag.translation.height))
-        slidesAcross = across
-        guard across else { return }
-        sliding = openness(after: drag.translation.width)
-      }
-      .onEnded { drag in
-        defer { slidesAcross = nil }
-        guard slidesAcross == true else { return }
-        let landing = openness(after: drag.predictedEndTranslation.width)
-        withAnimation(Self.settle) {
-          isOpen = landing > 0.5
-          sliding = nil
-        }
-      }
+  /// Opens or closes the pane where a slide lets go, carried on by the speed it let go at.
+  private func settle(translation: Double, velocity: Double) {
+    let landing = openness(after: translation + velocity * Self.flickReach)
+    withAnimation(Self.snap) {
+      isOpen = landing > 0.5
+      sliding = nil
+    }
   }
 
   /// How open the pane is with its edge `translation` points from where the slide began, the
@@ -73,13 +65,21 @@ struct ProfileReadoutPane: View {
     let columns =
       count * ProfileSeriesGrid.cellWidth(openness: openness) + count
       * ProfileSeriesGrid.columnSpacing
-    return columns + Self.padding.trailing + Self.handleWidth
+    return columns + Self.padding.trailing + Self.tagWidth
       + openness * (Self.padding.leading + labelsWidth)
   }
 
   private static let padding = EdgeInsets(top: 8, leading: 10, bottom: 8, trailing: 10)
-  private static let handleWidth = 20.0
-  private static let settle = Animation.snappy(duration: 0.25)
+  private static let tagWidth = 20.0
+  private static let snap = Animation.snappy(duration: 0.25)
+  /// How many seconds of the speed a slide lets go at count toward where it lands.
+  private static let flickReach = 0.2
+
+  /// The corners of a sheet, which each system draws its own and neither names: measured, 35
+  /// from iOS 26 and 10 before.
+  private static var sheetCorner: Double {
+    if #available(iOS 26, *) { 35 } else { 10 }
+  }
 
   /// The pane at one openness, which an animation between two steps through, the cells' sizes
   /// and type with it.
@@ -100,7 +100,7 @@ struct ProfileReadoutPane: View {
     }
 
     var body: some View {
-      HStack(alignment: .top, spacing: 0) {
+      HStack(spacing: 0) {
         ProfileSeriesScrollingGrid(
           chart: chart, shown: $shown, content: .readings(at: at, eventReach: eventReach),
           style: .pane(openness: openness), padding: ProfileReadoutPane.padding,
@@ -108,25 +108,83 @@ struct ProfileReadoutPane: View {
           hugsWidth: true, onLabelsLaidOut: onLabelsLaidOut
         )
         // Held by its trailing edge, so what the pane is too narrow for is the labels.
-        .frame(width: width(openness) - ProfileReadoutPane.handleWidth, alignment: .trailing)
+        .frame(width: width(openness) - ProfileReadoutPane.tagWidth, alignment: .trailing)
+        .frame(maxHeight: .infinity, alignment: .top)
         .clipped()
-        handle
+        pullTag
       }
-      .frame(maxHeight: .infinity, alignment: .top)
-      .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
+      .background {
+        UnevenRoundedRectangle(
+          bottomTrailingRadius: ProfileReadoutPane.sheetCorner,
+          topTrailingRadius: ProfileReadoutPane.sheetCorner
+        )
+        .fill(.regularMaterial)
+        // Past the safe area to the screen's edges, the grid inside it staying clear of the
+        // island and the home indicator.
+        .ignoresSafeArea(edges: [.vertical, .leading])
+      }
     }
 
-    /// The edge the pane opens and closes by, which says which way it goes.
-    private var handle: some View {
-      Image(systemName: openness > 0.5 ? "chevron.left" : "chevron.right")
-        .font(.caption)
-        .foregroundStyle(.secondary)
-        .frame(width: ProfileReadoutPane.handleWidth)
+    /// The pane's grabber, on the edge it is pulled by.
+    private var pullTag: some View {
+      Capsule()
+        .fill(.tertiary)
+        .frame(width: 5, height: 36)
+        .frame(width: ProfileReadoutPane.tagWidth)
         .frame(maxHeight: .infinity)
         .contentShape(Rectangle())
         .onTapGesture(perform: toggle)
-        .accessibilityLabel(openness > 0.5 ? "Close the series labels" : "Show the series labels")
+        .accessibilityElement()
+        .accessibilityLabel(openness > 0.5 ? "Hide the series labels" : "Show the series labels")
         .accessibilityAddTraits(.isButton)
+    }
+  }
+
+  /// A pan that starts only across, so a slide up or down the grid scrolls its rows and one
+  /// across moves the pane rather than pressing the cell it started on. UIKit's, because SwiftUI's
+  /// drag never begins over the grid's buttons.
+  private struct AcrossPan: UIGestureRecognizerRepresentable {
+    /// The finger's distance across from where the slide began.
+    let onChanged: (Double) -> Void
+    /// The distance across and the speed across, in points a second, as the finger lifts.
+    let onEnded: (Double, Double) -> Void
+
+    func makeCoordinator(converter: CoordinateSpaceConverter) -> Coordinator { Coordinator() }
+
+    func makeUIGestureRecognizer(context: Context) -> UIPanGestureRecognizer {
+      let pan = UIPanGestureRecognizer()
+      pan.delegate = context.coordinator
+      return pan
+    }
+
+    func handleUIGestureRecognizerAction(_ pan: UIPanGestureRecognizer, context: Context) {
+      let across = Double(context.converter.localTranslation?.x ?? 0)
+      switch pan.state {
+      case .began, .changed:
+        onChanged(across)
+      case .ended:
+        onEnded(across, Double(context.converter.localVelocity?.x ?? 0))
+      case .cancelled, .failed:
+        onEnded(across, 0)
+      default:
+        break
+      }
+    }
+
+    final class Coordinator: NSObject, UIGestureRecognizerDelegate {
+      func gestureRecognizerShouldBegin(_ recognizer: UIGestureRecognizer) -> Bool {
+        guard let pan = recognizer as? UIPanGestureRecognizer else { return false }
+        let velocity = pan.velocity(in: pan.view)
+        return abs(velocity.x) > abs(velocity.y)
+      }
+
+      // The rows' scroll waits on the slide, which gives way at once to a move up or down.
+      func gestureRecognizer(
+        _ recognizer: UIGestureRecognizer,
+        shouldBeRequiredToFailBy other: UIGestureRecognizer
+      ) -> Bool {
+        other.view is UIScrollView
+      }
     }
   }
 }
@@ -139,5 +197,4 @@ struct ProfileReadoutPane: View {
       chart: .preview, shown: $shown, isOpen: $isOpen, at: 600_000, eventReach: 30_000)
     Spacer()
   }
-  .padding()
 }

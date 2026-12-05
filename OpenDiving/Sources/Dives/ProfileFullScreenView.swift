@@ -12,7 +12,6 @@ struct ProfileFullScreenView: View {
 
   var body: some View {
     ProfileChartPlot(chart: chart, shown: $shown, mode: .fullScreen(close: close))
-      .padding(8)
       .frame(maxWidth: .infinity, maxHeight: .infinity)
       .background(Color.pageBackground)
       // Allowing landscape turns the screen at once where the phone is already on its side.
