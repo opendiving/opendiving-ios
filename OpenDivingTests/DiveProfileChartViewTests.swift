@@ -8,17 +8,17 @@ import UIKit
 
 @MainActor
 struct DiveProfileChartViewTests {
-  /// The card's recording switcher changes `recordingUUID` on the chart it already shows;
-  /// the chart has to ask for the new recording without the card resetting its identity.
-  @Test func switchingTheRecordingRequestsItsProfile() async throws {
+  /// One chart of every computer: each charted recording's profile is asked for, and a
+  /// recording added to the dive is asked for in place, without the card resetting its identity.
+  @Test func everyRecordingsProfileIsRequested() async throws {
     let dive = UUID()
-    let first = UUID()
-    let second = UUID()
+    let first = recording(0, "Perdix 3")
+    let second = recording(1, "Suunto Ocean")
     let profile = ProfileChartPlot.previewJSON
     let transport = StubTransport { _ in .json(profile) }
-    let selection = Selection(recording: first)
+    let shown = Shown(recordings: [first])
     let host = UIHostingController(
-      rootView: SwitchingChart(dive: dive, selection: selection)
+      rootView: ChangingChart(dive: dive, shown: shown)
         .environment(Session.stub(transport: transport)))
 
     let scene = try #require(
@@ -31,11 +31,24 @@ struct DiveProfileChartViewTests {
     let route = { (recording: UUID) in
       "GET dive/\(dive.uuidString.lowercased())/recording/\(recording.uuidString.lowercased())/profile"
     }
-    try await waitUntil { transport.requests.map(StubTransport.routeKey).contains(route(first)) }
+    try await waitUntil { transport.requests.map(StubTransport.routeKey).contains(route(first.id)) }
 
-    selection.recording = second
-    try await waitUntil { transport.requests.map(StubTransport.routeKey).contains(route(second)) }
-    #expect(transport.requests.map(StubTransport.routeKey).last == route(second))
+    shown.recordings = [first, second]
+    try await waitUntil {
+      transport.requests.map(StubTransport.routeKey).contains(route(second.id))
+    }
+    #expect(
+      Set(transport.requests.map(StubTransport.routeKey).suffix(2))
+        == [route(first.id), route(second.id)])
+  }
+
+  private func recording(_ position: Int, _ name: String)
+    -> DiveDetailContent.Profile.ChartedRecording
+  {
+    DiveDetailContent.Profile.ChartedRecording(
+      computer: ProfileComputer(
+        id: UUID(), name: name, initials: RecordingLabels.initials(name), position: position),
+      start: 0, description: "")
   }
 
   private func waitUntil(_ condition: () -> Bool) async throws {
@@ -49,19 +62,19 @@ struct DiveProfileChartViewTests {
 
 @MainActor
 @Observable
-private final class Selection {
-  var recording: UUID
+private final class Shown {
+  var recordings: [DiveDetailContent.Profile.ChartedRecording]
 
-  init(recording: UUID) {
-    self.recording = recording
+  init(recordings: [DiveDetailContent.Profile.ChartedRecording]) {
+    self.recordings = recordings
   }
 }
 
-private struct SwitchingChart: View {
+private struct ChangingChart: View {
   let dive: UUID
-  let selection: Selection
+  let shown: Shown
 
   var body: some View {
-    DiveProfileChartView(diveUUID: dive, recordingUUID: selection.recording, cylinderLabels: [1])
+    DiveProfileChartView(diveUUID: dive, recordings: shown.recordings, cylinderLabels: [1])
   }
 }

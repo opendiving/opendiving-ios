@@ -597,13 +597,17 @@ struct ProfileChartTests {
       duration: 60_000,
       depth: Series(times: tenSeconds, values: [0, 500, 1000, 1500, 1000, 500, 0]),
       temperature: Series(times: tenSeconds, values: [2400, 2300, 2200, 2100, 2200, 2300, 2400]),
-      pressures: [(1, Series(times: tenSeconds, values: [2000, 1900, 1800, 1700, 1600, 1500, 1400]))],
+      pressures: [
+        (1, Series(times: tenSeconds, values: [2000, 1900, 1800, 1700, 1600, 1500, 1400]))
+      ],
       events: [marker(30_000, "safety_stop")])
     let ocean = try profile(
       duration: 60_000,
       depth: Series(times: tenSeconds, values: [0, 1000, 2000, 3000, 2000, 1000, 0]),
       temperature: Series(times: tenSeconds, values: [2500, 2400, 2300, 2200, 2300, 2400, 2500]),
-      pressures: [(2, Series(times: tenSeconds, values: [2000, 1950, 1900, 1850, 1800, 1750, 1700]))],
+      pressures: [
+        (2, Series(times: tenSeconds, values: [2000, 1950, 1900, 1850, 1800, 1750, 1700]))
+      ],
       heartRate: Series(times: tenSeconds, values: [72, 80, 88, 86, 84, 78, 74]),
       events: [marker(10_000, "bookmark")])
     return ProfileChart(

@@ -70,7 +70,7 @@ public struct ProfileChart: Hashable, Sendable {
       let single: [(ProfileChannel, DiveProfileSeries?)] = [
         (.depth, profile.depth), (.ceiling, profile.ceiling), (.temperature, profile.temperature),
       ]
-      for case let (channel, wire?) in single {
+      for case (let channel, let wire?) in single {
         if let series = placed(channel, wire.times, wire.values, in: recording) {
           raw.append(line(index, channel.rawValue, series))
         }

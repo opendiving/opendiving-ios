@@ -41,6 +41,12 @@ public struct DiveDetailContent: Hashable, Sendable {
       public var description: String
 
       public var id: UUID { computer.id }
+
+      public init(computer: ProfileComputer, start: Int, description: String) {
+        self.computer = computer
+        self.start = start
+        self.description = description
+      }
     }
 
     /// What each computer recorded, a line each, led by its name where there is more than

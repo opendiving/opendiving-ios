@@ -7,11 +7,21 @@ import SwiftUI
 /// number on it is a Kit string drawn verbatim — never Swift Charts' own axis labels, which
 /// format in the phone's region.
 struct ProfileChartPlot: View {
+  enum Mode {
+    /// On the dive page: a fixed height, the readout over the plot, and a way into full screen.
+    case card(openFullScreen: () -> Void)
+    /// Filling the screen: the readout in a pane beside the plot, holding its instant once the
+    /// finger lifts, since it is read with the finger off the glass.
+    case fullScreen(close: () -> Void)
+  }
+
   let chart: ProfileChart
-  @Binding var hidden: Set<ProfileChannel>
-  @Binding var markersHidden: Bool
+  @Binding var shown: Set<ProfileSeries>
+  let mode: Mode
 
   @State private var selected: Double?
+  /// The full screen's last instant read, which its crosshair and pane keep.
+  @State private var held: Double?
   @State private var plotFrame = CGRect.zero
   /// The stretch on screen, nil until a first pinch. The card's load between recordings takes
   /// this view away, so a new recording starts whole.
@@ -20,53 +30,105 @@ struct ProfileChartPlot: View {
   @State private var fingers: (window: ProfileTimeWindow, from: Double)?
 
   var body: some View {
-    let layout = chart.layout(hiding: hidden)
-    let markersShown = !markersHidden && !chart.events.isEmpty
+    let layout = chart.layout(showing: shown)
+    let markersShown = !layout.events.isEmpty
     let bands = Bands(panelCount: layout.placement.panels.count)
     // Two fingers move the plot and take the crosshair off it, though the first to land has
     // already started the readout.
     let at =
-      fingers == nil ? selected.map { min(Double(window.end), max(Double(window.start), $0)) } : nil
-
-    VStack(alignment: .trailing, spacing: 4) {
-      HStack(spacing: 0) {
-        if isZoomed {
-          Button {
-            zoom = nil
-          } label: {
-            Image(.zoomOut)
-              .frame(minWidth: 44, minHeight: 44)
-          }
-          .accentRow()
-          .accessibilityLabel("Zoom out")
-        }
-        ProfileChannelMenu(chart: chart, hidden: $hidden, markersHidden: $markersHidden)
-      }
-      plot(layout: layout, bands: bands, markersShown: markersShown, at: at)
-        .frame(height: bands.total + 28)
-        .overlay {
-          if layout.shown.isEmpty && !markersShown {
-            Text("Every channel is hidden. Pick one from the menu to plot it.")
-              .font(.subheadline)
-              .foregroundStyle(.secondary)
-              .multilineTextAlignment(.center)
-              .allowsHitTesting(false)
-          }
-        }
-        .overlay(
-          alignment: at.map { $0 < Double(window.start + window.end) / 2 } ?? true
-            ? .topTrailing : .topLeading
-        ) {
-          if let at {
-            ProfileReadoutCard(
-              elapsed: DiveProfileMath.formatElapsed(milliseconds: at),
-              readouts: layout.readouts(at: at),
-              event: markersShown ? chart.event(near: at, within: eventReach) : nil
-            )
-            .padding(.horizontal, 44)
+      fingers == nil
+      ? (selected ?? (isFullScreen ? held : nil)).map {
+        min(Double(window.end), max(Double(window.start), $0))
+      } : nil
+    let event = at.flatMap { markersShown ? layout.event(near: $0, within: eventReach) : nil }
+    let plot = plot(layout: layout, bands: bands, markersShown: markersShown, at: at)
+      .overlay {
+        if layout.shown.isEmpty && !markersShown {
+          Text("Every series is hidden. Pick one in the series grid to plot it.")
+            .font(.subheadline)
+            .foregroundStyle(.secondary)
+            .multilineTextAlignment(.center)
             .allowsHitTesting(false)
-          }
         }
+      }
+
+    switch mode {
+    case .card:
+      VStack(alignment: .trailing, spacing: 4) {
+        controls
+        plot
+          .frame(height: bands.total + 28)
+          .overlay(
+            alignment: at.map { $0 < Double(window.start + window.end) / 2 } ?? true
+              ? .topTrailing : .topLeading
+          ) {
+            if let at {
+              ProfileReadoutTableView(
+                table: layout.readoutTable(at: at),
+                elapsed: DiveProfileMath.formatElapsed(milliseconds: at), event: event,
+                eventText: event.map(layout.markerText), style: .card
+              )
+              .padding(8)
+              .frame(maxWidth: 320, alignment: .leading)
+              .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 8))
+              .padding(.horizontal, 44)
+              .allowsHitTesting(false)
+            }
+          }
+      }
+    case .fullScreen:
+      HStack(alignment: .top, spacing: 8) {
+        ProfileReadoutPane(
+          table: layout.readoutTable(at: at),
+          elapsed: at.map { DiveProfileMath.formatElapsed(milliseconds: $0) }, event: event,
+          eventText: event.map(layout.markerText)
+        )
+        // Over the plot once it opens.
+        .zIndex(1)
+        VStack(alignment: .trailing, spacing: 0) {
+          controls
+          plot.frame(maxHeight: .infinity)
+        }
+      }
+      .onChange(of: selected) {
+        if let selected { held = selected }
+      }
+    }
+  }
+
+  private var isFullScreen: Bool {
+    if case .fullScreen = mode { true } else { false }
+  }
+
+  private var controls: some View {
+    HStack(spacing: 0) {
+      if isZoomed {
+        Button {
+          zoom = nil
+        } label: {
+          Image(.zoomOut)
+            .frame(minWidth: 44, minHeight: 44)
+        }
+        .accentRow()
+        .accessibilityLabel("Zoom out")
+      }
+      ProfileSeriesGrid(chart: chart, shown: $shown)
+      switch mode {
+      case .card(let openFullScreen):
+        Button(action: openFullScreen) {
+          Image(.maximize)
+            .frame(minWidth: 44, minHeight: 44)
+        }
+        .accentRow()
+        .accessibilityLabel("Full screen")
+      case .fullScreen(let close):
+        Button(action: close) {
+          Image(.minimize)
+            .frame(minWidth: 44, minHeight: 44)
+        }
+        .accentRow()
+        .accessibilityLabel("Exit full screen")
+      }
     }
   }
 
@@ -102,6 +164,12 @@ struct ProfileChartPlot: View {
     }
 
     let domain = Double(window.start)...Double(max(window.end, 1))
+    let curves = layout.shown.filter { !isFilledDepth($0, layout) }.map { plotted in
+      Curve(
+        id: plotted.id, points: points(plotted, bands), color: plotted.line.channel.color,
+        dash: plotted.line.channel.dash(position: chart.computers[plotted.line.computer].position)
+          .map { CGFloat($0) })
+    }
 
     let marks = Chart {
       ForEach(fills(layout, bands)) { fill in
@@ -112,20 +180,18 @@ struct ProfileChartPlot: View {
         .foregroundStyle(fill.color)
       }
 
-      ForEach(layout.shown.filter { $0.line.channel != .depth }) { plotted in
+      ForEach(curves) { curve in
         LinePlot(
-          points(plotted, bands), x: .value("Time", \.time), y: .value("Value", \.y),
+          curve.points, x: .value("Time", \.time), y: .value("Value", \.y),
           series: .value("Run", \.run)
         )
-        .foregroundStyle(plotted.line.channel.color)
+        .foregroundStyle(curve.color)
         .lineStyle(
-          StrokeStyle(
-            lineWidth: 1.5, lineCap: .round, lineJoin: .round,
-            dash: plotted.line.channel.isDashed ? [5, 3] : []))
+          StrokeStyle(lineWidth: 1.5, lineCap: .round, lineJoin: .round, dash: curve.dash))
       }
 
       if markersShown {
-        ForEach(Array(chart.events.enumerated()), id: \.offset) { _, event in
+        ForEach(Array(layout.events.enumerated()), id: \.offset) { _, event in
           RuleMark(
             x: .value("Time", Double(event.time)), yStart: .value("Baseline", bands.plotBottom),
             yEnd: .value("Tick", bands.plotBottom + Bands.eventTick)
@@ -193,7 +259,7 @@ struct ProfileChartPlot: View {
 
     return zoomable(marks)
       .accessibilityElement(children: .ignore)
-      .accessibilityLabel(layout.summary(events: markersShown ? chart.events : []))
+      .accessibilityLabel(layout.summary())
   }
 
   /// The chart's zoom, on its own because in the chain above it takes the expression past what
@@ -214,8 +280,14 @@ struct ProfileChartPlot: View {
       .gesture(twoFingers(.slide, isEnabled: isZoomed))
   }
 
-  /// The water column under the depth curve and the band above the ceiling, each filled
-  /// from the surface per run, so neither spans a stretch nothing was recorded in.
+  /// The depth line the water column is filled under, which is drawn as its edge; any other
+  /// computer's depth is a line in its own pattern.
+  private func isFilledDepth(_ plotted: ProfilePlottedLine, _ layout: ProfileChartLayout) -> Bool {
+    plotted.line.channel == .depth && plotted.id == layout.plotted(.depth)?.id
+  }
+
+  /// The water column under the first depth curve shown and the band above the first ceiling,
+  /// each filled from the surface per run, so neither spans a stretch nothing was recorded in.
   private func fills(_ layout: ProfileChartLayout, _ bands: Bands) -> [Fill] {
     [(ProfileChannel.depth, 0.15), (.ceiling, 0.25)].compactMap { channel, opacity in
       layout.plotted(channel).map { plotted in
@@ -309,6 +381,13 @@ struct ProfileChartPlot: View {
     let run: String
   }
 
+  private struct Curve: Identifiable {
+    let id: String
+    let points: [PlotPoint]
+    let color: Color
+    let dash: [CGFloat]
+  }
+
   private struct Fill: Identifiable {
     let id: String
     let points: [PlotPoint]
@@ -385,17 +464,19 @@ extension ProfileChartPlot {
 }
 
 extension ProfileChart {
-  /// ``ProfileChartPlot/previewJSON`` as a chart, for previews.
-  static var preview: ProfileChart {
+  /// ``ProfileChartPlot/previewJSON`` as a Perdix 3's chart, for previews.
+  static let preview: ProfileChart = {
     let profile = try! APICoding.decoder().decode(
       RecordingProfileRead.self, from: Data(ProfileChartPlot.previewJSON.utf8))
-    return ProfileChart(profile: profile, units: .metric, cylinders: [1])
-  }
+    let computer = ProfileComputer(id: UUID(), name: "Perdix 3", initials: "P3", position: 0)
+    return ProfileChart(
+      recordings: [ProfileRecording(computer: computer, start: 0, profile: profile)],
+      units: .metric, cylinders: [1])
+  }()
 }
 
 #Preview {
-  @Previewable @State var hidden: Set<ProfileChannel> = []
-  @Previewable @State var markersHidden = false
-  ProfileChartPlot(chart: .preview, hidden: $hidden, markersHidden: $markersHidden)
+  @Previewable @State var shown = ProfileChart.preview.defaultSeries
+  ProfileChartPlot(chart: .preview, shown: $shown, mode: .card(openFullScreen: {}))
     .padding()
 }
