@@ -382,6 +382,34 @@ private struct ConnectLinkPaneContent: View {
   private var wash: Double { colorScheme == .dark ? 0.6 : 0.45 }
 }
 
+/// The four corners of a viewfinder: each the turn of a rounded rectangle's corner, running on a
+/// little along both sides.
+private nonisolated struct ViewfinderCorners: Shape {
+  let radius: CGFloat
+  /// How far each corner runs along the sides past its turn.
+  let run: CGFloat
+
+  func path(in rect: CGRect) -> Path {
+    let radius = min(radius, rect.width / 2, rect.height / 2)
+    let reach = min(radius + run, rect.width / 2, rect.height / 2)
+    var path = Path()
+    let corners = [
+      (CGPoint(x: rect.minX, y: rect.minY), 1.0, 1.0),
+      (CGPoint(x: rect.maxX, y: rect.minY), -1.0, 1.0),
+      (CGPoint(x: rect.maxX, y: rect.maxY), -1.0, -1.0),
+      (CGPoint(x: rect.minX, y: rect.maxY), 1.0, -1.0),
+    ]
+    for (corner, across, down) in corners {
+      path.move(to: CGPoint(x: corner.x, y: corner.y + down * reach))
+      path.addArc(
+        tangent1End: corner, tangent2End: CGPoint(x: corner.x + across * reach, y: corner.y),
+        radius: radius)
+      path.addLine(to: CGPoint(x: corner.x + across * reach, y: corner.y))
+    }
+    return path
+  }
+}
+
 /// The bottom bar's two ends apart.
 private struct BottomBarGap: ToolbarContent {
   var body: some ToolbarContent {
@@ -479,6 +507,17 @@ private struct ConnectLinkMorphScene<Pane: View, Camera: View>: View {
         .position(x: glass.midX, y: glass.midY)
         .opacity(showsCamera ? 0 : 1)
         .allowsHitTesting(false)
+      // The window onto the camera marked at its corners, as a viewfinder's, each turning with the
+      // pane's.
+      let inset = 16.0
+      ViewfinderCorners(radius: max(corner - inset, 0), run: 28)
+        .stroke(.white, style: StrokeStyle(lineWidth: 4, lineCap: .round))
+        .padding(inset)
+        .frame(width: glass.width, height: glass.height)
+        .position(x: glass.midX, y: glass.midY)
+        .opacity(showsCamera ? 1 : 0)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
       pane
         .opacity(min(max((progress - 0.5) / 0.5, 0), 1))
         .mask {
