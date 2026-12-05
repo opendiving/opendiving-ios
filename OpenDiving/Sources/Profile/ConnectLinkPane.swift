@@ -1,0 +1,568 @@
+import OpenDivingKit
+import SwiftUI
+import UIKit
+
+/// The profile's QR button grown into a pane over the dimmed, softened page: the diver's connect
+/// link as a QR code alone, or the way to make one while there is none. It puts its controls in the
+/// page's own bars, which trade them for the page's buttons as between two pages: the close in the
+/// top-left corner and the share in the top-right, and a bar at the foot holding the scanner for
+/// somebody else's link and the menu that copies, resets and removes the link. A tap beside the
+/// pane closes it too. The page hides its own buttons while ``ConnectLinkMorph/isOpen``.
+///
+/// A scanned link the app acts on closes the pane, its screen opening as it closes, and one it does
+/// not act on is answered in the pane: a connect link on the flagship with the switch there, which
+/// closes the pane first.
+struct ConnectLinkPane: View {
+  let morph: ConnectLinkMorph
+  @Environment(Session.self) private var session
+
+  var body: some View {
+    ConnectLinkPaneContent(session: session, morph: morph)
+  }
+}
+
+extension View {
+  /// The connect link's pane over this view while `morph` presents it.
+  func connectLinkPane(_ morph: ConnectLinkMorph) -> some View {
+    overlay {
+      if morph.isPresented { ConnectLinkPane(morph: morph) }
+    }
+    // Its own close and the tap beside it are the way out while it stands.
+    .interactiveDismissDisabled(morph.isPresented)
+  }
+
+  /// This button as the one `morph`'s pane grows out of and folds back into: it says where it is
+  /// drawn, and steps aside while the pane's copy of it stands in its place.
+  func growsConnectLinkPane(_ morph: ConnectLinkMorph) -> some View {
+    onGeometryChange(for: CGRect.self) {
+      $0.frame(in: .global)
+    } action: {
+      morph.buttonFrame = $0
+    }
+    .opacity(morph.coversButton ? 0 : 1)
+    .allowsHitTesting(!morph.coversButton)
+    .accessibilityHidden(morph.coversButton)
+  }
+}
+
+private struct ConnectLinkPaneContent: View {
+  let morph: ConnectLinkMorph
+  @Environment(Session.self) private var session
+  /// The root's; absent only where a test or a preview hosts the pane alone.
+  @Environment(ScreenPresenter.self) private var presenter: ScreenPresenter?
+  @Environment(SignInFlow.self) private var signIn: SignInFlow?
+  @Environment(\.openURL) private var openURL
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(\.colorScheme) private var colorScheme
+  @State private var model: ConnectLinkModel
+  /// The camera is on, under the pane, from the tap on *Scan a code*.
+  @State private var isScanning = false
+  /// The camera, on, has drawn its first frame.
+  @State private var cameraDraws = false
+  /// The code is drawn. It goes as *Scan a code* is tapped, ahead of the camera, which takes a
+  /// moment to draw, and comes back over the camera.
+  @State private var showsCode = true
+  /// The camera is shown once it draws, softened around the pane and through it as a window, the
+  /// glass fading as it comes.
+  @State private var showsCamera = false
+  /// The camera is whole where the pane is, under the glass, for as long as the pane is any part
+  /// of a window onto it: fading there with the rest, it would let the page through the window.
+  @State private var cameraFillsPane = false
+  @State private var scannerUnavailable: ConnectLinkModel.ScannerUnavailable?
+  @State private var answer: GivenLinkAnswer?
+  /// The screen a given link opens, once the pane has closed.
+  @State private var handedOver: AppLink.Screen?
+  /// The switch to the flagship a given link's answer was taken up on, once the pane has closed:
+  /// the switch starts the signed-in screens over, the profile among them.
+  @State private var switching: FlagshipOffer?
+  /// Where the pane stands open, and its code in it, in the scene's space; nil until laid out.
+  @State private var paneFrame: CGRect?
+  @State private var codeFrame: CGRect?
+  /// Counts copies of the link, each of which the phone answers with a tap.
+  @State private var copies = 0
+
+  init(session: Session, morph: ConnectLinkMorph) {
+    self.morph = morph
+    _model = State(initialValue: ConnectLinkModel(session: session))
+  }
+
+  static let corner = 32.0
+  static let cameraFade = Animation.easeInOut(duration: 0.25)
+  /// Behind the glass, ahead of the window, which opens slowly at first.
+  static let behindGlass = Animation.easeOut(duration: 0.1)
+  nonisolated private static let space = "ConnectLinkPane.scene"
+  /// The code's side at rest.
+  static let codeSide = 256.0
+
+  var body: some View {
+    GeometryReader { scene in
+      let origin = scene.frame(in: .global).origin
+      // Every frame while it moves, from the clock: see ``ConnectLinkMorph``.
+      TimelineView(.animation(paused: morph.motion == nil)) { timeline in
+        ConnectLinkMorphScene(
+          progress: morph.progress(at: timeline.date), isOpen: morph.isOpen,
+          buttonFrame: morph.openedFrom.offsetBy(dx: -origin.x, dy: -origin.y),
+          paneFrame: paneFrame,
+          codeFrame: codeFrame, address: model.linkAddress, shade: shade, wash: wash,
+          close: close,
+          camera: isScanning
+            ? QRCodeScanner(found: { give($0) }, draws: { cameraDrew() }) : nil,
+          showsCode: showsCode, showsCamera: showsCamera, cameraFillsPane: cameraFillsPane,
+          pane: pane(in: scene.size))
+      }
+    }
+    .coordinateSpace(.named(Self.space))
+    .ignoresSafeArea()
+    .toolbar { chrome }
+    .onChange(of: reduceMotion, initial: true) { morph.reducesMotion = reduceMotion }
+    .accessibilityAction(.escape, close)
+    .sensoryFeedback(.success, trigger: copies)
+    .onDisappear {
+      if let handedOver { presenter?.open(handedOver) }
+      if let switching, let signIn {
+        Task {
+          if let screen = await signIn.switchToFlagship(switching) { presenter?.open(screen) }
+        }
+      }
+    }
+    .task { await model.load() }
+    .task { await model.followRoute() }
+  }
+
+  /// The pane as it stands open, centred a little above the screen's middle, where it reads as
+  /// centred. The scene draws its glass and its code, growing both from the button.
+  private func pane(in window: CGSize) -> some View {
+    VStack(spacing: 16) {
+      main
+      if !isScanning { extras }
+    }
+    .padding(24)
+    .frame(width: min(window.width - 48, Self.codeSide + 64))
+    // The whole pane takes a touch, so a tap on its blanks leaves it open rather than reaching
+    // the dim behind it.
+    .contentShape(.rect(cornerRadius: Self.corner))
+    .onTapGesture {}
+    .onGeometryChange(for: CGRect.self) {
+      $0.frame(in: .named(Self.space))
+    } action: { frame in
+      let isFirst = paneFrame == nil
+      paneFrame = frame
+      // Once the pane is laid out and its copy of the button drawn where the button is, on the
+      // next turn: moved on the presentation's first frame, the growth would have no start to
+      // grow from.
+      if isFirst { Task { morph.coversButton = true } }
+    }
+    .accessibilityAddTraits(.isModal)
+    .frame(maxWidth: .infinity, maxHeight: .infinity)
+    .padding(.bottom, 40)
+  }
+
+  @ViewBuilder private var main: some View {
+    if isScanning || model.linkAddress != nil {
+      // The code's room: the scene draws the code here, unfolding it from the button's icon, and
+      // the pane keeps its size as the camera's window.
+      Color.clear
+        .aspectRatio(1, contentMode: .fit)
+        .frame(maxWidth: Self.codeSide)
+        .onGeometryChange(for: CGRect.self) {
+          $0.frame(in: .named(Self.space))
+        } action: {
+          codeFrame = $0
+        }
+        .accessibilityHidden(true)
+    } else if !model.isLinkRead {
+      if let failure = model.linkLoadFailure {
+        Text(ConnectLinkModel.linkLoadFailed + " " + failure)
+          .foregroundStyle(.secondary)
+          .multilineTextAlignment(.center)
+        Button("Try again") { Task { await model.load() } }
+          .needsServer()
+          .accentRow()
+      } else {
+        // The code's room, so the pane keeps its size as the code arrives.
+        BubbleSpinner()
+          .frame(maxWidth: Self.codeSide, maxHeight: Self.codeSide)
+          .aspectRatio(1, contentMode: .fit)
+          .accessibilityLabel(ConnectLinkModel.loading)
+      }
+    } else {
+      Button {
+        Task { await model.createLink() }
+      } label: {
+        Label(ConnectLinkModel.linkCreate, systemImage: "link")
+          .frame(maxWidth: .infinity)
+      }
+      .brandProminentButton()
+      .controlSize(.large)
+      .disabled(model.isChangingLink)
+      .needsServer()
+    }
+  }
+
+  /// What the pane says under the code: how a change went, why the scanner cannot run, and the
+  /// answer to what it read.
+  @ViewBuilder private var extras: some View {
+    if model.isChangingLink {
+      BubbleSpinner()
+    } else if let failure = model.linkFailure {
+      FieldMessage(failure)
+    }
+    if let scannerUnavailable {
+      Text(scannerUnavailable.reason)
+        .font(.footnote)
+        .foregroundStyle(.secondary)
+        .multilineTextAlignment(.center)
+    }
+    if let answer {
+      Text(answer.sentence)
+        .multilineTextAlignment(.center)
+      if case .flagship(let offer) = answer, signIn != nil {
+        Button(FlagshipOffer.switchButton) {
+          switching = offer
+          close()
+        }
+        .accentRow()
+      }
+      if let url = answer.browser {
+        Button(GivenLinkAnswer.openInBrowser) { openURL(url) }
+          .accentRow()
+      }
+    }
+  }
+
+  /// The close and the share in the page's top bar, and the bar at its foot, once the pane stands
+  /// open.
+  @ToolbarContentBuilder private var chrome: some ToolbarContent {
+    if morph.isOpen {
+      ToolbarItem(placement: .topBarLeading) {
+        Button("Close", systemImage: "xmark", action: close)
+      }
+      if let address = model.linkAddress {
+        ToolbarItem(placement: .topBarTrailing) {
+          ShareLink(
+            item: address, subject: Text(model.shareTitle),
+            preview: SharePreview(model.shareTitle)
+          ) {
+            Label(ConnectLinkModel.shareButton, systemImage: "square.and.arrow.up")
+          }
+        }
+      }
+      ToolbarItem(placement: .bottomBar) { scanButton }
+      if model.linkAddress != nil {
+        BottomBarGap()
+        ToolbarItem(placement: .bottomBar) { actions }
+      }
+    }
+  }
+
+  private var scanButton: some View {
+    Button {
+      if isScanning {
+        hideCamera()
+      } else {
+        Task { await startScanning() }
+      }
+    } label: {
+      // Not a `Label`, which the bar draws as its icon alone.
+      HStack(spacing: 6) {
+        Image(systemName: isScanning ? "qrcode" : "qrcode.viewfinder")
+        Text(isScanning ? ConnectLinkModel.showMyCode : ConnectLinkModel.scanButton)
+      }
+    }
+  }
+
+  private var actions: some View {
+    Menu {
+      Button(ConnectLinkModel.copyButton, systemImage: "doc.on.doc", action: copy)
+      changeButton(.reset)
+      changeButton(.remove)
+    } label: {
+      Label(ConnectLinkModel.actionsLabel, systemImage: "ellipsis")
+    }
+    // On the menu rather than its items, which leave with it as it closes.
+    .confirmsConnectLinkChange(.reset, model: model)
+    .confirmsConnectLinkChange(.remove, model: model)
+  }
+
+  private func changeButton(_ change: ConnectLinkModel.LinkChange) -> some View {
+    let isRemoval = change == .remove
+    return Button(
+      isRemoval ? ConnectLinkModel.removeButton : ConnectLinkModel.resetButton,
+      systemImage: isRemoval ? "trash" : "arrow.counterclockwise",
+      role: isRemoval ? .destructive : nil
+    ) { model.askToConfirm(change) }
+    .disabled(model.isChangingLink)
+    .needsServer()
+  }
+
+  private func copy() {
+    guard let address = model.linkAddress else { return }
+    UIPasteboard.general.string = address.absoluteString
+    copies += 1
+  }
+
+  private func close() {
+    isScanning = false
+    cameraDraws = false
+    showsCode = true
+    showsCamera = false
+    cameraFillsPane = false
+    morph.close()
+  }
+
+  private func startScanning() async {
+    answer = nil
+    scannerUnavailable = await QRCodeScanner.unavailable()
+    guard scannerUnavailable == nil else { return }
+    withAnimation(Self.cameraFade) {
+      isScanning = true
+      showsCode = false
+    }
+  }
+
+  private func cameraDrew() {
+    cameraDraws = true
+    showCamera()
+  }
+
+  /// The camera around the pane and through it, as the glass goes, once it draws.
+  private func showCamera() {
+    guard cameraDraws, isScanning, !showsCode, !showsCamera else { return }
+    withAnimation(Self.behindGlass) { cameraFillsPane = true }
+    withAnimation(Self.cameraFade) { showsCamera = true }
+  }
+
+  /// The code back over the camera, which is turned off once it is hidden.
+  private func hideCamera() {
+    guard isScanning else { return }
+    withAnimation(Self.cameraFade) {
+      showsCode = true
+      showsCamera = false
+    } completion: {
+      withAnimation(Self.behindGlass) {
+        cameraFillsPane = false
+      } completion: {
+        isScanning = false
+        cameraDraws = false
+      }
+    }
+  }
+
+  private func give(_ text: String) {
+    hideCamera()
+    guard let url = AppLink.url(given: text) else {
+      answer = .notALink
+      return
+    }
+    switch AppLinkRouter.action(for: url, from: .given, state: session.state) {
+    case .open(let screen):
+      answer = nil
+      handedOver = screen
+      close()
+    case .answer(let given):
+      answer = given
+    case .browser(let url):
+      openURL(url)
+    case .signIn(let token):
+      close()
+      Task { await signIn?.redeemLink(token) }
+    case .hold:
+      // Only a link from outside is held.
+      answer = .signInFirst
+    case .offerFlagship(let offer):
+      // Only a link from outside is asked about in an alert.
+      answer = .flagship(offer)
+    }
+  }
+
+  /// The appearance's own shade, which the page or the camera is washed in around the pane.
+  private var shade: Color { colorScheme == .dark ? .black : .white }
+
+  /// How strongly: more in dark mode, where a wash over a black page barely shows.
+  private var wash: Double { colorScheme == .dark ? 0.6 : 0.45 }
+}
+
+/// The four corners of a viewfinder: each the turn of a rounded rectangle's corner, running on a
+/// little along both sides.
+private nonisolated struct ViewfinderCorners: Shape {
+  let radius: CGFloat
+  /// How far each corner runs along the sides past its turn.
+  let run: CGFloat
+
+  func path(in rect: CGRect) -> Path {
+    let radius = min(radius, rect.width / 2, rect.height / 2)
+    let reach = min(radius + run, rect.width / 2, rect.height / 2)
+    var path = Path()
+    let corners = [
+      (CGPoint(x: rect.minX, y: rect.minY), 1.0, 1.0),
+      (CGPoint(x: rect.maxX, y: rect.minY), -1.0, 1.0),
+      (CGPoint(x: rect.maxX, y: rect.maxY), -1.0, -1.0),
+      (CGPoint(x: rect.minX, y: rect.maxY), 1.0, -1.0),
+    ]
+    for (corner, across, down) in corners {
+      path.move(to: CGPoint(x: corner.x, y: corner.y + down * reach))
+      path.addArc(
+        tangent1End: corner, tangent2End: CGPoint(x: corner.x + across * reach, y: corner.y),
+        radius: radius)
+      path.addLine(to: CGPoint(x: corner.x + across * reach, y: corner.y))
+    }
+    return path
+  }
+}
+
+/// The bottom bar's two ends apart.
+private struct BottomBarGap: ToolbarContent {
+  var body: some ToolbarContent {
+    if #available(iOS 26, *) {
+      ToolbarSpacer(.flexible, placement: .bottomBar)
+    } else {
+      ToolbarItem(placement: .bottomBar) { Spacer() }
+    }
+  }
+}
+
+/// The presentation at one point of its progress: the glass grows from the button's circle to the
+/// pane, the button's icon unfolds into the code as it moves to the code's place, the page dims,
+/// and what else the pane holds fades in over the second half of the way. While the camera reads a
+/// code it fills the screen in the page's place, softened like it everywhere but the pane, which
+/// is a window onto it, fading in as the glass fades out, the code having gone ahead of it.
+private struct ConnectLinkMorphScene<Pane: View, Camera: View>: View {
+  let progress: CGFloat
+  let isOpen: Bool
+  let buttonFrame: CGRect
+  let paneFrame: CGRect?
+  let codeFrame: CGRect?
+  /// The link the code is drawn for; nil where the pane shows something else in its place.
+  let address: URL?
+  /// What the page is washed in around the pane, and how strongly, as the pane has grown.
+  let shade: Color
+  let wash: Double
+  let close: () -> Void
+  /// The camera, on under everything while the pane reads a code.
+  let camera: Camera?
+  let showsCode: Bool
+  let showsCamera: Bool
+  let cameraFillsPane: Bool
+  let pane: Pane
+
+  var body: some View {
+    let glass = buttonFrame.interpolated(to: paneFrame ?? buttonFrame, by: progress)
+    let corner =
+      buttonFrame.height / 2 + (ConnectLinkPaneContent.corner - buttonFrame.height / 2) * progress
+    let shape = RoundedRectangle(cornerRadius: corner, style: .continuous)
+    let icon = CGRect(
+      x: buttonFrame.midX - ConnectQRToolbarItem.iconSide / 2,
+      y: buttonFrame.midY - ConnectQRToolbarItem.iconSide / 2,
+      width: ConnectQRToolbarItem.iconSide, height: ConnectQRToolbarItem.iconSide)
+    ZStack(alignment: .topLeading) {
+      if let camera {
+        // The wash's shade where a frame the camera has yet to draw would leave the page showing
+        // through the window.
+        shape
+          .fill(shade)
+          .placed(glass)
+          .opacity(cameraFillsPane ? 1 : 0)
+          .accessibilityHidden(true)
+          .transition(.identity)
+        camera
+          .frame(maxWidth: .infinity, maxHeight: .infinity)
+          .mask {
+            ZStack(alignment: .topLeading) {
+              // Never quite clear while it waits: a camera taken for hidden draws nothing, and
+              // would start only as it is shown, a frame or two late.
+              Rectangle().opacity(showsCamera ? 1 : 0.01)
+              shape
+                .placed(glass)
+                .opacity(cameraFillsPane ? 1 : 0)
+            }
+          }
+          .accessibilityLabel(ConnectLinkModel.scannerLabel)
+          .accessibilityHidden(!showsCamera)
+          // Gone at once: brought back on its way out, it would show its last frame, then black.
+          .transition(.identity)
+      }
+      BackdropBlur(amount: 0.3)
+        .opacity(progress)
+        .overlay(shade.opacity(progress * wash))
+        // A window onto the camera where the pane is.
+        .mask {
+          ZStack(alignment: .topLeading) {
+            Rectangle()
+            shape
+              .placed(glass)
+              .opacity(showsCamera ? 1 : 0)
+              .blendMode(.destinationOut)
+          }
+          .compositingGroup()
+        }
+        .contentShape(.rect)
+        .onTapGesture(perform: close)
+        .accessibilityLabel("Close")
+        .accessibilityAddTraits(.isButton)
+      BarGlass(shape: shape)
+        .placed(glass)
+        .opacity(showsCamera ? 0 : 1)
+        .allowsHitTesting(false)
+      // The window onto the camera marked at its corners, as a viewfinder's, each turning with the
+      // pane's.
+      let inset = 16.0
+      ViewfinderCorners(radius: max(corner - inset, 0), run: 28)
+        .stroke(.white, style: StrokeStyle(lineWidth: 4, lineCap: .round))
+        .padding(inset)
+        .placed(glass)
+        .opacity(showsCamera ? 1 : 0)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+      pane
+        .opacity(min(max((progress - 0.5) / 0.5, 0), 1))
+        .mask {
+          shape
+            .placed(glass)
+        }
+        .allowsHitTesting(isOpen)
+      if let address {
+        let code = icon.interpolated(to: codeFrame ?? icon, by: progress)
+        ConnectQRCode(
+          address: address.absoluteString, label: ConnectLinkModel.qrLabel,
+          morph: min(max(1 - progress, 0), 1)
+        )
+        .placed(code)
+        .opacity(showsCode ? 1 : 0)
+        .accessibilityHidden(!showsCode)
+        .allowsHitTesting(false)
+      } else {
+        // With no code to unfold into, the icon fades as the glass grows.
+        ConnectQRIcon()
+          .placed(icon)
+          .opacity(1 - min(Double(progress) / 0.3, 1))
+          .allowsHitTesting(false)
+          .accessibilityHidden(true)
+      }
+    }
+  }
+}
+
+extension View {
+  /// This view laid out over `rect`, in its container's space.
+  fileprivate func placed(_ rect: CGRect) -> some View {
+    frame(width: rect.width, height: rect.height).position(x: rect.midX, y: rect.midY)
+  }
+}
+
+#Preview {
+  @Previewable @State var morph = ConnectLinkMorph()
+  NavigationStack {
+    Color.teal.opacity(0.3)
+      .ignoresSafeArea()
+      .toolbar { ConnectQRToolbarItem(morph: morph) }
+      .connectLinkPane(morph)
+  }
+  .environment(ScreenPresenter())
+  .environment(
+    Session.stub(
+      transport: StubTransport(routes: [
+        "GET user/connect-link": .json(
+          #"{"token":"9f86d081884c7d659a2feaa0c55ad015","#
+            + #""created_at":"2026-11-01T10:00:00Z"}"#)
+      ])))
+}

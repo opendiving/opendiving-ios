@@ -3,19 +3,25 @@ import UIKit
 
 extension View {
   /// Lets a page that hides the system back button for one of its own still be swiped back from
-  /// the screen's edge, which hiding the button turns off.
-  func swipesBackWithoutBackButton() -> some View {
-    background(SwipeBack())
+  /// the screen's edge, which hiding the button turns off; not while `isEnabled` is false, as
+  /// while something is drawn over the page.
+  func swipesBackWithoutBackButton(isEnabled: Bool = true) -> some View {
+    background(SwipeBack(isEnabled: isEnabled))
   }
 }
 
 /// Answers the navigation controller's edge swipe while the page is on top, and hands it back to
 /// the system's own answer before anything is pushed over the page or the page leaves.
 private struct SwipeBack: UIViewControllerRepresentable {
+  let isEnabled: Bool
+
   func makeUIViewController(context: Context) -> Controller { Controller() }
-  func updateUIViewController(_ controller: Controller, context: Context) {}
+  func updateUIViewController(_ controller: Controller, context: Context) {
+    controller.isEnabled = isEnabled
+  }
 
   final class Controller: UIViewController, UIGestureRecognizerDelegate {
+    var isEnabled = true
     private weak var systemDelegate: (any UIGestureRecognizerDelegate)?
 
     override func viewDidAppear(_ animated: Bool) {
@@ -34,7 +40,7 @@ private struct SwipeBack: UIViewControllerRepresentable {
     }
 
     func gestureRecognizerShouldBegin(_ recognizer: UIGestureRecognizer) -> Bool {
-      (navigationController?.viewControllers.count ?? 0) > 1
+      isEnabled && (navigationController?.viewControllers.count ?? 0) > 1
     }
   }
 }

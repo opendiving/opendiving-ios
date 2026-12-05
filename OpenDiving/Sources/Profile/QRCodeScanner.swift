@@ -3,9 +3,12 @@ import OpenDivingKit
 import SwiftUI
 import VisionKit
 
-/// The camera reading QR codes and nothing else, handing over the first code it reads.
+/// The camera reading QR codes and nothing else, handing over the first code it reads. It is clear
+/// until the camera's first frame.
 struct QRCodeScanner: UIViewControllerRepresentable {
   let found: (String) -> Void
+  /// Called once the camera draws, or at the latest a moment after it is shown.
+  let draws: () -> Void
 
   /// Nil when the scanner can run, after asking for the camera where nobody has yet.
   static func unavailable() async -> ConnectLinkModel.ScannerUnavailable? {
@@ -22,11 +25,12 @@ struct QRCodeScanner: UIViewControllerRepresentable {
       recognizesMultipleItems: false, isHighFrameRateTrackingEnabled: false,
       isHighlightingEnabled: true)
     scanner.delegate = context.coordinator
-    return ScannerHolder(scanner: scanner)
+    return ScannerHolder(scanner: scanner, draws: draws)
   }
 
   func updateUIViewController(_ holder: ScannerHolder, context: Context) {
     context.coordinator.found = found
+    holder.draws = draws
   }
 
   func makeCoordinator() -> Coordinator {
@@ -57,12 +61,19 @@ struct QRCodeScanner: UIViewControllerRepresentable {
     }
   }
 
-  /// Starts the scanner once it is on screen, which it needs to be, and stops it as it leaves.
+  /// Starts the scanner once it is on screen, which it needs to be, stops it as it leaves, and
+  /// says when the camera draws. Each time it appears starts over: SwiftUI can bring back one on
+  /// its way out, whose camera shows its last frame, then black, until it runs again.
   final class ScannerHolder: UIViewController {
     let scanner: DataScannerViewController
+    var draws: () -> Void
+    private var running: (any NSObjectProtocol)?
+    private var waiting: Task<Void, Never>?
+    private var hasDrawn = false
 
-    init(scanner: DataScannerViewController) {
+    init(scanner: DataScannerViewController, draws: @escaping () -> Void) {
       self.scanner = scanner
+      self.draws = draws
       super.init(nibName: nil, bundle: nil)
     }
 
@@ -79,12 +90,34 @@ struct QRCodeScanner: UIViewControllerRepresentable {
 
     override func viewDidAppear(_ animated: Bool) {
       super.viewDidAppear(animated)
+      running = NotificationCenter.default.addObserver(
+        forName: AVCaptureSession.didStartRunningNotification, object: nil, queue: .main
+      ) { [weak self] _ in
+        // A session's previews draw by the time it runs.
+        MainActor.assumeIsolated { self?.sayDrawn() }
+      }
       try? scanner.startScanning()
+      // Said at the latest after this, should no word come that it runs.
+      waiting = Task { [weak self] in
+        try? await Task.sleep(for: .seconds(1.5))
+        if !Task.isCancelled { self?.sayDrawn() }
+      }
     }
 
     override func viewWillDisappear(_ animated: Bool) {
       super.viewWillDisappear(animated)
       scanner.stopScanning()
+      if let running { NotificationCenter.default.removeObserver(running) }
+      running = nil
+      waiting?.cancel()
+      waiting = nil
+      hasDrawn = false
+    }
+
+    private func sayDrawn() {
+      guard running != nil, !hasDrawn else { return }
+      hasDrawn = true
+      draws()
     }
   }
 }

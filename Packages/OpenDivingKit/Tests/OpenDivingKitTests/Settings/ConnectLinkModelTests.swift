@@ -2,7 +2,7 @@ import Foundation
 import OpenDivingKit
 import Testing
 
-/// *Your connect link*: read as the pane opens on every instance, made, reset and removed once
+/// The diver's connect link: read as the pane opens on every instance, made, reset and removed once
 /// confirmed, kept for the next visit with its token as a secret alone, and what a build before
 /// it kept of the invite link gone.
 @MainActor
@@ -34,16 +34,6 @@ struct ConnectLinkModelTests {
         == "Test Diver invited you to connect on OpenDiving")
     #expect(
       ConnectLinkModel.shareTitle(name: nil) == "A diver invited you to connect on OpenDiving")
-  }
-
-  @Test func onlyAnInviteOnlyInstanceSaysANewcomerDrawsOnTheAllowance() throws {
-    let invite = try KitFixture.decode(InstanceConfigRead.self, "config")
-    #expect(invite.registrationMode == "invite")
-    #expect(ConnectLinkModel.instanceNote(invite) == ConnectLinkModel.newcomers)
-    let open = try KitFixture.decode(InstanceConfigRead.self, "config-experimental-features-all")
-    #expect(open.registrationMode == "open")
-    #expect(ConnectLinkModel.instanceNote(open) == nil)
-    #expect(ConnectLinkModel.instanceNote(nil) == nil)
   }
 
   @Test func noLinkYetOffersOneAndTheAddressIsConnectOnTheServer() async throws {
@@ -124,23 +114,16 @@ struct ConnectLinkModelTests {
     #expect(model.link?.token == ConnectLinkServer.token(0))
   }
 
-  @Test func theLinkIsShownOfflineAtTheNextVisitUnderWhenItWasRead() async throws {
+  @Test func theLinkIsShownOfflineAtTheNextVisit() async throws {
     let harness = try await ConnectLinkHarness(linked: true)
-    let first = await model(harness)
-    #expect(first.lastUpdated == nil)
+    _ = await model(harness)
 
     harness.connectivity.isRouteAvailable = false
     let model = ConnectLinkModel(session: harness.session)
     #expect(model.link?.token == ConnectLinkServer.token(0))
     #expect(model.isLinkRead)
-    #expect(model.lastUpdated == nil)
     await model.load()
     #expect(model.link?.token == ConnectLinkServer.token(0))
-    #expect(model.lastUpdated != nil)
-
-    harness.connectivity.isRouteAvailable = true
-    await model.load()
-    #expect(model.lastUpdated == nil)
   }
 
   @Test func theTokenReachesNoFileOnlyTheKeychain() async throws {

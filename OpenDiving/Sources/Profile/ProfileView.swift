@@ -26,7 +26,7 @@ private struct ProfileContent: View {
   @Environment(Session.self) private var session
   @Environment(\.dismiss) private var dismiss
   @State private var route: ProfileRoute?
-  @State private var isShowingConnectLink = false
+  @State private var connectLink = ConnectLinkMorph()
   @State private var tabsStuck = false
   @State private var scroll = ScrollPosition(edge: .top)
   @State private var tabsTop: CGFloat = 0
@@ -106,17 +106,25 @@ private struct ProfileContent: View {
     .toolbar(removing: .title)
     // The way back is to the map, which a map says better than a chevron.
     .navigationBarBackButtonHidden()
-    .swipesBackWithoutBackButton()
+    .swipesBackWithoutBackButton(isEnabled: !connectLink.isPresented)
     .toolbar {
-      ToolbarItem(placement: .topBarLeading) {
-        Button("Map", systemImage: "map") { dismiss() }
+      // The connect link's pane trades these for its own while it stands open. Its button stays,
+      // hidden under the pane, rather than leave the bar and rejoin it: on iOS 26 it drew a square
+      // as it rejoined.
+      if !connectLink.isOpen {
+        ToolbarItem(placement: .topBarLeading) {
+          Button("Map", systemImage: "map") { dismiss() }
+        }
+        ToolbarIslandGap(placement: .topBarLeading)
+        DiveComputerToolbarItem { route = .diveComputer }
       }
-      ToolbarIslandGap(placement: .topBarLeading)
-      DiveComputerToolbarItem { route = .diveComputer }
-      ToolbarItemGroup(placement: .topBarTrailing) {
-        CreateMenu { route = .create($0) }
-        Button(ConnectLinkModel.showButton, systemImage: "qrcode") { isShowingConnectLink = true }
-        Button("Settings", systemImage: "gearshape") { route = .settings }
+      ConnectQRToolbarItem(morph: connectLink)
+      if !connectLink.isOpen {
+        ToolbarIslandGap()
+        ToolbarItemGroup(placement: .topBarTrailing) {
+          CreateMenu { route = .create($0) }
+          Button("Settings", systemImage: "gearshape") { route = .settings }
+        }
       }
     }
     .navigationDestination(item: $route) { route in
@@ -127,7 +135,7 @@ private struct ProfileContent: View {
       case .create(let item): item.destination
       }
     }
-    .sheet(isPresented: $isShowingConnectLink) { ConnectLinkSheet() }
+    .connectLinkPane(connectLink)
     .task {
       await model.refresh()
       await model.followRoute()
