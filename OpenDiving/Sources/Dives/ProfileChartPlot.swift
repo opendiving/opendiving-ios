@@ -30,8 +30,6 @@ struct ProfileChartPlot: View {
   @State private var zoom: ProfileTimeWindow?
   /// Two fingers on the plot: the window they landed on, and how far across it.
   @State private var fingers: (window: ProfileTimeWindow, from: Double)?
-  /// The upright full screen's grid at its own height, which it takes up to half the screen.
-  @State private var gridHeight = CGFloat.infinity
 
   @Environment(\.verticalSizeClass) private var verticalSizeClass
 
@@ -89,7 +87,7 @@ struct ProfileChartPlot: View {
             ProfileReadoutPane(chart: chart, shown: $shown, at: at, eventReach: eventReach)
               // Over the plot once it opens.
               .zIndex(1)
-            VStack(alignment: .trailing, spacing: 0) {
+            VStack(alignment: .trailing, spacing: Self.underControls) {
               controls
               plot.frame(maxHeight: .infinity)
             }
@@ -97,19 +95,15 @@ struct ProfileChartPlot: View {
         } else {
           VStack(alignment: .trailing, spacing: 0) {
             controls
+              .padding(.bottom, Self.underControls)
             plot.frame(maxHeight: .infinity)
             Divider()
-            ScrollView {
-              ProfileSeriesGrid(
-                chart: chart, shown: $shown, content: .readings(at: at, eventReach: eventReach)
-              )
-              .padding(.vertical, 12)
-              .onGeometryChange(for: CGFloat.self, of: \.size.height) { gridHeight = $0 }
-            }
-            .scrollBounceBehavior(.basedOnSize)
             // The stack offers its less flexible child half first, so the grid takes its own
             // height up to half the screen and the plot the rest.
-            .frame(maxHeight: gridHeight)
+            ProfileSeriesScrollingGrid(
+              chart: chart, shown: $shown, content: .readings(at: at, eventReach: eventReach),
+              padding: EdgeInsets(top: 12, leading: 0, bottom: 12, trailing: 0)
+            )
           }
         }
       }
@@ -118,6 +112,9 @@ struct ProfileChartPlot: View {
       }
     }
   }
+
+  /// Clear of the round exit button for a right-hand label drawn above the plot's top.
+  private static let underControls = 14.0
 
   private var isFullScreen: Bool {
     if case .fullScreen = mode { true } else { false }
@@ -146,10 +143,11 @@ struct ProfileChartPlot: View {
         .accessibilityLabel("Full screen")
       case .fullScreen(let close):
         Button(action: close) {
-          Image(.minimize)
-            .frame(minWidth: 44, minHeight: 44)
+          Image(systemName: "xmark")
+            .frame(
+              width: MapRoundButtonStyle.glassLabelSide, height: MapRoundButtonStyle.glassLabelSide)
         }
-        .accentRow()
+        .mapRoundButton()
         .accessibilityLabel("Exit full screen")
       }
     }
@@ -248,7 +246,8 @@ struct ProfileChartPlot: View {
     .chartYScale(domain: 0...bands.total)
     .chartXAxis {
       AxisMarks(values: ticks.map(\.position)) { value in
-        AxisTick()
+        // A notch over each label, solid, rather than the default's dashed rule through it.
+        AxisTick(length: 4, stroke: StrokeStyle(lineWidth: 1))
         AxisValueLabel(anchor: .top, collisionResolution: .disabled) {
           Text(ticks[value.index].text)
         }

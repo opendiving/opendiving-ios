@@ -1,7 +1,7 @@
 import UIKit
 
 /// The orientations the app turns to: portrait, but while a screen that is drawn across the
-/// phone — the full-screen profile — asks for landscape. The project lists landscape so that
+/// phone — the full-screen profile — allows landscape too. The project lists landscape so that
 /// this can allow it; the app delegate answers iOS with ``mask``.
 enum OrientationLock {
   private(set) static var mask: UIInterfaceOrientationMask = .portrait

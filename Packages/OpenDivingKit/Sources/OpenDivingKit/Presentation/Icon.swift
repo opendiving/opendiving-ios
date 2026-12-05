@@ -53,7 +53,6 @@ public enum Icon: String, CaseIterable, Hashable, Sendable {
   case maximize
   case menu
   case merge
-  case minimize
   case monitor
   case moon
   case mountain

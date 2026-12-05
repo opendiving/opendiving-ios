@@ -35,17 +35,13 @@ struct ProfileReadoutPane: View {
   }
 
   private func panel(_ style: ProfileSeriesGrid.Style) -> some View {
-    HStack(spacing: 0) {
-      ScrollView {
-        ProfileSeriesGrid(
-          chart: chart, shown: $shown, content: .readings(at: at, eventReach: eventReach),
-          style: style
-        )
-        .padding(10)
+    HStack(alignment: .top, spacing: 0) {
+      ProfileSeriesScrollingGrid(
+        chart: chart, shown: $shown, content: .readings(at: at, eventReach: eventReach),
+        style: style, padding: EdgeInsets(top: 10, leading: 10, bottom: 10, trailing: 10),
         // At its own width, which the scroll view does not hand on to it.
-        .fixedSize(horizontal: true, vertical: false)
-      }
-      .scrollBounceBehavior(.basedOnSize)
+        hugsWidth: true
+      )
       handle
     }
     .frame(maxHeight: .infinity, alignment: .top)

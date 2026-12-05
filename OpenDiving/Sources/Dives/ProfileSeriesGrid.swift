@@ -22,10 +22,23 @@ struct ProfileSeriesGrid: View {
     case compact
   }
 
+  /// Which rows are seen. Every part lays out every row, so two copies showing a part each
+  /// share their columns to the point.
+  enum Part {
+    case all
+    /// The rows above the rule, which name the instant and the computers.
+    case header
+    /// The rows under the rule.
+    case rows
+  }
+
   let chart: ProfileChart
   @Binding var shown: Set<ProfileSeries>
   let content: Content
   var style = Style.full
+  var part = Part.all
+  /// Told how far below the grid's top its header ends, rule included.
+  var onHeaderLaidOut: ((CGFloat) -> Void)?
 
   var body: some View {
     Grid(
@@ -38,16 +51,24 @@ struct ProfileSeriesGrid: View {
             .font(.caption)
             .monospacedDigit()
             .foregroundStyle(.secondary)
+            .seen(part != .rows)
             .gridCellColumns(chart.computers.count)
         }
       }
       GridRow {
-        if style == .full { title }
+        if style == .full { title.seen(part != .rows) }
         ForEach(chart.computers) { computer in
-          heading(computer)
+          heading(computer).seen(part != .rows)
         }
       }
-      Divider().gridCellUnsizedAxes(.horizontal)
+      Divider()
+        .seen(part != .rows)
+        .onGeometryChange(for: CGFloat.self) {
+          $0.frame(in: .named(Self.space)).maxY
+        } action: {
+          onHeaderLaidOut?($0)
+        }
+        .gridCellUnsizedAxes(.horizontal)
       ForEach(chart.seriesKinds, id: \.self) { kind in
         GridRow {
           if style == .full {
@@ -55,14 +76,19 @@ struct ProfileSeriesGrid: View {
               .font(.subheadline)
               .fixedSize(horizontal: false, vertical: true)
               .frame(maxWidth: .infinity, alignment: .leading)
+              .seen(part != .header)
           }
           ForEach(chart.computers) { computer in
             cell(ProfileSeries(computer: computer.id, kind: kind), computer: computer)
+              .seen(part != .header)
           }
         }
       }
     }
+    .coordinateSpace(.named(Self.space))
   }
+
+  nonisolated private static let space = "ProfileSeriesGrid"
 
   /// `12:34` at the instant read, nil before one is.
   private var elapsed: String? {
@@ -204,14 +230,11 @@ struct ProfileSeriesGrid: View {
 
   @ViewBuilder
   private func unrecorded(_ series: ProfileSeries, computer: ProfileComputer) -> some View {
-    if style == .full {
-      Text("—")
-        .foregroundStyle(.tertiary)
-        .frame(width: Self.cellWidth)
-        .accessibilityLabel(series.kind.label(chart.units) + ", not recorded by " + computer.name)
-    } else {
-      Color.clear.gridCellUnsizedAxes([.horizontal, .vertical])
-    }
+    Text("—")
+      .font(style == .full ? .body : .caption)
+      .foregroundStyle(.tertiary)
+      .frame(width: style == .full ? Self.cellWidth : nil)
+      .accessibilityLabel(series.kind.label(chart.units) + ", not recorded by " + computer.name)
   }
 
   /// A series' reading in its channel's colour while it is plotted, and grey while it is not.
@@ -271,6 +294,15 @@ struct ProfileSeriesGrid: View {
 
   private static let cellWidth = 80.0
   private static let compactWidth = 56.0
+}
+
+extension View {
+  /// Seen or not, laid out either way.
+  fileprivate func seen(_ isSeen: Bool) -> some View {
+    opacity(isSeen ? 1 : 0)
+      .allowsHitTesting(isSeen)
+      .accessibilityHidden(!isSeen)
+  }
 }
 
 extension ProfileSeries.Kind {
