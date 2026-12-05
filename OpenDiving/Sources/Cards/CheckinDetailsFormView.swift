@@ -1,20 +1,25 @@
 import OpenDivingKit
 import SwiftUI
 
-/// *Settings* → *Check-in*: the details a dive shop's desk asks for, in three groups that each
-/// save alone. The sheet they print on is the profile's *Cards* → *Dive center check-in*.
-struct CheckinScreen: View {
+/// The *Edit* of the profile's *Cards* → *Dive Center Check-in*: the details a dive shop's desk
+/// asks for, laid out as a pushed record form is, with one save that closes it.
+struct CheckinDetailsFormView: View {
+  static let title = "Edit Check-in Details"
+
   @Environment(Session.self) private var session
 
   var body: some View {
     CheckinForm(session: session)
-      .navigationTitle(SettingsSection.checkin.title)
+      .navigationTitle(Self.title)
+      .navigationBarTitleDisplayMode(.inline)
       .followsAccount(session)
   }
 }
 
 private struct CheckinForm: View {
   @State private var model: CheckinDetailsModel
+
+  @Environment(\.dismiss) private var dismiss
 
   init(session: Session) {
     _model = State(initialValue: CheckinDetailsModel(session: session))
@@ -53,6 +58,21 @@ private struct CheckinForm: View {
         CheckinContactsSection(model: model)
       }
     }
+    .background(TapEndsTyping())
+    .pinnedToBottom {
+      if model.details != nil {
+        FormSaveBar(
+          label: model.isSaving ? "Saving…" : "Save changes", error: model.saveFailure
+        ) {
+          Task {
+            if await model.save() { dismiss() }
+          }
+        }
+        .disabled(model.isSaving)
+        .needsServer()
+      }
+    }
+    .navigationBarBackButtonHidden(model.isSaving)
     .task {
       await model.load()
       await model.followRoute()
@@ -62,7 +82,7 @@ private struct CheckinForm: View {
 
 #Preview {
   NavigationStack {
-    CheckinScreen()
+    CheckinDetailsFormView()
   }
   .environment(Session.stub(transport: StubTransport(routes: [:])))
 }

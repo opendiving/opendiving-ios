@@ -64,7 +64,6 @@ struct CheckinSheetStoreTests {
       transport.requests.map(\.route) == [
         "GET user", "GET people", "GET user/checkin-details", "GET user/dive-stats", "GET dives",
         "GET certifications", "GET user/portrait",
-        "GET course/01a0a5da-6c85-770b-a009-8c7b4044c060",
         "GET contact/01a0d9e9-bdd0-793a-829f-5dc90613f84f",
         CheckinSheetServer.frontRoute, CheckinSheetServer.backRoute,
       ])
@@ -76,7 +75,6 @@ struct CheckinSheetStoreTests {
     #expect(sheet.totalDives == 532)
     #expect(sheet.lastDiveStart == DiveTimestamp(wireValue: "2026-10-02T14:19:52.810000+03:00"))
     let first = try #require(sheet.cards.first)
-    #expect(first.courseName == "Solo Diver")
     #expect(first.diveCenterName == "Big Blue Tech")
     #expect(first.instructorName == "Ivy Instructor")
     #expect(first.back == nil)
@@ -134,16 +132,15 @@ struct CheckinSheetStoreTests {
     #expect(store.load() == cached)
   }
 
-  @Test func aGoneCourseOrCentreLeavesItsRowOut() async throws {
+  @Test func aGoneCentreLeavesItsRowOut() async throws {
     let server = server
     let gone = StubTransport { request in
-      request.route.hasPrefix("GET course/") || request.route.hasPrefix("GET contact/")
+      request.route.hasPrefix("GET contact/")
         ? .json(#"{"detail":"Not found"}"#, status: 404)
         : try server.answer(request)
     }
     let session = Session.stub(origin: origin, transport: gone)
     let sheet = try await refresh(session)
-    #expect(sheet.cards[0].courseName == nil)
     #expect(sheet.cards[0].diveCenterName == nil)
     #expect(sheet.cards[0].instructorName == "Ivy Instructor")
   }

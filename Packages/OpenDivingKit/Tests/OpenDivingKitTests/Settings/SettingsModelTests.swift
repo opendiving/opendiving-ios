@@ -53,7 +53,7 @@ struct SettingsModelTests {
   @Test func theSectionsAreTheWebsInItsOrder() {
     #expect(
       SettingsSection.allCases.map(\.title) == [
-        "Account", "Check-in", "Authentication", "Data", "Notifications", "Preferences",
+        "Account", "Authentication", "Data", "Notifications", "Preferences",
       ])
   }
 

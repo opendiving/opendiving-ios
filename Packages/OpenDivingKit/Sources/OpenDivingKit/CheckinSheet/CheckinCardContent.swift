@@ -1,7 +1,7 @@
 import Foundation
 
 /// One c-card as the sheet draws it, every value already a string: the web's certification
-/// dialog, row for row, with each empty row left out.
+/// dialog, row for row less the course, with each empty row left out.
 public struct CheckinCardContent: Hashable, Sendable, Identifiable {
   /// One face of the card that has a stored picture.
   public struct Side: Hashable, Sendable, Identifiable {
@@ -15,8 +15,8 @@ public struct CheckinCardContent: Hashable, Sendable, Identifiable {
   public let name: String
   public let agency: String?
   public let expiry: CertificationExpiry?
-  /// Certification number, course, certified on, expires on, dive center, instructor and
-  /// instructor number, those that have a value.
+  /// Certification number, certified on, expires on, dive center, instructor and instructor
+  /// number, those that have a value.
   public let rows: [Figure]
   public let notes: String?
   /// Front, then back, those with a stored picture.
@@ -31,7 +31,6 @@ public struct CheckinCardContent: Hashable, Sendable, Identifiable {
     expiry = CertificationExpiry(expiresOn: certification.expiresOn, today: today)
     rows = [
       Figure.row("Certification number", certification.certificationNumber),
-      Figure.row("Course", card.courseName),
       Figure.row(
         "Certified on", certification.certifiedOn.map { DateText.date($0, relativeTo: today) }),
       Figure.row(

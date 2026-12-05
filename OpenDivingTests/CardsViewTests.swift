@@ -73,6 +73,7 @@ struct CardsViewTests {
     #expect(host(cards, session) != nil)
     let page = NavigationStack { CheckinSheetScreen(model: checkin, pictures: PictureCache()) }
     #expect(host(page, session) != nil)
+    #expect(host(NavigationStack { CheckinDetailsFormView() }, session) != nil)
   }
 
   @Test func signedOutItReadsTheCachedSheet() async throws {

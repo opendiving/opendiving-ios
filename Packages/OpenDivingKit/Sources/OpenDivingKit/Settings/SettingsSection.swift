@@ -1,8 +1,8 @@
 /// One section of *Settings*, in the order the web's settings navigation lists them, each a row
-/// on the list pushing its own screen.
+/// on the list pushing its own screen. The web's *Check-in* is not one: the profile's *Cards*
+/// edits it, from the sheet it prints on.
 public enum SettingsSection: String, CaseIterable, Hashable, Sendable, Identifiable {
   case account
-  case checkin
   case authentication
   case data
   case notifications
@@ -13,7 +13,6 @@ public enum SettingsSection: String, CaseIterable, Hashable, Sendable, Identifia
   public var title: String {
     switch self {
     case .account: "Account"
-    case .checkin: "Check-in"
     case .authentication: "Authentication"
     case .data: "Data"
     case .notifications: "Notifications"
@@ -24,7 +23,6 @@ public enum SettingsSection: String, CaseIterable, Hashable, Sendable, Identifia
   public var icon: Icon {
     switch self {
     case .account: .user
-    case .checkin: .clipboardList
     case .authentication: .keyRound
     case .data: .hardDrive
     case .notifications: .bell

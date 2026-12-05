@@ -73,7 +73,6 @@ final class CheckinSheetServer: Sendable {
       "GET certifications": .json(
         #"{"data":[\#(first),\#(second)],"total_count":2,"has_more":false,"page":1,"items_per_page":50}"#
       ),
-      "GET course/01a0a5da-6c85-770b-a009-8c7b4044c060": .json(try KitFixture.text("course")),
       "GET contact/01a0d9e9-bdd0-793a-829f-5dc90613f84f": .json(try KitFixture.text("contact")),
       "POST auth/logout": .json(#"{"message":"Logged out successfully"}"#),
     ]

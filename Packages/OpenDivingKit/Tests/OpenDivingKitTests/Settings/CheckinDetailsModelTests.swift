@@ -7,7 +7,7 @@ import Testing
   import FoundationNetworking
 #endif
 
-/// *Check-in*: what each group sends, what stops it, and the kept sheet after a save.
+/// *Check-in*: what a save sends, what stops it, and the kept sheet after it.
 @MainActor
 struct CheckinDetailsModelTests {
   private let origin = ClientHarness.origin
@@ -45,7 +45,7 @@ struct CheckinDetailsModelTests {
 
     #expect(model.details == nil)
     #expect(model.loadFailure == "Down")
-    #expect(await !model.save(.about, today: today))
+    #expect(await !model.save(today: today))
     #expect(writes(server).isEmpty)
 
     server.succeed("GET user/checkin-details")
@@ -62,7 +62,7 @@ struct CheckinDetailsModelTests {
     model.draft.email = "  shop@example.org "
     model.draft.phone = "   "
 
-    #expect(await model.save(.about, today: today))
+    #expect(await model.save(today: today))
 
     #expect(
       writes(server)
@@ -71,16 +71,44 @@ struct CheckinDetailsModelTests {
         ])
     #expect(model.details?.phone == nil)
     #expect(model.draft.email == "shop@example.org")
-    #expect(model.saved == [.about])
   }
 
-  @Test func aStaleScreenCannotRevertAnotherGroup() async throws {
+  @Test func nothingChangedSendsNothing() async throws {
+    let server = try SettingsServer()
+    let model = await loaded(session(server))
+    model.draft.email = " desk@example.org "
+
+    #expect(await model.save(today: today))
+
+    #expect(writes(server).isEmpty)
+  }
+
+  @Test func theGroupsChangedGoInOneRequest() async throws {
+    let server = try SettingsServer()
+    let model = await loaded(session(server))
+    model.draft.phone = "+1 555 0100"
+    model.draft.insurancePolicies.removeAll()
+
+    #expect(await model.save(today: today))
+
+    #expect(
+      writes(server)
+        == [
+          try json(
+            #"""
+            {"email":"desk@example.org","phone":"+1 555 0100","date_of_birth":"1988-04-12",
+             "insurance_policies":[]}
+            """#)
+        ])
+  }
+
+  @Test func aStaleFormCannotRevertAGroupItDidNotTouch() async throws {
     let server = try SettingsServer()
     let model = await loaded(session(server))
     server.setCheckin("phone", "+1 555 0199")
     model.draft.emergencyContacts.append(.init(name: " Kim Example ", relationship: "Sister"))
 
-    #expect(await model.save(.emergency, today: today))
+    #expect(await model.save(today: today))
 
     #expect(
       writes(server)
@@ -95,8 +123,8 @@ struct CheckinDetailsModelTests {
         ])
     #expect(try server.checkinDetails().phone == "+1 555 0199")
     #expect(try server.checkinDetails().emergencyContacts.count == 3)
-    // The group not saved keeps what the screen held, not what the save answered.
-    #expect(model.draft.phone == "+20 100 000 0000")
+    // The group not sent takes what the save answered.
+    #expect(model.draft.phone == "+1 555 0199")
   }
 
   @Test func aListEmptiedIsSentAsAnEmptyList() async throws {
@@ -104,7 +132,7 @@ struct CheckinDetailsModelTests {
     let model = await loaded(session(server))
     model.draft.insurancePolicies.removeAll()
 
-    #expect(await model.save(.insurance, today: today))
+    #expect(await model.save(today: today))
 
     #expect(writes(server) == [try json(#"{"insurance_policies":[]}"#)])
     #expect(try server.checkinDetails().insurancePolicies.isEmpty)
@@ -119,8 +147,7 @@ struct CheckinDetailsModelTests {
     let blank = CheckinDetailsDraft.Contact(name: "  ")
     model.draft.emergencyContacts.append(blank)
 
-    #expect(await !model.save(.about, today: today))
-    #expect(await !model.save(.emergency, today: today))
+    #expect(await !model.save(today: today))
 
     #expect(writes(server).isEmpty)
     #expect(model.problems[.dateOfBirth] == "Date of birth cannot be in the future")
@@ -128,25 +155,30 @@ struct CheckinDetailsModelTests {
     #expect(model.problems[.email] == "Please enter a valid email address")
     #expect(model.problems[.contactName(blank.id)] == "Enter who to call")
 
-    // Fixing one group clears its own refusals and leaves the other's.
+    // Fixing one group clears its own refusals and leaves the other's, and still sends nothing.
     model.draft.dateOfBirth = today
     model.draft.phone = ""
     model.draft.email = ""
-    #expect(await model.save(.about, today: today))
+    #expect(await !model.save(today: today))
     #expect(model.problems.keys.map(\.group) == [.emergency])
+    #expect(writes(server).isEmpty)
+
+    model.draft.emergencyContacts.removeAll { $0.id == blank.id }
+    #expect(await model.save(today: today))
+    #expect(model.problems.isEmpty)
   }
 
-  @Test func withNoRouteNothingIsSentAndTheGroupSaysSo() async throws {
+  @Test func withNoRouteNothingIsSentAndTheSaveSaysSo() async throws {
     let server = try SettingsServer()
     let connectivity = SettingsConnectivity()
     let model = await loaded(session(server, connectivity: connectivity))
     connectivity.isRouteAvailable = false
     model.draft.phone = "+1 555 0100"
 
-    #expect(await !model.save(.about, today: today))
+    #expect(await !model.save(today: today))
 
     #expect(writes(server).isEmpty)
-    #expect(model.failures[.about] == APIError.noRoute.message)
+    #expect(model.saveFailure == APIError.noRoute.message)
     #expect(model.draft.phone == "+1 555 0100")
   }
 
@@ -157,10 +189,9 @@ struct CheckinDetailsModelTests {
       "PATCH user/checkin-details", with: .json(#"{"detail":"Something broke"}"#, status: 500))
     model.draft.phone = "+1 555 0100"
 
-    #expect(await !model.save(.about, today: today))
+    #expect(await !model.save(today: today))
 
-    #expect(model.failures[.about] == "Something broke")
-    #expect(model.failures[.emergency] == nil)
+    #expect(model.saveFailure == "Something broke")
     #expect(model.draft.phone == "+1 555 0100")
     #expect(model.details?.phone == "+20 100 000 0000")
   }
@@ -183,7 +214,7 @@ struct CheckinDetailsModelTests {
 
     let model = await loaded(session)
     model.draft.insurancePolicies[0].number = "DE-1111111"
-    #expect(await model.save(.insurance, today: today))
+    #expect(await model.save(today: today))
 
     let sheet = try #require(store.load())
     #expect(sheet.details == (try server.checkinDetails()))
@@ -199,7 +230,7 @@ struct CheckinDetailsModelTests {
     let model = await loaded(session)
     model.draft.phone = "+1 555 0100"
 
-    #expect(await model.save(.about, today: today))
+    #expect(await model.save(today: today))
 
     let account = try #require(session.user).uuid
     #expect(

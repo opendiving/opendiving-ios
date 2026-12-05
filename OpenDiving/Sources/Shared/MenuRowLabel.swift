@@ -27,7 +27,7 @@ struct MenuRowLabel: View {
 }
 
 #Preview {
-  MenuRowLabel(title: "Dive center check-in", icon: .clipboardList)
+  MenuRowLabel(title: "Dive Center Check-in", icon: .clipboardList)
     .background(Color.cardFill, in: .formSection)
     .padding()
 }

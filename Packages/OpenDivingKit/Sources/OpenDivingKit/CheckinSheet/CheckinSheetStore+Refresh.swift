@@ -61,20 +61,10 @@ extension CheckinSheetStore {
           ($0.version, $0)
         }
       ) { first, _ in first }
-      // Cards from one course or one centre ask once.
-      var courseNames: [UUID: String?] = [:]
+      // Cards from one centre ask once.
       var contactNames: [UUID: String?] = [:]
       var cards: [CheckinSheetCard] = []
       for certification in certifications {
-        var courseName: String?
-        if let uuid = certification.courseUuid {
-          if let known = courseNames[uuid] {
-            courseName = known
-          } else {
-            courseName = try await Self.unlessGone { try await client.course(uuid).name }
-            courseNames[uuid] = .some(courseName)
-          }
-        }
         var contactName: String?
         if let uuid = certification.contactUuid {
           if let known = contactNames[uuid] {
@@ -97,7 +87,7 @@ extension CheckinSheetStore {
         }
         cards.append(
           CheckinSheetCard(
-            certification: certification, courseName: courseName, diveCenterName: contactName,
+            certification: certification, diveCenterName: contactName,
             instructorName: certification.instructorUuid.flatMap { people[$0]?.name },
             front: sides["front"], back: sides["back"]))
       }

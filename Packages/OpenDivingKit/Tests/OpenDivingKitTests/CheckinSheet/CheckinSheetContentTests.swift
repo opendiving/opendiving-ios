@@ -10,7 +10,7 @@ struct CheckinSheetContentTests {
     _ certification: CertificationRead, front: CheckinSheetFile? = nil
   ) -> CheckinSheetCard {
     CheckinSheetCard(
-      certification: certification, courseName: "Solo Diver", diveCenterName: "Big Blue Tech",
+      certification: certification, diveCenterName: "Big Blue Tech",
       instructorName: "Ivy Instructor", front: front, back: nil)
   }
 
@@ -103,7 +103,6 @@ struct CheckinSheetContentTests {
     #expect(
       content.rows == [
         Figure(label: "Certification number", value: "0000000"),
-        Figure(label: "Course", value: "Solo Diver"),
         Figure(label: "Certified on", value: "Sep 25, 2025"),
         Figure(label: "Dive center", value: "Big Blue Tech"),
         Figure(label: "Instructor", value: "Ivy Instructor"),

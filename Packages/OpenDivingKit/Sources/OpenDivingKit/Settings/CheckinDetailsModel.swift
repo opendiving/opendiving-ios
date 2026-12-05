@@ -1,13 +1,13 @@
 import Foundation
 import Observation
 
-/// *Check-in*: the details a dive shop's desk asks for, in three groups that each save alone.
+/// The check-in details a dive shop's desk asks for, edited as one form with one save.
 ///
-/// Nothing is offered for saving until `GET /user/checkin-details` has answered: a group seeded
-/// from a read that never arrived would send itself empty and clear what is stored. Every call
-/// is direct and online only, through ``Session/routedClient()``; a refusal is the API's
-/// sentence under the group it came from, and what was typed stays. The portrait rides *About
-/// You*'s save, sent after its fields.
+/// Nothing is offered for saving until `GET /user/checkin-details` has answered: a draft seeded
+/// from a read that never arrived would send itself empty and clear what is stored. A save sends
+/// only the groups the draft changed. Every call is direct and online only, through
+/// ``Session/routedClient()``; a refusal is the API's sentence, and what was typed stays. The
+/// portrait is sent after the fields.
 @MainActor
 @Observable
 public final class CheckinDetailsModel {
@@ -16,16 +16,13 @@ public final class CheckinDetailsModel {
   public private(set) var isLoading = false
   /// Why the read failed, until the next one starts.
   public private(set) var loadFailure: String?
-  /// What the screen edits. Each save puts its own group back as the server answered it.
+  /// What the form edits. A save puts it back as the server answered.
   public var draft = CheckinDetailsDraft()
-  /// The groups whose save is on its way.
-  public private(set) var saving: Set<CheckinGroup> = []
-  /// Why a group's last save stored nothing, until its next one starts.
-  public private(set) var failures: [CheckinGroup: String] = [:]
-  /// What a group's last save found it could not send, by box.
+  public private(set) var isSaving = false
+  /// Why the last save did not finish, until the next one starts.
+  public private(set) var saveFailure: String?
+  /// What the last save found it could not send, by box.
   public private(set) var problems: [CheckinField: String] = [:]
-  /// The groups whose last save landed.
-  public private(set) var saved: Set<CheckinGroup> = []
   /// *About You*'s 7:9 portrait.
   public let portrait: PictureFieldModel
 
@@ -60,44 +57,47 @@ public final class CheckinDetailsModel {
     await session.connectivity.eachRouteAppearance { await load() }
   }
 
-  public func isSaving(_ group: CheckinGroup) -> Bool { saving.contains(group) }
-
-  /// Saves `group` alone, and for *About You* the portrait after it. False when nothing was
-  /// stored, with ``problems`` or ``failures`` saying why; a portrait the server refused after
-  /// the fields saved is a failure of the group's while the save is still true.
+  /// Saves the groups the draft changed in one request, then the portrait if it changed. True
+  /// once all of it has landed, or when nothing had changed; false with ``problems`` or
+  /// ``saveFailure`` saying why. A portrait refused after the fields saved is false too, leaving
+  /// only the portrait for the next save to send.
   @discardableResult
-  public func save(_ group: CheckinGroup, today: CalendarDate = .today()) async -> Bool {
-    guard details != nil, !saving.contains(group) else { return false }
-    failures[group] = nil
-    saved.remove(group)
-    let found = draft.problems(for: group, today: today)
-    problems = problems.filter { $0.key.group != group }.merging(found) { $1 }
-    guard found.isEmpty else { return false }
+  public func save(today: CalendarDate = .today()) async -> Bool {
+    guard let stored = details, !isSaving else { return false }
+    saveFailure = nil
+    let changed = draft.changedGroups(from: stored)
+    problems = changed.reduce(into: [:]) { found, group in
+      found.merge(draft.problems(for: group, today: today)) { $1 }
+    }
+    guard problems.isEmpty else { return false }
+    guard !changed.isEmpty || portrait.edit != nil else { return true }
     guard case .signedIn = session.state else {
-      failures[group] = APIError.signedOut.message
+      saveFailure = APIError.signedOut.message
       return false
     }
     let saver = AccountStores.current(session)
-    saving.insert(group)
-    defer { saving.remove(group) }
-    let answer: CheckinDetailsRead
-    do {
-      answer = try await session.routedClient().updateCheckinDetails(draft.update(for: group))
-    } catch {
-      failures[group] = APIError(error).message
-      return false
+    isSaving = true
+    defer { isSaving = false }
+    if !changed.isEmpty {
+      let answer: CheckinDetailsRead
+      do {
+        answer = try await session.routedClient().updateCheckinDetails(draft.update(for: changed))
+      } catch {
+        saveFailure = APIError(error).message
+        return false
+      }
+      details = answer
+      draft = CheckinDetailsDraft(answer)
+      // The kept sheet is the saving account's, written only while that account is the one
+      // signed in. A sheet that could not be rewritten shows the old details until its next
+      // refresh, which is no worse than before the save; the save itself landed.
+      try? storesForAnswer(fetchedUnder: saver, session: session)?.checkinSheet
+        .replaceDetails(with: answer)
     }
-    details = answer
-    draft.reset(group, to: answer)
-    // The kept sheet is the saving account's, written only while that account is the one signed
-    // in. A sheet that could not be rewritten shows the old details until its next refresh,
-    // which is no worse than before the save; the save itself landed.
-    try? storesForAnswer(fetchedUnder: saver, session: session)?.checkinSheet
-      .replaceDetails(with: answer)
-    if group == .about, portrait.edit != nil {
+    if portrait.edit != nil {
       if let failure = await portrait.send() {
-        failures[group] = portrait.kind.notSaved(failure, afterFields: true)
-        return true
+        saveFailure = portrait.kind.notSaved(failure, afterFields: !changed.isEmpty)
+        return false
       }
       if let stores = storesForAnswer(fetchedUnder: saver, session: session),
         let client = try? session.routedClient()
@@ -106,7 +106,6 @@ public final class CheckinDetailsModel {
           version: session.user?.portraitSha256, using: client)
       }
     }
-    saved.insert(group)
     return true
   }
 

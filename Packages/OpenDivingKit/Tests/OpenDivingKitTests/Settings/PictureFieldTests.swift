@@ -352,7 +352,7 @@ struct PictureFieldTests {
 
   // MARK: - Check-in
 
-  @Test func thePortraitRidesAboutYouAfterItsFieldsAndReachesTheKeptSheet() async throws {
+  @Test func thePortraitIsSentAfterTheFieldsAndReachesTheKeptSheet() async throws {
     let server = try SettingsServer()
     let session = try await loaded(server)
     let store = CheckinSheetStore(
@@ -365,7 +365,7 @@ struct PictureFieldTests {
       cards: [
         CheckinSheetCard(
           certification: try KitFixture.decode(CertificationRead.self, "certification-front-only"),
-          courseName: nil, diveCenterName: nil, instructorName: nil,
+          diveCenterName: nil, instructorName: nil,
           front: CheckinSheetFile(
             name: "side-1", version: "side-1", etag: nil, contentType: "image/jpeg"),
           back: nil)
@@ -381,14 +381,13 @@ struct PictureFieldTests {
     model.draft.phone = "+1 555 0100"
     model.portrait.set(.replace(photo, filename: "portrait.jpg", type: .jpeg, crop: portraitCrop))
     let before = server.requests.count
-    #expect(await model.save(.about, today: today))
+    #expect(await model.save(today: today))
 
     #expect(
       sent(server, after: before) == [
         "PATCH user/checkin-details", "PUT user/portrait", "GET user", "GET user/portrait",
       ])
-    #expect(model.saved.contains(.about))
-    #expect(model.failures[.about] == nil)
+    #expect(model.saveFailure == nil)
     let sheet = try #require(store.load())
     #expect(sheet.portrait?.version == "uploaded-portrait")
     #expect(store.data(for: try #require(sheet.portrait)) == Data("uploaded-portrait".utf8))
@@ -418,7 +417,7 @@ struct PictureFieldTests {
     let model = CheckinDetailsModel(session: session)
     await model.load()
     model.portrait.pressBin()
-    #expect(await model.save(.about, today: today))
+    #expect(await model.save(today: today))
 
     #expect(body(server, "DELETE user/portrait") != nil)
     #expect(try #require(store.load()).portrait == nil)
@@ -434,15 +433,23 @@ struct PictureFieldTests {
     model.draft.phone = "+1 555 0100"
     model.portrait.set(.replace(photo, filename: "portrait.jpg", type: .jpeg, crop: portraitCrop))
 
-    #expect(await model.save(.about, today: today))
+    #expect(await !model.save(today: today))
 
-    #expect(model.failures[.about] == "Saved, but your portrait did not. Unsupported image.")
+    #expect(model.saveFailure == "Saved, but your portrait did not. Unsupported image.")
     #expect(model.details?.phone == "+1 555 0100")
     #expect(try server.checkinDetails().phone == "+1 555 0100")
     #expect(model.portrait.edit != nil)
+
+    // The next save has only the portrait left to send.
+    server.succeed("PUT user/portrait")
+    let before = server.requests.count
+    #expect(await model.save(today: today))
+    #expect(sent(server, after: before).first == "PUT user/portrait")
+    #expect(!sent(server, after: before).contains("PATCH user/checkin-details"))
+    #expect(model.saveFailure == nil)
   }
 
-  @Test func anotherGroupsSaveSendsNoPortrait() async throws {
+  @Test func aPortraitAloneSendsNoDetails() async throws {
     let server = try SettingsServer()
     let session = try await loaded(server)
     let model = CheckinDetailsModel(session: session)
@@ -450,10 +457,11 @@ struct PictureFieldTests {
     model.portrait.set(.replace(photo, filename: "portrait.jpg", type: .jpeg, crop: portraitCrop))
     let before = server.requests.count
 
-    #expect(await model.save(.insurance, today: today))
+    #expect(await model.save(today: today))
 
-    #expect(sent(server, after: before) == ["PATCH user/checkin-details"])
-    #expect(model.portrait.edit != nil)
+    #expect(sent(server, after: before).first == "PUT user/portrait")
+    #expect(!sent(server, after: before).contains("PATCH user/checkin-details"))
+    #expect(model.portrait.edit == nil)
   }
 
   @Test func theStoredPortraitIsTheKeptSheetsWhereItHoldsThatVersion() async throws {

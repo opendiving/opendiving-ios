@@ -1,5 +1,5 @@
-/// The three groups of the check-in details, each edited and saved alone: a save sends its
-/// group's members and no other, so a stale copy of the screen cannot revert another group.
+/// The three groups of the check-in details. A save sends the groups the diver changed and no
+/// other, so a stale copy of the form cannot revert a group it did not touch.
 public enum CheckinGroup: String, CaseIterable, Hashable, Sendable, Identifiable {
   case about
   case insurance
@@ -24,15 +24,6 @@ public enum CheckinGroup: String, CaseIterable, Hashable, Sendable, Identifiable
     case .emergency:
       "Who a shop calls if something goes wrong, and how they know you. The first is called"
         + " first."
-    }
-  }
-
-  /// Under the group once its save has landed.
-  public var savedMessage: String {
-    switch self {
-    case .about: "Your details are up to date."
-    case .insurance: "Your insurance policies are up to date."
-    case .emergency: "Your emergency contacts are up to date."
     }
   }
 }
