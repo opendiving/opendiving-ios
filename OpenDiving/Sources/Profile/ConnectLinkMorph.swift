@@ -15,12 +15,19 @@ final class ConnectLinkMorph {
   private(set) var isPresented = false
   /// Whether the pane is open or opening, its controls in the page's bars.
   private(set) var isOpen = false
+  /// Where the button that opens the pane is drawn, in the window's space, as the button reports
+  /// it: unobserved, so its moves redraw nothing.
+  @ObservationIgnored var buttonFrame = CGRect.zero
+  /// Where the button was as the pane opened, which it grows from and folds back into. Kept rather
+  /// than followed: the button moves along the bar as the bars trade their buttons, and followed
+  /// there, the fold landed at the bar's far end on iOS 26.
+  private(set) var openedFrom = CGRect.zero
   /// Whether the pane has drawn its copy of the button where the button is, so the button can step
   /// aside and the progress can move.
   var coversButton = false {
     didSet {
-      guard coversButton, !oldValue, let end = waitingEnd else { return }
-      move(to: end)
+      guard coversButton, !oldValue else { return }
+      move(to: target)
     }
   }
   /// A short ease in place of the spring, for Reduce Motion.
@@ -30,7 +37,6 @@ final class ConnectLinkMorph {
   private var resting: CGFloat = 0
   /// Where the progress is headed, under way or once the pane can show it moving.
   private var target: CGFloat = 0
-  private var waitingEnd: CGFloat?
   /// Counts moves, so one cut short by the next does not settle where it was going.
   private var moves = 0
 
@@ -65,9 +71,11 @@ final class ConnectLinkMorph {
 
   func open() {
     guard !isPresented else { return }
-    motion = nil
-    resting = 0
-    Self.withoutAnimation { isPresented = true }
+    // The pane draws what moves.
+    withoutAnimation {
+      openedFrom = buttonFrame
+      isPresented = true
+    }
     move(to: 1)
   }
 
@@ -78,11 +86,7 @@ final class ConnectLinkMorph {
 
   private func move(to end: CGFloat) {
     target = end
-    guard coversButton else {
-      waitingEnd = end
-      return
-    }
-    waitingEnd = nil
+    guard coversButton else { return }
     let now = Date.now
     motion = Motion(from: progress(at: now), to: end, velocity: velocity(at: now), start: now)
     withAnimation { isOpen = end == 1 }
@@ -96,7 +100,7 @@ final class ConnectLinkMorph {
       resting = end
       if end == 0 {
         coversButton = false
-        Self.withoutAnimation { isPresented = false }
+        withoutAnimation { isPresented = false }
       }
     }
   }
@@ -106,12 +110,5 @@ final class ConnectLinkMorph {
     return Self.spring.velocity(
       target: motion.to - motion.from, initialVelocity: motion.velocity,
       time: date.timeIntervalSince(motion.start))
-  }
-
-  /// Shows or takes away the pane without a transition of its own: its scene draws what moves.
-  private static func withoutAnimation(_ change: () -> Void) {
-    var transaction = Transaction()
-    transaction.disablesAnimations = true
-    withTransaction(transaction, change)
   }
 }

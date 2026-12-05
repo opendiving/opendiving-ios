@@ -116,7 +116,7 @@ struct ConnectQRCode: View {
 /// The code's icon alone, the same whatever code folds into it: what stands for the code where
 /// there is room only for an icon.
 struct ConnectQRIcon: View {
-  /// A flagship connect link's length, so the icon is drawn from a symbol of a connect link's size.
+  /// Any code folds into the same icon; a stand-in for a flagship connect link serves.
   private static let layout = ConnectQRCode.layout(
     ConnectQRCode.standIn(
       for: "https://opendiving.app/connect/" + String(repeating: "0", count: 32)))
@@ -153,16 +153,18 @@ struct ConnectQRSymbol: View {
 
   /// How far what the code sheds has faded, over the first two fifths of the fold; whatever else
   /// leaves as the code folds fades with it.
-  nonisolated static func fadeShare(_ morph: Double) -> Double { min(morph / fadeEnd, 1) }
+  private nonisolated static func fadeShare(_ morph: Double) -> Double { min(morph / fadeEnd, 1) }
   /// How far the eyes and dots have taken the icon's shape: ahead of the fold, three quarters of
   /// the way at its middle.
-  nonisolated static func shapeShare(_ morph: Double) -> Double { 1 - (1 - morph) * (1 - morph) }
+  private nonisolated static func shapeShare(_ morph: Double) -> Double {
+    1 - (1 - morph) * (1 - morph)
+  }
 
   /// Where in the fold what the code sheds has gone.
-  nonisolated static let fadeEnd = 0.4
+  private nonisolated static let fadeEnd = 0.4
   /// The size what the code sheds shrinks to as it goes, of its own; what fades with it shrinks
   /// alike.
-  nonisolated static let fadeScale = 0.65
+  private nonisolated static let fadeScale = 0.65
 
   var body: some View {
     let isDark = colorScheme == .dark
@@ -176,20 +178,23 @@ struct ConnectQRSymbol: View {
       // What only the code has fades over the first part of the fold, shrinking towards the
       // code's centre as it goes.
       let fade = Self.fadeShare(morph)
-      let shrink = 1 - (1 - Self.fadeScale) * fade
-      var code = context
-      code.opacity = 1 - fade
-      code.translateBy(x: size.width / 2, y: size.height / 2)
-      code.scaleBy(x: shrink, y: shrink)
-      code.translateBy(x: -size.width / 2, y: -size.height / 2)
-      code.scaleBy(x: unit, y: unit)
-      code.translateBy(x: Self.quietZone, y: Self.quietZone)
-      code.fill(
-        isDark ? dotsPath(skipping: moving) : fluidModules(skipping: moving), with: .color(ink))
-      code.fill(alignmentRings, with: .color(ink), style: FillStyle(eoFill: true))
-      code.fill(alignmentDots, with: .color(ink))
-      if let mark = layout.mark {
-        drawMark(mark, in: &code)
+      // Not drawn at all once it has faded, which most of the fold and every icon is.
+      if fade < 1 {
+        let shrink = 1 - (1 - Self.fadeScale) * fade
+        var code = context
+        code.opacity = 1 - fade
+        code.translateBy(x: size.width / 2, y: size.height / 2)
+        code.scaleBy(x: shrink, y: shrink)
+        code.translateBy(x: -size.width / 2, y: -size.height / 2)
+        code.scaleBy(x: unit, y: unit)
+        code.translateBy(x: Self.quietZone, y: Self.quietZone)
+        code.fill(
+          isDark ? dotsPath(skipping: moving) : fluidModules(skipping: moving), with: .color(ink))
+        code.fill(alignmentRings, with: .color(ink), style: FillStyle(eoFill: true))
+        code.fill(alignmentDots, with: .color(ink))
+        if let mark = layout.mark {
+          drawMark(mark, in: &code)
+        }
       }
 
       // The eyes and dots take the icon's shape early, closing the air between them while what

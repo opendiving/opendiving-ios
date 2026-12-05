@@ -47,14 +47,6 @@ extension Color {
   /// without a seam.
   static let pageBackground = Color(.systemBackground)
 
-  /// ``pageBackground`` as a page has it, for a sheet that should read as one: a sheet's raised
-  /// level turns the system's background grey in the dark.
-  static let basePageBackground = Color(
-    UIColor {
-      UIColor.systemBackground.resolvedColor(
-        with: $0.modifyingTraits { $0.userInterfaceLevel = .base })
-    })
-
   /// The site finder's panel, and what stands pinned in it over what scrolls.
   static let panelFill = Color(.systemGroupedBackground)
 

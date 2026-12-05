@@ -3,8 +3,8 @@ import SwiftUI
 
 extension View {
   /// Asks the diver to confirm `change` to `model`'s connect link while the model waits on it,
-  /// then carries it out. Applied to the button that asks, which the dialog points at; the
-  /// button asks with ``ConnectLinkModel/askToConfirm(_:)``.
+  /// then carries it out. Applied to the control the dialog points at, which asks with
+  /// ``ConnectLinkModel/askToConfirm(_:)``.
   func confirmsConnectLinkChange(
     _ change: ConnectLinkModel.LinkChange, model: ConnectLinkModel
   ) -> some View {

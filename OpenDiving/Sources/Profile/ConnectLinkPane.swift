@@ -13,21 +13,39 @@ import UIKit
 /// not act on is answered in the pane: a connect link on the flagship with the switch there, which
 /// closes the pane first.
 struct ConnectLinkPane: View {
-  /// Where the QR button is drawn, in the window's space, as the pane opens.
-  let buttonFrame: CGRect
   let morph: ConnectLinkMorph
   @Environment(Session.self) private var session
 
   var body: some View {
-    ConnectLinkPaneContent(session: session, buttonFrame: buttonFrame, morph: morph)
+    ConnectLinkPaneContent(session: session, morph: morph)
+  }
+}
+
+extension View {
+  /// The connect link's pane over this view while `morph` presents it.
+  func connectLinkPane(_ morph: ConnectLinkMorph) -> some View {
+    overlay {
+      if morph.isPresented { ConnectLinkPane(morph: morph) }
+    }
+    // Its own close and the tap beside it are the way out while it stands.
+    .interactiveDismissDisabled(morph.isPresented)
+  }
+
+  /// This button as the one `morph`'s pane grows out of and folds back into: it says where it is
+  /// drawn, and steps aside while the pane's copy of it stands in its place.
+  func growsConnectLinkPane(_ morph: ConnectLinkMorph) -> some View {
+    onGeometryChange(for: CGRect.self) {
+      $0.frame(in: .global)
+    } action: {
+      morph.buttonFrame = $0
+    }
+    .opacity(morph.coversButton ? 0 : 1)
+    .allowsHitTesting(!morph.coversButton)
+    .accessibilityHidden(morph.coversButton)
   }
 }
 
 private struct ConnectLinkPaneContent: View {
-  /// Where the button was as the pane opened, which it grows from and folds back into. Kept rather
-  /// than followed: the button moves along the bar as the bars trade their buttons, and followed
-  /// there, the fold landed at the bar's far end on iOS 26.
-  @State private var buttonFrame: CGRect
   let morph: ConnectLinkMorph
   @Environment(Session.self) private var session
   /// The root's; absent only where a test or a preview hosts the pane alone.
@@ -66,8 +84,7 @@ private struct ConnectLinkPaneContent: View {
   /// Counts copies of the link, each of which the phone answers with a tap.
   @State private var copies = 0
 
-  init(session: Session, buttonFrame: CGRect, morph: ConnectLinkMorph) {
-    _buttonFrame = State(initialValue: buttonFrame)
+  init(session: Session, morph: ConnectLinkMorph) {
     self.morph = morph
     _model = State(initialValue: ConnectLinkModel(session: session))
   }
@@ -87,7 +104,8 @@ private struct ConnectLinkPaneContent: View {
       TimelineView(.animation(paused: morph.motion == nil)) { timeline in
         ConnectLinkMorphScene(
           progress: morph.progress(at: timeline.date), isOpen: morph.isOpen,
-          buttonFrame: buttonFrame.offsetBy(dx: -origin.x, dy: -origin.y), paneFrame: paneFrame,
+          buttonFrame: morph.openedFrom.offsetBy(dx: -origin.x, dy: -origin.y),
+          paneFrame: paneFrame,
           codeFrame: codeFrame, address: model.linkAddress, shade: shade, wash: wash,
           close: close,
           camera: isScanning
@@ -143,13 +161,9 @@ private struct ConnectLinkPaneContent: View {
   }
 
   @ViewBuilder private var main: some View {
-    if isScanning {
-      // The code's room, so the pane keeps its size as the camera's window.
-      Color.clear
-        .aspectRatio(1, contentMode: .fit)
-        .frame(maxWidth: Self.codeSide)
-    } else if model.linkAddress != nil {
-      // The scene draws the code here, unfolding it from the button's icon.
+    if isScanning || model.linkAddress != nil {
+      // The code's room: the scene draws the code here, unfolding it from the button's icon, and
+      // the pane keeps its size as the camera's window.
       Color.clear
         .aspectRatio(1, contentMode: .fit)
         .frame(maxWidth: Self.codeSide)
@@ -197,7 +211,10 @@ private struct ConnectLinkPaneContent: View {
       FieldMessage(failure)
     }
     if let scannerUnavailable {
-      note(scannerUnavailable.reason)
+      Text(scannerUnavailable.reason)
+        .font(.footnote)
+        .foregroundStyle(.secondary)
+        .multilineTextAlignment(.center)
     }
     if let answer {
       Text(answer.sentence)
@@ -368,13 +385,6 @@ private struct ConnectLinkPaneContent: View {
     }
   }
 
-  private func note(_ text: String) -> some View {
-    Text(text)
-      .font(.footnote)
-      .foregroundStyle(.secondary)
-      .multilineTextAlignment(.center)
-  }
-
   /// The appearance's own shade, which the page or the camera is washed in around the pane.
   private var shade: Color { colorScheme == .dark ? .black : .white }
 
@@ -460,8 +470,7 @@ private struct ConnectLinkMorphScene<Pane: View, Camera: View>: View {
         // through the window.
         shape
           .fill(shade)
-          .frame(width: glass.width, height: glass.height)
-          .position(x: glass.midX, y: glass.midY)
+          .placed(glass)
           .opacity(cameraFillsPane ? 1 : 0)
           .accessibilityHidden(true)
           .transition(.identity)
@@ -473,8 +482,7 @@ private struct ConnectLinkMorphScene<Pane: View, Camera: View>: View {
               // would start only as it is shown, a frame or two late.
               Rectangle().opacity(showsCamera ? 1 : 0.01)
               shape
-                .frame(width: glass.width, height: glass.height)
-                .position(x: glass.midX, y: glass.midY)
+                .placed(glass)
                 .opacity(cameraFillsPane ? 1 : 0)
             }
           }
@@ -491,8 +499,7 @@ private struct ConnectLinkMorphScene<Pane: View, Camera: View>: View {
           ZStack(alignment: .topLeading) {
             Rectangle()
             shape
-              .frame(width: glass.width, height: glass.height)
-              .position(x: glass.midX, y: glass.midY)
+              .placed(glass)
               .opacity(showsCamera ? 1 : 0)
               .blendMode(.destinationOut)
           }
@@ -502,9 +509,8 @@ private struct ConnectLinkMorphScene<Pane: View, Camera: View>: View {
         .onTapGesture(perform: close)
         .accessibilityLabel("Close")
         .accessibilityAddTraits(.isButton)
-      Self.glass(in: shape)
-        .frame(width: glass.width, height: glass.height)
-        .position(x: glass.midX, y: glass.midY)
+      BarGlass(shape: shape)
+        .placed(glass)
         .opacity(showsCamera ? 0 : 1)
         .allowsHitTesting(false)
       // The window onto the camera marked at its corners, as a viewfinder's, each turning with the
@@ -513,8 +519,7 @@ private struct ConnectLinkMorphScene<Pane: View, Camera: View>: View {
       ViewfinderCorners(radius: max(corner - inset, 0), run: 28)
         .stroke(.white, style: StrokeStyle(lineWidth: 4, lineCap: .round))
         .padding(inset)
-        .frame(width: glass.width, height: glass.height)
-        .position(x: glass.midX, y: glass.midY)
+        .placed(glass)
         .opacity(showsCamera ? 1 : 0)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
@@ -522,8 +527,7 @@ private struct ConnectLinkMorphScene<Pane: View, Camera: View>: View {
         .opacity(min(max((progress - 0.5) / 0.5, 0), 1))
         .mask {
           shape
-            .frame(width: glass.width, height: glass.height)
-            .position(x: glass.midX, y: glass.midY)
+            .placed(glass)
         }
         .allowsHitTesting(isOpen)
       if let address {
@@ -532,51 +536,36 @@ private struct ConnectLinkMorphScene<Pane: View, Camera: View>: View {
           address: address.absoluteString, label: ConnectLinkModel.qrLabel,
           morph: min(max(1 - progress, 0), 1)
         )
-        .frame(width: code.width, height: code.height)
-        .position(x: code.midX, y: code.midY)
+        .placed(code)
         .opacity(showsCode ? 1 : 0)
         .accessibilityHidden(!showsCode)
         .allowsHitTesting(false)
       } else {
         // With no code to unfold into, the icon fades as the glass grows.
         ConnectQRIcon()
-          .frame(width: icon.width, height: icon.height)
-          .position(x: icon.midX, y: icon.midY)
+          .placed(icon)
           .opacity(1 - min(progress / 0.3, 1))
           .allowsHitTesting(false)
           .accessibilityHidden(true)
       }
     }
   }
+}
 
-  /// The button's glass, or its material before iOS 26, so the copy matches it and the pane is
-  /// the same glass grown.
-  @ViewBuilder private static func glass(in shape: some Shape) -> some View {
-    if #available(iOS 26, *) {
-      Color.clear.glassEffect(.regular, in: shape)
-    } else {
-      shape.fill(.regularMaterial)
-    }
+extension View {
+  /// This view laid out over `rect`, in its container's space.
+  fileprivate func placed(_ rect: CGRect) -> some View {
+    frame(width: rect.width, height: rect.height).position(x: rect.midX, y: rect.midY)
   }
 }
 
 #Preview {
   @Previewable @State var morph = ConnectLinkMorph()
-  @Previewable @State var buttonFrame = CGRect.zero
   NavigationStack {
     Color.teal.opacity(0.3)
       .ignoresSafeArea()
-      .toolbar {
-        if !morph.isOpen {
-          ConnectQRToolbarItem(
-            isCovered: morph.coversButton, onFrame: { buttonFrame = $0 }, onOpen: morph.open)
-        }
-      }
-      .overlay {
-        if morph.isPresented {
-          ConnectLinkPane(buttonFrame: buttonFrame, morph: morph)
-        }
-      }
+      .toolbar { ConnectQRToolbarItem(morph: morph) }
+      .connectLinkPane(morph)
   }
   .environment(ScreenPresenter())
   .environment(

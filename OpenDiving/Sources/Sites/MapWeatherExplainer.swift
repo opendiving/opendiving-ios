@@ -170,7 +170,7 @@ private struct MapWeatherMorphScene<Bar: View, Card: View>: View, Animatable {
         .accessibilityLabel("Close")
         .accessibilityAddTraits(.isButton)
       bar
-      Self.glass(in: RoundedRectangle(cornerRadius: corner, style: .continuous))
+      BarGlass(shape: RoundedRectangle(cornerRadius: corner, style: .continuous))
         .frame(width: glass.width, height: glass.height)
         .position(x: glass.midX, y: glass.midY)
         .allowsHitTesting(false)
@@ -229,16 +229,6 @@ private struct MapWeatherMorphScene<Bar: View, Card: View>: View, Animatable {
       x: between(from.minX, to.minX, progress), y: between(from.minY, to.minY, progress),
       width: between(from.width, to.width, progress),
       height: between(from.height, to.height, progress))
-  }
-
-  /// The toolbar's glass, or its material before iOS 26: what the bar is drawn on, so the copy
-  /// matches it and the card is the same glass grown.
-  @ViewBuilder private static func glass(in shape: some Shape) -> some View {
-    if #available(iOS 26, *) {
-      Color.clear.glassEffect(.regular, in: shape)
-    } else {
-      shape.fill(.regularMaterial)
-    }
   }
 }
 

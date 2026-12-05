@@ -5,11 +5,7 @@ import SwiftUI
 /// grows into the connect link's pane. It draws the code's icon rather than the system's symbol,
 /// so the pane's copy of it is the same drawing.
 struct ConnectQRToolbarItem: ToolbarContent {
-  /// The pane's copy of the button stands in its place.
-  let isCovered: Bool
-  /// Where the button is drawn, in the window's space.
-  let onFrame: (CGRect) -> Void
-  let onOpen: () -> Void
+  let morph: ConnectLinkMorph
 
   var body: some ToolbarContent {
     // The bar's shared glass would stay behind as the pane grows out of the button.
@@ -22,20 +18,13 @@ struct ConnectQRToolbarItem: ToolbarContent {
   }
 
   private var button: some View {
-    Button(action: onOpen) {
+    Button(action: morph.open) {
       ConnectQRIcon()
         .frame(width: Self.iconSide, height: Self.iconSide)
     }
     .buttonStyle(MapRoundButtonStyle())
-    .onGeometryChange(for: CGRect.self) {
-      $0.frame(in: .global)
-    } action: {
-      onFrame($0)
-    }
-    .opacity(isCovered ? 0 : 1)
-    .allowsHitTesting(!isCovered)
     .accessibilityLabel(ConnectLinkModel.showButton)
-    .accessibilityHidden(isCovered)
+    .growsConnectLinkPane(morph)
   }
 
   /// The system's `qrcode` symbol's size in the bar.

@@ -88,7 +88,7 @@ final class MapWeatherMorph {
   /// Ends the presentation at once, with nothing animated and whatever was driving it dropped: for
   /// when the weather it shows is gone.
   func dismiss() {
-    Self.present {
+    withoutAnimation {
       isDriven = false
       waitingEnd = nil
       pulled = 0
@@ -102,7 +102,9 @@ final class MapWeatherMorph {
     guard !isPresented else { return }
     progress = 0
     pulled = 0
-    Self.present { isPresented = true }
+    // Without the cover's own slide, which would carry the bar away: the presentation animates
+    // what moves.
+    withoutAnimation { isPresented = true }
   }
 
   private func settle(at end: CGFloat) {
@@ -117,19 +119,11 @@ final class MapWeatherMorph {
     } completion: { [weak self] in
       guard let self, end == 0, progress == 0, !isDriven, waitingEnd == nil else { return }
       coversBar = false
-      Self.present { self.isPresented = false }
+      withoutAnimation { self.isPresented = false }
     }
   }
 
   private static func clamped(_ value: CGFloat) -> CGFloat {
     min(max(value, 0), 1)
-  }
-
-  /// Shows or ends the presentation without its own slide, which would carry the bar away: the
-  /// presentation animates what moves.
-  static func present(_ change: () -> Void) {
-    var transaction = Transaction()
-    transaction.disablesAnimations = true
-    withTransaction(transaction, change)
   }
 }

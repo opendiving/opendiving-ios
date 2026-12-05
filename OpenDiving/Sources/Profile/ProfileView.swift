@@ -27,7 +27,6 @@ private struct ProfileContent: View {
   @Environment(\.dismiss) private var dismiss
   @State private var route: ProfileRoute?
   @State private var connectLink = ConnectLinkMorph()
-  @State private var qrButtonFrame = CGRect.zero
   @State private var tabsStuck = false
   @State private var scroll = ScrollPosition(edge: .top)
   @State private var tabsTop: CGFloat = 0
@@ -119,9 +118,7 @@ private struct ProfileContent: View {
         ToolbarIslandGap(placement: .topBarLeading)
         DiveComputerToolbarItem { route = .diveComputer }
       }
-      ConnectQRToolbarItem(
-        isCovered: connectLink.coversButton, onFrame: { qrButtonFrame = $0 },
-        onOpen: connectLink.open)
+      ConnectQRToolbarItem(morph: connectLink)
       if !connectLink.isOpen {
         ToolbarIslandGap()
         ToolbarItemGroup(placement: .topBarTrailing) {
@@ -138,11 +135,7 @@ private struct ProfileContent: View {
       case .create(let item): item.destination
       }
     }
-    .overlay {
-      if connectLink.isPresented {
-        ConnectLinkPane(buttonFrame: qrButtonFrame, morph: connectLink)
-      }
-    }
+    .connectLinkPane(connectLink)
     .task {
       await model.refresh()
       await model.followRoute()

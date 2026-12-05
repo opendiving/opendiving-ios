@@ -16,7 +16,6 @@ struct ConnectLinkOpenView: View {
 private struct ConnectLinkOpenContent: View {
   @State var model: ConnectLinkOpenModel
   @State private var ownLink = ConnectLinkMorph()
-  @State private var ownLinkFrame = CGRect.zero
   @Environment(\.dismiss) private var dismiss
 
   var body: some View {
@@ -43,11 +42,7 @@ private struct ConnectLinkOpenContent: View {
               }
             }
           }
-          .overlay {
-            if ownLink.isPresented {
-              ConnectLinkPane(buttonFrame: ownLinkFrame, morph: ownLink)
-            }
-          }
+          .connectLinkPane(ownLink)
         }
       }
     }
@@ -84,12 +79,7 @@ private struct ConnectLinkOpenContent: View {
       // Grows into the pane, as the profile's QR button does.
       Button(ConnectLinkOpenModel.openYours, action: ownLink.open)
         .brandBorderedButton()
-        .onGeometryChange(for: CGRect.self) {
-          $0.frame(in: .global)
-        } action: {
-          ownLinkFrame = $0
-        }
-        .opacity(ownLink.coversButton ? 0 : 1)
+        .growsConnectLinkPane(ownLink)
     case .alreadyIn(let person, let owner):
       picture(owner)
       title(ConnectLinkOpenModel.alreadyInTitle(owner))
