@@ -2,7 +2,8 @@ import OpenDivingKit
 import SwiftUI
 
 /// The portrait as the form's head, as *Account* has the profile picture, then *About You*: the
-/// date of birth, the phone and the email the diver gives out.
+/// date of birth, the phone and the email the diver gives out, each its value beside its symbol
+/// and a screen of its own, as *Account*'s name is.
 struct CheckinAboutSection: View {
   @Bindable var model: CheckinDetailsModel
 
@@ -14,23 +15,29 @@ struct CheckinAboutSection: View {
     }
     .listRowBackground(Color.clear)
     CheckinGroupSection(model: model, group: .about) {
-      VStack(alignment: .leading, spacing: 6) {
-        CalendarDateField(label: "Date of birth", date: $model.draft.dateOfBirth)
-        FieldMessage(model.problems[.dateOfBirth])
+      ForEach(CheckinAboutField.allCases, id: \.self) { field in
+        row(field)
       }
-      InlineTextField(
-        title: "Phone number", placeholder: "", text: $model.draft.phone,
-        error: model.problems[.phone], keyboard: .phonePad, contentType: .telephoneNumber)
+    }
+  }
+
+  private func row(_ field: CheckinAboutField) -> some View {
+    let value = field.shown(in: model.draft)
+    return NavigationLink {
+      CheckinFieldScreen(field: field, model: model)
+    } label: {
       VStack(alignment: .leading, spacing: 6) {
-        InlineTextField(
-          title: "Email", placeholder: "", text: $model.draft.email, error: model.problems[.email],
-          keyboard: .emailAddress, contentType: .emailAddress, verbatim: true)
-        if let signIn = model.signInEmail, !model.draft.emailIs(signIn) {
-          Button("Use my sign-in email") { model.draft.email = signIn }
-            .accentRow()
-            .buttonStyle(.borderless)
-            .font(.footnote)
+        Label {
+          // The label stands in while there is nothing to show, as a box's placeholder does.
+          Text(value ?? field.label)
+            .foregroundStyle(value == nil ? .secondary : .primary)
+        } icon: {
+          RowLabelIcon(icon: field.icon)
         }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(field.label)
+        .accessibilityValue(value ?? "Not set")
+        FieldMessage(model.problems[field.field])
       }
     }
   }
@@ -38,8 +45,10 @@ struct CheckinAboutSection: View {
 
 #Preview {
   let session = Session.stub(transport: StubTransport(routes: [:]))
-  Form {
-    CheckinAboutSection(model: CheckinDetailsModel(session: session))
+  NavigationStack {
+    Form {
+      CheckinAboutSection(model: CheckinDetailsModel(session: session))
+    }
   }
   .environment(session)
 }

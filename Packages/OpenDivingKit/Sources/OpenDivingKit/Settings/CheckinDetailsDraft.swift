@@ -148,9 +148,9 @@ public struct CheckinDetailsDraft: Hashable, Sendable {
     return found
   }
 
-  /// Whether the box already holds `address`, as the web compares them.
-  public func emailIs(_ address: String) -> Bool {
-    Self.trimmed(email).lowercased() == address.lowercased()
+  /// Whether `text`, as typed, is `address`, as the web compares them.
+  public static func email(_ text: String, is address: String) -> Bool {
+    trimmed(text).lowercased() == address.lowercased()
   }
 
   private static func trimmed(_ text: String) -> String {

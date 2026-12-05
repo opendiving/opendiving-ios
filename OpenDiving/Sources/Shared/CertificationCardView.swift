@@ -13,13 +13,21 @@ struct CertificationCardView: View {
   @Environment(Session.self) private var session
   @State private var front: UIImage?
   @State private var loading = true
+  @State private var detailsHeight: CGFloat = 0
 
   var body: some View {
     Color.clear
       .aspectRatio(CertificationCardCrop.aspect, contentMode: .fit)
       .frame(maxWidth: .infinity)
       .background { backdrop }
-      .overlay(alignment: .bottom) { details }
+      .overlay(alignment: .bottom) {
+        details
+          .onGeometryChange(for: CGFloat.self) {
+            $0.size.height
+          } action: {
+            detailsHeight = $0
+          }
+      }
       .background(Color(.systemBackground))
       .clipShape(.formSection)
       .accessibilityElement(children: .combine)
@@ -33,7 +41,10 @@ struct CertificationCardView: View {
         .scaledToFill()
         .accessibilityHidden(true)
     } else if !loading {
-      UnplacedBackdropView(icon: content.missingFrontIcon, coveredBottom: 100)
+      // Centred between the card's top and the glass, not the inset above it.
+      UnplacedBackdropView(
+        icon: content.missingFrontIcon,
+        coveredBottom: max(detailsHeight - CardBackdropFrame.glassInset, 0))
     }
   }
 
