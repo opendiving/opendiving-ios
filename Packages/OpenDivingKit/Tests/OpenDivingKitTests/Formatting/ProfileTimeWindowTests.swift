@@ -98,4 +98,32 @@ struct ProfileTimeWindowTests {
   @Test func theWholeDiveIsNotZoomed() {
     #expect(!ProfileTimeWindow(duration: hour).isZoomed(duration: hour))
   }
+
+  @Test func aWindowAMinuteWideZoomsNoCloser() {
+    #expect(ProfileTimeWindow(duration: hour).canZoomIn(duration: hour))
+    #expect(!window(600_000, 660_000, duration: hour).canZoomIn(duration: hour))
+    #expect(!ProfileTimeWindow(duration: 50_000).canZoomIn(duration: 50_000))
+  }
+
+  @Test func anInstantAndHowFarAcrossItIsAreOneAnother() {
+    let zoomed = window(100_000, 300_000, duration: 1_000_000)
+    #expect(zoomed.instant(at: 0.25) == 150_000)
+    #expect(zoomed.fraction(of: 150_000) == 0.25)
+    #expect(zoomed.fraction(of: 400_000) == 1.5)
+  }
+
+  @Test func zoomingAboutAnInstantKeepsItWhereItWas() {
+    let zoomed = window(100_000, 300_000, duration: 1_000_000)
+      .zoomed(by: 2, about: 150_000, duration: 1_000_000)
+    #expect(zoomed.start == 125_000)
+    #expect(zoomed.end == 225_000)
+  }
+
+  @Test(arguments: [nil, 50_000.0, 400_000])
+  func zoomingAboutNoInstantOnScreenZoomsAboutTheMiddle(anchor: Double?) {
+    let zoomed = window(100_000, 300_000, duration: 1_000_000)
+      .zoomed(by: 2, about: anchor, duration: 1_000_000)
+    #expect(zoomed.start == 150_000)
+    #expect(zoomed.end == 250_000)
+  }
 }

@@ -21,15 +21,20 @@ struct ProfileChartPlot: View {
   @Binding var shown: Set<ProfileSeries>
   let mode: Mode
 
+  /// The card's instant under the finger, while it is down.
   @State private var selected: Double?
-  /// The full screen's last instant read, which its crosshair and pane keep.
+  /// The full screen's crosshair, which stays where a tap or a drag leaves it.
   @State private var held: Double?
+  /// The finger on the full screen's plot.
+  @State private var touch: Touch?
   @State private var plotFrame = CGRect.zero
-  /// The stretch on screen, nil until a first pinch. The card's load between recordings takes
+  /// The stretch on screen, nil until a first zoom. The card's load between recordings takes
   /// this view away, so a new recording starts whole.
   @State private var zoom: ProfileTimeWindow?
   /// Two fingers on the plot: the window they landed on, and how far across it.
   @State private var fingers: (window: ProfileTimeWindow, from: Double)?
+  /// A zoom button's step or hold, under way.
+  @State private var zooming: Task<Void, Never>?
   /// The full screen's grid pulled open over the plot, on its side.
   @State private var isPaneOpen = false
 
@@ -43,11 +48,7 @@ struct ProfileChartPlot: View {
     let bands = Bands(panelCount: layout.placement.panels.count)
     // Two fingers move the plot and take the crosshair off it, though the first to land has
     // already started the readout.
-    let at =
-      fingers == nil
-      ? (selected ?? (isFullScreen ? held : nil)).map {
-        min(Double(window.end), max(Double(window.start), $0))
-      } : nil
+    let at = fingers == nil ? (isFullScreen ? held : selected).map(onScreen) : nil
     let event = at.flatMap { markersShown ? layout.event(near: $0, within: eventReach) : nil }
     let plot = plot(layout: layout, bands: bands, markersShown: markersShown, at: at)
       .overlay {
@@ -121,9 +122,7 @@ struct ProfileChartPlot: View {
           .padding(8)
         }
       }
-      .onChange(of: selected) {
-        if let selected { held = selected }
-      }
+      .onDisappear(perform: stopZooming)
     }
   }
 
@@ -134,20 +133,20 @@ struct ProfileChartPlot: View {
     if case .fullScreen = mode { true } else { false }
   }
 
-  private var controls: some View {
-    HStack(spacing: 0) {
-      if isZoomed {
-        Button {
-          zoom = nil
-        } label: {
-          Image(.zoomOut)
-            .frame(minWidth: 44, minHeight: 44)
+  @ViewBuilder private var controls: some View {
+    switch mode {
+    case .card(let openFullScreen):
+      HStack(spacing: 0) {
+        if isZoomed {
+          Button {
+            zoom = nil
+          } label: {
+            Image(.zoomOut)
+              .frame(minWidth: 44, minHeight: 44)
+          }
+          .accentRow()
+          .accessibilityLabel("Zoom out")
         }
-        .accentRow()
-        .accessibilityLabel("Zoom out")
-      }
-      switch mode {
-      case .card(let openFullScreen):
         ProfileSeriesButton(chart: chart, shown: $shown)
         Button(action: openFullScreen) {
           Image(.maximize)
@@ -155,7 +154,17 @@ struct ProfileChartPlot: View {
         }
         .accentRow()
         .accessibilityLabel("Full screen")
-      case .fullScreen(let close):
+      }
+    case .fullScreen(let close):
+      HStack(spacing: 8) {
+        ProfileZoomButton(
+          isIn: false, zoom: { magnify(zoomIn: false, holding: $0) }, stop: stopZooming
+        )
+        .disabled(!isZoomed)
+        ProfileZoomButton(
+          isIn: true, zoom: { magnify(zoomIn: true, holding: $0) }, stop: stopZooming
+        )
+        .disabled(!window.canZoomIn(duration: chart.duration))
         Button(action: close) {
           Image(systemName: "xmark")
             .frame(
@@ -293,9 +302,8 @@ struct ProfileChartPlot: View {
         }
       }
     }
-    .chartXSelection(value: $selected)
 
-    return zoomable(marks)
+    return zoomable(touchable(marks))
       .accessibilityElement(children: .ignore)
       .accessibilityLabel(layout.summary())
   }
@@ -394,10 +402,82 @@ struct ProfileChartPlot: View {
 
   private var isZoomed: Bool { window.isZoomed(duration: chart.duration) }
 
-  /// How far across the plot `x` is, in the chart's own points.
-  private func fraction(_ x: Double) -> Double {
-    min(1, max(0, (x - plotFrame.minX) / plotWidth))
+  /// How far across the plot `x` is, in the chart's own points: 0 at its leading edge, 1 at its
+  /// trailing one, and past either beyond it.
+  private func across(_ x: Double) -> Double {
+    (x - plotFrame.minX) / plotWidth
   }
+
+  /// ``across(_:)``, held to the plot.
+  private func fraction(_ x: Double) -> Double {
+    min(1, max(0, across(x)))
+  }
+
+  /// The instant at `x`, held to the window.
+  private func instant(at x: Double) -> Double {
+    window.instant(at: fraction(x))
+  }
+
+  private func onScreen(_ instant: Double) -> Double {
+    min(Double(window.end), max(Double(window.start), instant))
+  }
+
+  /// One finger: on the card it reads the plot while it is down; in full screen it moves the
+  /// crosshair, which stays, or a zoomed plot.
+  @ViewBuilder private func touchable(_ chart: some View) -> some View {
+    if isFullScreen {
+      chart.gesture(oneFinger)
+    } else {
+      chart.chartXSelection(value: $selected)
+    }
+  }
+
+  /// A tap puts the crosshair down, a drag that lands on it carries it, and any other drag moves
+  /// a zoomed plot or reads a whole one.
+  private var oneFinger: some Gesture {
+    DragGesture(minimumDistance: 0)
+      .onChanged { value in
+        // A new landing place is a new finger, should the last one's end have gone unreported.
+        if touch?.landing != value.startLocation {
+          touch = Touch(landing: value.startLocation, kind: landing(at: value.startLocation.x))
+        }
+        switch touch?.kind {
+        case .crosshair(let offset, _):
+          held = onScreen(instant(at: value.location.x) + offset)
+        case .still(let start):
+          guard hypot(value.translation.width, value.translation.height) > Self.tapSlop
+          else { return }
+          stopZooming()
+          touch?.kind = .pan(start, from: across(value.location.x))
+        case .pan(let start, let from):
+          zoom = start.scaled(
+            by: 1, from: from, to: across(value.location.x), duration: chart.duration)
+        case .spent, nil:
+          break
+        }
+      }
+      .onEnded { value in
+        if case .still = touch?.kind { held = instant(at: value.location.x) }
+        touch = nil
+      }
+  }
+
+  /// What a finger landing at `x` does: carries the crosshair it lands on, without its jumping
+  /// to the finger; pans a zoomed plot once it moves, or puts the crosshair down if it lifts
+  /// first; and on a whole plot reads it.
+  private func landing(at x: Double) -> Touch.Kind {
+    if let held, (0...1).contains(window.fraction(of: held)),
+      abs(plotFrame.minX + window.fraction(of: held) * plotWidth - x) <= Self.crosshairReach
+    {
+      return .crosshair(offset: held - instant(at: x), before: held)
+    }
+    return isZoomed ? .still(window) : .crosshair(offset: 0, before: held)
+  }
+
+  /// How far a finger moves before it is a drag rather than a tap.
+  private static let tapSlop = 10.0
+  /// How near the crosshair a finger lands to take it: half a 44-point target.
+  private static let crosshairReach = 22.0
 
   /// A slide is a pinch that does not spread, so both carry the instant under the fingers.
   private func twoFingers(_ kind: ProfileTwoFingerGesture.Kind, isEnabled: Bool = true)
@@ -405,7 +485,13 @@ struct ProfileChartPlot: View {
   {
     ProfileTwoFingerGesture(
       kind: kind, isEnabled: isEnabled,
-      began: { fingers = (window, fraction($0)) },
+      began: {
+        stopZooming()
+        fingers = (window, fraction($0))
+        // The first finger to land took the crosshair with it; a pinch puts it back.
+        if case .crosshair(_, let before) = touch?.kind { held = before }
+        touch?.kind = .spent
+      },
       changed: { x, scale in
         guard let fingers else { return }
         zoom = fingers.window.scaled(
@@ -416,6 +502,40 @@ struct ProfileChartPlot: View {
         selected = nil
       })
   }
+
+  /// Zooms about the crosshair, or the plot's middle where it is off the plot: one step, eased,
+  /// or while `holding`, on at a steady pace until ``stopZooming()`` or the end of the zoom.
+  private func magnify(zoomIn: Bool, holding: Bool) {
+    zooming?.cancel()
+    let start = window
+    let anchor = held
+    let sign = zoomIn ? 1.0 : -1.0
+    zooming = Task {
+      let clock = ContinuousClock()
+      let began = clock.now
+      while !Task.isCancelled {
+        let seconds = (clock.now - began) / .seconds(1)
+        let progress = min(1, seconds / Self.stepDuration)
+        // In doublings of the magnification: one a step, eased out, and one a second held.
+        let doublings = holding ? seconds : 1 - pow(1 - progress, 3)
+        let next = start.zoomed(
+          by: pow(2, sign * doublings), about: anchor, duration: chart.duration)
+        zoom = next
+        let more =
+          zoomIn
+          ? next.canZoomIn(duration: chart.duration) : next.isZoomed(duration: chart.duration)
+        if !more || (!holding && progress == 1) { return }
+        try? await Task.sleep(for: .milliseconds(16))
+      }
+    }
+  }
+
+  private func stopZooming() {
+    zooming?.cancel()
+    zooming = nil
+  }
+
+  private static let stepDuration = 0.3
 
   // MARK: Geometry
 
@@ -477,6 +597,23 @@ struct ProfileChartPlot: View {
     let y: Double
     let text: String
     let under: String?
+  }
+
+  /// A finger on the full screen's plot, and what it does from where it landed.
+  private struct Touch {
+    enum Kind {
+      /// Carrying the crosshair, `offset` milliseconds from the finger, from where it stood.
+      case crosshair(offset: Double, before: Double?)
+      /// On a zoomed plot, not yet moved: a tap so far.
+      case still(ProfileTimeWindow)
+      /// Moving the window it landed on, the instant `from` of the way across under the finger.
+      case pan(ProfileTimeWindow, from: Double)
+      /// Joined by a second finger, which has the plot until both lift.
+      case spent
+    }
+
+    let landing: CGPoint
+    var kind: Kind
   }
 }
 
