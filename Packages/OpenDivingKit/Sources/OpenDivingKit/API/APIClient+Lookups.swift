@@ -49,6 +49,27 @@ extension APIClient {
       itemsPerPage: itemsPerPage)
   }
 
+  /// `GET /contacts/lookup` with the listings that follow the diver's contacts: those near `near`
+  /// first, and with `listingsOnly` the listings alone, which is refused without a search.
+  public func lookupContactsAndListings(
+    search: String, until: DiveTimestamp? = nil, near: DeviceLocation? = nil,
+    listingsOnly: Bool = false, page: Int, itemsPerPage: Int = listPageSize
+  ) async throws -> ContactLookupPage {
+    var extra: [URLQueryItem] = []
+    if let near {
+      extra.append(URLQueryItem(name: "latitude", value: String(near.latitude)))
+      extra.append(URLQueryItem(name: "longitude", value: String(near.longitude)))
+    }
+    if listingsOnly { extra.append(URLQueryItem(name: "listings_only", value: "true")) }
+    return try await authorizedDecoded(
+      ContactLookupPage.self,
+      Call(
+        path: "contacts/lookup",
+        query: Self.lookupQuery(
+          search: search, until: until, uuids: [], page: page, itemsPerPage: itemsPerPage)
+          + extra))
+  }
+
   /// `GET /contacts/lookup`.
   public func lookupContacts(
     search: String? = nil, until: DiveTimestamp? = nil, page: Int,
@@ -180,15 +201,23 @@ extension APIClient {
     _ path: String, search: String?, until: DiveTimestamp?, uuids: [UUID] = [], page: Int,
     itemsPerPage: Int, extra: [URLQueryItem] = []
   ) async throws -> PaginatedListResponse<Item> {
-    var items = Self.paging(page, itemsPerPage)
+    let items = Self.lookupQuery(
+      search: search, until: until, uuids: uuids, page: page, itemsPerPage: itemsPerPage)
+    return try await authorizedDecoded(
+      PaginatedListResponse<Item>.self, Call(path: path, query: items + extra))
+  }
+
+  private static func lookupQuery(
+    search: String?, until: DiveTimestamp?, uuids: [UUID], page: Int, itemsPerPage: Int
+  ) -> [URLQueryItem] {
+    var items = paging(page, itemsPerPage)
     if let search, !search.isEmpty {
       items.append(URLQueryItem(name: "search", value: search))
     }
     if let until {
       items.append(URLQueryItem(name: "until", value: until.wireValue))
     }
-    items += uuids.map { URLQueryItem(name: "uuid", value: Self.wire($0)) }
-    return try await authorizedDecoded(
-      PaginatedListResponse<Item>.self, Call(path: path, query: items + extra))
+    items += uuids.map { URLQueryItem(name: "uuid", value: wire($0)) }
+    return items
   }
 }

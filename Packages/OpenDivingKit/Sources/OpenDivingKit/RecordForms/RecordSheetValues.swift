@@ -201,7 +201,8 @@ extension ContactFormValues: RecordSheetValues {
       city: address?.city ?? "",
       postcode: address?.postcode ?? "", region: address?.region ?? "",
       country: address?.country ?? "", latitude: CoordinateEntry.text(body.latitude),
-      longitude: CoordinateEntry.text(body.longitude), notes: body.notes)
+      longitude: CoordinateEntry.text(body.longitude), notes: body.notes,
+      externalIds: body.externalIds ?? [])
   }
 }
 

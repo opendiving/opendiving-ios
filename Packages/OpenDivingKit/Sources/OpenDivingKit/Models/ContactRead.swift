@@ -17,6 +17,8 @@ public struct ContactRead: Codable, Hashable, Sendable, Identifiable {
   /// A whole pair or neither.
   public let latitude: Double?
   public let longitude: Double?
+  /// Where it was saved from a listing, its OpenStreetMap entry.
+  public let externalIds: [ExternalIdRead]
   public let userUuid: UUID
   public let createdAt: DiveTimestamp
 
@@ -32,6 +34,7 @@ public struct ContactRead: Codable, Hashable, Sendable, Identifiable {
     address = try c.decodeIfPresent(ContactAddressRead.self, forKey: .address)
     latitude = try c.decodeIfPresent(Double.self, forKey: .latitude)
     longitude = try c.decodeIfPresent(Double.self, forKey: .longitude)
+    externalIds = try c.decodeIfPresent([ExternalIdRead].self, forKey: .externalIds) ?? []
     userUuid = try c.decode(UUID.self, forKey: .userUuid)
     createdAt = try c.decode(DiveTimestamp.self, forKey: .createdAt)
   }

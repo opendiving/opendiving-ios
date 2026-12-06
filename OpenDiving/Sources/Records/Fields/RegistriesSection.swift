@@ -1,9 +1,9 @@
 import OpenDivingKit
 import SwiftUI
 
-/// A site's entries in other registries, which can be taken off and never typed; no section for a
-/// site with none.
-struct SiteRegistriesSection: View {
+/// A site's or a contact's entries in other registries, which can be taken off and never typed;
+/// no section for a record with none.
+struct RegistriesSection: View {
   @Binding var entries: [ExternalIdWrite]
 
   var body: some View {
@@ -25,6 +25,6 @@ struct SiteRegistriesSection: View {
     ExternalIdWrite(registry: "openstreetmap", identifier: "node/255316037")
   ]
   Form {
-    SiteRegistriesSection(entries: $entries)
+    RegistriesSection(entries: $entries)
   }
 }
