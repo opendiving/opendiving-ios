@@ -96,16 +96,40 @@ struct DiveDetailContentTests {
   @Test func profileOffersEachChartedRecordingPrimaryFirst() throws {
     let profile = try #require(content(try dive("dive-two-recordings")).profile)
     #expect(profile.cylinderLabels == [1, 2])
-    #expect(
-      profile.recordings.map(\.label) == [
-        "Suunto Ocean · 000000000000 (My Computer)", "Shearwater Perdix 2",
-      ])
+    #expect(profile.recordings.map(\.computer.name) == ["Suunto Ocean", "Perdix 2"])
+    #expect(profile.recordings.map(\.computer.initials) == ["SO", "P2"])
+    #expect(profile.recordings.map(\.computer.position) == [0, 1])
+    #expect(profile.recordings.map(\.start) == [0, 69_500])
     #expect(
       profile.recordings.map(\.description) == [
         "359 depth samples recorded by the dive computer, 1 marker.",
         "359 depth samples recorded by the dive computer, a heart rate peaking at 107 bpm and"
           + " averaging 77 bpm.",
       ])
+    #expect(
+      profile.notes == [
+        "Suunto Ocean: 359 depth samples recorded by the dive computer, 1 marker.",
+        "Perdix 2: 359 depth samples recorded by the dive computer, a heart rate peaking at"
+          + " 107 bpm and averaging 77 bpm.",
+      ])
+  }
+
+  /// A recording the server could not place starts the axis, and two computers of one model
+  /// are told apart by their place.
+  @Test func profileNamesTwoOfOneModelApartAndStartsTheUnplacedAtZero() throws {
+    var object =
+      try JSONSerialization.jsonObject(with: KitFixture.data("dive-two-recordings"))
+      as? [String: Any] ?? [:]
+    var recordings = object["recordings"] as? [[String: Any]] ?? []
+    recordings[1]["device"] = recordings[0]["device"]
+    recordings[1]["start_on_dive_axis"] = NSNull()
+    object["recordings"] = recordings
+    let read = try APICoding.decoder().decode(
+      DiveReadWithMixtures.self, from: JSONSerialization.data(withJSONObject: object))
+    let profile = try #require(content(read).profile)
+    #expect(profile.recordings.map(\.computer.name) == ["Suunto Ocean", "Suunto Ocean (2)"])
+    #expect(profile.recordings.map(\.computer.initials) == ["SO", "SO·2"])
+    #expect(profile.recordings.map(\.start) == [0, 0])
   }
 
   @Test func profileIsAbsentWithoutAProfile() throws {
@@ -127,7 +151,8 @@ struct DiveDetailContentTests {
     let read = try APICoding.decoder().decode(
       DiveReadWithMixtures.self, from: JSONSerialization.data(withJSONObject: object))
     let charted = try #require(content(read).profile?.recordings.first)
-    #expect(charted.label == "Dive computer · Recording 1")
+    #expect(charted.computer.name == "Dive computer")
+    #expect(charted.computer.initials == "DC")
     #expect(
       charted.description
         == "3,600 depth samples recorded by the dive computer, 2 markers, a deco ceiling to 3.2 m.")

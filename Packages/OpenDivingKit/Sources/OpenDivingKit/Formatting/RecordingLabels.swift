@@ -33,6 +33,21 @@ public enum RecordingLabels {
     return label.isEmpty ? nil : label
   }
 
+  /// The device in a word or two — its model, which a computer's own exports and the phone's
+  /// download spell as the Dive Computers page names it (`Perdix 3`, `Suunto Ocean`), else
+  /// the name its owner gave it, else its brand — or nil when it carries none of them.
+  public static func shortDevice(brand: String?, model: String?, name: String?) -> String? {
+    nonBlank(model) ?? nonBlank(name) ?? nonBlank(brand)
+  }
+
+  /// `P3` for *Perdix 3* and `SO` for *Suunto Ocean*: each of the first three words' first
+  /// character, or a single word's first two.
+  public static func initials(_ name: String) -> String {
+    let words = name.split(whereSeparator: \.isWhitespace)
+    guard words.count > 1 else { return String(name.prefix(2)) }
+    return String(words.prefix(3).compactMap(\.first)).uppercased()
+  }
+
   /// What the device was set to — `Open circuit · Bühlmann GF 30/85 · salinity EN13319`
   /// — or nil where the source recorded none of it. The deco model's own name wins over
   /// its family's; the gradient factors attach to it only as a pair; a conservatism of

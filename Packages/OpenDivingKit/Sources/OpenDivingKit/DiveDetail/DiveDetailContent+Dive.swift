@@ -81,16 +81,26 @@ extension DiveDetailContent {
   static func profile(
     _ dive: DiveReadWithMixtures, recordings: [RecordingRead], units: UnitPreferences
   ) -> Profile? {
-    let charted = recordings.compactMap { recording -> Profile.ChartedRecording? in
-      guard let info = recording.profile else { return nil }
-      let device = recording.device.flatMap {
-        RecordingLabels.device(brand: $0.brand, model: $0.model, serial: $0.serial, name: $0.name)
-      }
-      return Profile.ChartedRecording(
+    let profiled = recordings.compactMap { recording in
+      recording.profile.map { (recording, $0) }
+    }
+    let names = profiled.map { recording, _ in
+      recording.device.flatMap {
+        RecordingLabels.shortDevice(brand: $0.brand, model: $0.model, name: $0.name)
+      } ?? RecordingLabels.unnamedDevice
+    }
+    let charted = profiled.enumerated().map { index, entry in
+      let (recording, info) = entry
+      let name = names[index]
+      // Two computers of one model, as a diver carrying a spare has, are told apart by place.
+      let earlier = names[..<index].filter { $0 == name }.count
+      let computer = ProfileComputer(
         id: recording.uuid,
-        label: device
-          ?? RecordingLabels.unnamedDevice + " · "
-          + DiveDetailText.recordingLabel(ordinal: recording.ordinal),
+        name: earlier == 0 ? name : "\(name) (\(earlier + 1))",
+        initials: RecordingLabels.initials(name) + (earlier == 0 ? "" : "·\(earlier + 1)"),
+        position: index)
+      return Profile.ChartedRecording(
+        computer: computer, start: recording.startOnDiveAxis ?? 0,
         description: profileDescription(info, units: units))
     }
     guard !charted.isEmpty else { return nil }

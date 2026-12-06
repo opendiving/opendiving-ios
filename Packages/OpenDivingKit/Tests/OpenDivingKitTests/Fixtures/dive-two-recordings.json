@@ -161,6 +161,7 @@
       },
       "salinity": null,
       "started_at": "2021-04-04T10:04:00.5+02:00",
+      "start_on_dive_axis": 0,
       "clock_ahead": 0,
       "files": [
         {
@@ -236,6 +237,7 @@
       },
       "salinity": "en13319",
       "started_at": "2021-04-04T10:05:10",
+      "start_on_dive_axis": 69500,
       "clock_ahead": 0,
       "files": [],
       "profile": {

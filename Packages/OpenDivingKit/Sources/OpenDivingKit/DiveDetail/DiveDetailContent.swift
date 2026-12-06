@@ -23,8 +23,8 @@ public struct DiveDetailContent: Hashable, Sendable {
   public var environment: [Figure]
   public var recordings: [Recording]
 
-  /// The profile card: one chart, and a switcher across the recordings that carry a
-  /// profile when there is more than one.
+  /// The profile card: one chart of every recording that carries a profile, on the time
+  /// axis they share.
   public struct Profile: Hashable, Sendable {
     /// Each mixture's `gas_number`, in the Tanks card's order, for the chart's legend.
     public var cylinderLabels: [Int?]
@@ -32,12 +32,28 @@ public struct DiveDetailContent: Hashable, Sendable {
     public var recordings: [ChartedRecording]
 
     public struct ChartedRecording: Hashable, Sendable, Identifiable {
-      public var id: UUID
-      /// What the switcher calls it: the device, or `Dive computer · Recording 2`.
-      public var label: String
+      public var computer: ProfileComputer
+      /// Where its samples start on the dive's shared axis, in milliseconds; 0 for one the
+      /// server could not place, which is charted from the axis's start.
+      public var start: Int
       /// `3,600 depth samples recorded by the dive computer, 2 markers, a deco ceiling to
       /// 3.2 m.`, from the summary the dive already carries.
       public var description: String
+
+      public var id: UUID { computer.id }
+
+      public init(computer: ProfileComputer, start: Int, description: String) {
+        self.computer = computer
+        self.start = start
+        self.description = description
+      }
+    }
+
+    /// What each computer recorded, a line each, led by its name where there is more than
+    /// one.
+    public var notes: [String] {
+      guard recordings.count > 1 else { return recordings.map(\.description) }
+      return recordings.map { $0.computer.name + ": " + $0.description }
     }
   }
 

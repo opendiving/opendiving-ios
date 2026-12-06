@@ -566,12 +566,14 @@ showing and saving. A trip part's place is a name first, so a pin nothing names 
 there, and with no network a part gets no location; a site keeps its coordinates either way.
 Rejected: falling back to the coordinates as a part's name, which reads as a place and is not one.
 
-## One finger reads the profile, two move it
+## One finger reads the card's profile, and pans the full screen's off its crosshair
 
-The readout follows one finger at any zoom, and two fingers pinch or slide the window. The web's
-drag pans a zoomed plot unless it lands on the crosshair, which relies on a crosshair that stays
-after the finger lifts. `chartXSelection` clears it on lift, so there is nothing to land on, and a
-drag that panned would leave a zoomed plot with no drag to read it by.
+Two fingers pinch or slide the window everywhere. On the card one finger reads the profile at any
+zoom: `chartXSelection` clears the crosshair on lift, so there is nothing to land on, and a drag
+that panned would leave a zoomed plot with no drag to read it by. The full screen keeps its
+crosshair after the finger lifts, so it follows the web: a tap puts the crosshair down, a drag that
+lands on it carries it, and any other drag pans a zoomed plot, or reads a whole one, which has
+nothing to pan.
 
 ## The accent is always given, never left to the default tint
 
