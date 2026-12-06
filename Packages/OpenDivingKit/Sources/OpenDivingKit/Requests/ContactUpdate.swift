@@ -15,6 +15,8 @@ public struct ContactUpdate: Codable, Hashable, Sendable {
   public var latitude: Patch<Double>
   public var longitude: Patch<Double>
   public var address: Patch<ContactAddressWrite>
+  /// Replaces the contact's entries whole, an empty list included; never sent as null.
+  public var externalIds: [ExternalIdWrite]?
 
   /// An update that changes nothing; set what changed.
   public init() {

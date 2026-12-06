@@ -7,5 +7,19 @@
     },
     { "uuid": "01a14b2e-0c3d-7a10-9f00-2b2b3c4d5e6f", "name": "Harbour Club", "address": null }
   ],
-  "total_count": 2, "has_more": false, "page": 1, "items_per_page": 50
+  "total_count": 2, "has_more": false, "page": 1, "items_per_page": 50,
+  "listings": [
+    {
+      "name": "Example Divers Dahab",
+      "roles": ["dive_center", "school"],
+      "phone": "+20 69 000 0001",
+      "email": null,
+      "links": [{ "url": "https://divers.example.org", "label": null }],
+      "address": { "street": "Mashraba Street 4", "city": "Dahab", "postcode": null, "region": "South Sinai", "country": "Egypt" },
+      "latitude": 28.4931,
+      "longitude": 34.5184,
+      "external_ids": [{ "registry": "openstreetmap", "identifier": "node/33755515" }],
+      "attribution": "[Data © OpenStreetMap contributors, ODbL 1.0.](https://osm.org/copyright)"
+    }
+  ]
 }

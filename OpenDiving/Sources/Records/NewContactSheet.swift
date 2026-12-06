@@ -27,20 +27,29 @@ struct NewContactSheet: View {
       model: RecordSheetModel(
         outbox: OutboxModel(session: session), values: ContactFormValues(roles: roles),
         failedItem: failedItem),
-      map: MapStyleModel(session: session), onCreated: onCreated)
+      map: MapStyleModel(session: session), hostRoles: failedItem == nil ? roles : [],
+      onCreated: onCreated)
   }
 }
 
 /// The contact form, in the web's dialog's sheet or pushed as a screen of its own, which a
-/// contact has in place of a page and so offers its delete too.
+/// contact has in place of a page and so offers its delete too. Its name field offers listings,
+/// online, and a pick puts what the listing holds into the form over what was there.
 struct ContactSheetForm: View {
   @State var model: RecordSheetModel<ContactFormValues>
   @State var map: MapStyleModel
   var isPushed = false
+  /// The roles the host opened the form with, which stay ticked beside a listing's.
+  var hostRoles: [String] = []
   let onCreated: (RecordRef) -> Void
   var onDeleted: () -> Void = {}
 
+  @Environment(Session.self) private var session
   @State private var mapOpen = false
+  @State private var listings: [ContactListing] = []
+  /// The name the form opened on, or the last listing picked, which offers nothing: only what
+  /// the diver types is searched.
+  @State private var quietName: String?
 
   var body: some View {
     RecordSheetForm(
@@ -52,6 +61,9 @@ struct ContactSheetForm: View {
         TextBox(
           label: "Name *", placeholder: "e.g. Blue Ocean Dive Center", text: $model.values.name,
           message: model.message("name"))
+      }
+      if !listings.isEmpty {
+        ListingRows(listings: listings, take: take)
       }
       Section("Roles") {
         ForEach(FormVocabulary.contactRoles, id: \.self) { role in
@@ -110,6 +122,7 @@ struct ContactSheetForm: View {
           }
         }
       }
+      RegistriesSection(entries: $model.values.externalIds)
       Section {
         NotesField(
           placeholder: "Opening hours, who to ask for, what to bring...", text: $model.values.notes,
@@ -117,6 +130,23 @@ struct ContactSheetForm: View {
       }
     }
     .showsMapStyle(map)
+    .task(id: model.values.name) {
+      let name = model.values.name
+      if quietName == nil { quietName = name }
+      guard name != quietName else {
+        listings = []
+        return
+      }
+      try? await Task.sleep(for: .milliseconds(300))
+      guard !Task.isCancelled else { return }
+      listings = await ContactListings.search(name, session: session)
+    }
+  }
+
+  private func take(_ listing: ContactListing) {
+    model.values.take(listing, keeping: hostRoles)
+    quietName = model.values.name
+    listings = []
   }
 
   private func ticked(_ role: String) -> Binding<Bool> {

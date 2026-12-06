@@ -60,7 +60,7 @@ private struct ChangeFields: View {
       } header: {
         FormSectionHeader(group: .location)
       }
-      SiteRegistriesSection(entries: $model.values.externalIds)
+      RegistriesSection(entries: $model.values.externalIds)
       SiteDepthSection(
         values: $model.values, units: units, invalid: $invalid,
         message: { model.message($0) })

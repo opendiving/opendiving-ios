@@ -214,7 +214,8 @@ private struct TripPartSection: View {
       RecordPicker(
         label: "Accommodation", placeholder: "Select accommodation...",
         searchPrompt: "Search accommodation...",
-        addLabel: "Add accommodation...", rows: contacts, selection: $part.accommodation
+        addLabel: "Add accommodation...", rows: contacts, selection: $part.accommodation,
+        listingRoles: ["accommodation"]
       ) { made in
         NewContactSheet(roles: ["accommodation"], onCreated: made)
       }

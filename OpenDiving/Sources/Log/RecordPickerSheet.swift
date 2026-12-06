@@ -18,7 +18,8 @@ struct RecordPickerSheet: View {
     PickerSheet(
       title: picker.sheetPrompt, searchPrompt: picker.searchPrompt,
       rows: { model.rows(picker, matching: $0, tank: tank) },
-      search: { await model.searchServer(picker, matching: $0, tank: tank) },
+      search: { await model.search(picker, matching: $0, tank: tank) },
+      addListing: picker == .contact ? { model.add($0) } : nil,
       emptySentence: { model.emptySentence(picker, matching: $0, tank: tank) },
       current: current, picksSeveral: picksSeveral, onSubmitText: onSubmitText,
       onChoose: { model.remember($0) },

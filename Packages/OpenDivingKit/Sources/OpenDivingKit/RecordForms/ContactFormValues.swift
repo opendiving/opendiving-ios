@@ -18,6 +18,9 @@ public struct ContactFormValues: Codable, Hashable, Sendable {
   public var latitude: String
   public var longitude: String
   public var notes: String
+  /// Its OpenStreetMap entry, which only a listing's pick puts here and the diver can only take
+  /// off.
+  public var externalIds: [ExternalIdWrite]
 
   /// `roles` is the host's suggestion — the dive form's dive-centre picker opens it with
   /// ``diveCenterRoles`` — and `name` what was typed into the picker before *Add*.
@@ -25,7 +28,7 @@ public struct ContactFormValues: Codable, Hashable, Sendable {
     name: String = "", roles: [String] = [], phone: String = "", email: String = "",
     links: [WebLinkRow] = [], street: String = "", city: String = "", postcode: String = "",
     region: String = "", country: String = "", latitude: String = "", longitude: String = "",
-    notes: String = ""
+    notes: String = "", externalIds: [ExternalIdWrite] = []
   ) {
     self.name = name
     self.roles = roles
@@ -40,6 +43,7 @@ public struct ContactFormValues: Codable, Hashable, Sendable {
     self.latitude = latitude
     self.longitude = longitude
     self.notes = notes
+    self.externalIds = externalIds
   }
 
   /// The roles a contact created from a dive's dive-centre picker starts with.
@@ -88,7 +92,8 @@ public struct ContactFormValues: Codable, Hashable, Sendable {
       name: name.trimmedOfWhitespace, phone: FormText.trimmedOrNil(phone),
       latitude: CoordinateEntry.value(latitude), longitude: CoordinateEntry.value(longitude),
       notes: notes, roles: roles, email: FormText.trimmedOrNil(email),
-      links: WebLinkRow.sent(links), address: address)
+      links: WebLinkRow.sent(links), address: address,
+      externalIds: externalIds.isEmpty ? nil : externalIds)
   }
 }
 
@@ -102,7 +107,10 @@ extension ContactFormValues {
       street: address?.street ?? "", city: address?.city ?? "",
       postcode: address?.postcode ?? "", region: address?.region ?? "",
       country: address?.country ?? "", latitude: CoordinateEntry.text(contact.latitude),
-      longitude: CoordinateEntry.text(contact.longitude), notes: contact.notes)
+      longitude: CoordinateEntry.text(contact.longitude), notes: contact.notes,
+      externalIds: contact.externalIds.map {
+        ExternalIdWrite(registry: $0.registry, identifier: $0.identifier)
+      })
   }
 
   /// `PATCH /contact/{uuid}`'s body: what differs from the values the form opened on. The
@@ -118,6 +126,7 @@ extension ContactFormValues {
     update.email = .change(from: before.email, to: now.email)
     if now.links != before.links { update.links = now.links ?? [] }
     update.address = .change(from: before.address, to: now.address)
+    if now.externalIds != before.externalIds { update.externalIds = now.externalIds ?? [] }
     if now.latitude != before.latitude || now.longitude != before.longitude {
       update.latitude = now.latitude.map(Patch.value) ?? .null
       update.longitude = now.longitude.map(Patch.value) ?? .null
@@ -134,6 +143,7 @@ extension ContactFormValues {
     next.phone = update.phone.applied(to: phone) ?? ""
     next.email = update.email.applied(to: email) ?? ""
     if let links = update.links { next.links = WebLinkRow.rows(links) }
+    if let externalIds = update.externalIds { next.externalIds = externalIds }
     if update.address != .absent {
       let address = update.address.applied(to: nil)
       next.street = address?.street ?? ""
@@ -147,6 +157,38 @@ extension ContactFormValues {
       next.longitude = CoordinateEntry.text(update.longitude.applied(to: nil))
     }
     return next
+  }
+}
+
+extension ContactFormValues {
+  /// A listing picked in the name field: every member it holds replaces the form's, an address
+  /// or a position whole, and what it does not hold stays as typed. The notes are never touched.
+  /// `hostRoles`, the roles the form was opened with, stay ticked beside the listing's.
+  public mutating func take(_ listing: ContactListing, keeping hostRoles: [String] = []) {
+    name = listing.name
+    if !listing.roles.isEmpty {
+      let joined = listing.roles + hostRoles
+      var order = FormVocabulary.contactRoles.filter(joined.contains)
+      for role in joined where !order.contains(role) { order.append(role) }
+      roles = order
+    }
+    if let phone = listing.phone, !phone.isEmpty { self.phone = phone }
+    if let email = listing.email, !email.isEmpty { self.email = email }
+    if !listing.links.isEmpty { links = WebLinkRow.rows(listing.links) }
+    if let address = listing.address {
+      street = address.street ?? ""
+      city = address.city ?? ""
+      postcode = address.postcode ?? ""
+      region = address.region ?? ""
+      country = address.country
+    }
+    latitude = CoordinateEntry.text(listing.latitude)
+    longitude = CoordinateEntry.text(listing.longitude)
+    if !listing.externalIds.isEmpty {
+      externalIds = listing.externalIds.map {
+        ExternalIdWrite(registry: $0.registry, identifier: $0.identifier)
+      }
+    }
   }
 }
 

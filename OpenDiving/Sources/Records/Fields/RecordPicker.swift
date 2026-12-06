@@ -12,9 +12,13 @@ struct RecordPicker<Row: LookupRow, NewSheet: View>: View {
   @Binding var selection: RecordRef?
   /// On one line, as a select is, for a value short enough to sit beside its label.
   var isInline = false
+  /// A contact picker's: the roles a listing picked here is made a contact with, beside its own.
+  /// Nil offers no listings.
+  var listingRoles: [String]?
   /// The sheet that makes a new record, handed what to do with its ref.
   let newSheet: (@escaping (RecordRef) -> Void) -> NewSheet
 
+  @Environment(Session.self) private var session
   @State private var picking = false
 
   var body: some View {
@@ -31,8 +35,14 @@ struct RecordPicker<Row: LookupRow, NewSheet: View>: View {
     .sheet(isPresented: $picking) {
       PickerSheet(
         title: placeholder, searchPrompt: searchPrompt,
-        rows: { LookupsModel.matching(rows, $0).map(FormPickerRow.init) }, current: selection,
-        addLabel: addLabel, addSheet: newSheet, onPick: { selection = $0 })
+        rows: { LookupsModel.matching(rows, $0).map(FormPickerRow.init) },
+        search: listingRoles.map { _ in
+          { PickerFound(listings: await ContactListings.search($0, session: session)) }
+        },
+        addListing: listingRoles.map { roles in
+          { ContactListings.add($0, roles: roles, to: OutboxModel(session: session)) }
+        },
+        current: selection, addLabel: addLabel, addSheet: newSheet, onPick: { selection = $0 })
     }
   }
 
@@ -55,4 +65,5 @@ struct RecordPicker<Row: LookupRow, NewSheet: View>: View {
       ) { _ in Text("New") }
     }
   }
+  .environment(Session.stub(transport: StubTransport(routes: [:])))
 }

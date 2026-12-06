@@ -61,7 +61,8 @@ struct TrainingFields<Leading: View, BesideAgency: View>: View {
       RecordPicker(
         label: "Dive center", placeholder: "Select a dive center...",
         searchPrompt: FormPicker.contact.searchPrompt,
-        addLabel: "Add dive center...", rows: lookups.contacts, selection: $contact
+        addLabel: "Add dive center...", rows: lookups.contacts, selection: $contact,
+        listingRoles: ["school"]
       ) { made in
         NewContactSheet(roles: ["school"], onCreated: made)
       }

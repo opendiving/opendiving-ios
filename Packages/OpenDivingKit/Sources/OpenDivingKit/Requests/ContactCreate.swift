@@ -13,11 +13,13 @@ public struct ContactCreate: Codable, Hashable, Sendable {
   /// installed, so none is expected.
   public var links: [WebLink]?
   public var address: ContactAddressWrite?
+  /// Nil sends none, so only an api that keeps a contact's entries is sent any.
+  public var externalIds: [ExternalIdWrite]?
 
   public init(
     name: String, phone: String? = nil, latitude: Double? = nil, longitude: Double? = nil,
     notes: String = "", roles: [String] = [], email: String? = nil, links: [WebLink]? = nil,
-    address: ContactAddressWrite? = nil
+    address: ContactAddressWrite? = nil, externalIds: [ExternalIdWrite]? = nil
   ) {
     self.name = name
     self.phone = phone
@@ -28,6 +30,7 @@ public struct ContactCreate: Codable, Hashable, Sendable {
     self.email = email
     self.links = links
     self.address = address
+    self.externalIds = externalIds
   }
 }
 

@@ -194,13 +194,7 @@ public struct ContactLookupItem: LookupRow {
   }
 
   public var title: String { name }
-  /// The city and the country, the parts that tell two dive centres of one name apart.
-  public var subtitle: String? {
-    guard let address else { return nil }
-    let parts = [address.city, address.country].compactMap { $0?.trimmedOfWhitespace }
-      .filter { !$0.isEmpty }
-    return parts.isEmpty ? nil : parts.joined(separator: ", ")
-  }
+  public var subtitle: String? { address?.townAndCountry }
 
   public mutating func rewriteRefs(_ rewrite: (RecordRef) -> RecordRef?) {
     ref = rewrite(ref) ?? ref

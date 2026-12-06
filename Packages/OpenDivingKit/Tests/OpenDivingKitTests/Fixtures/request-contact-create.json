@@ -16,5 +16,6 @@
     "postcode": "46617",
     "region": "South Sinai",
     "country": "Egypt"
-  }
+  },
+  "external_ids": [{ "registry": "openstreetmap", "identifier": "node/33755515" }]
 }

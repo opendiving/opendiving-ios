@@ -7,5 +7,6 @@
   "notes": "Nitrox on site.",
   "latitude": null,
   "longitude": null,
-  "address": { "city": "Dahab", "country": "Egypt" }
+  "address": { "city": "Dahab", "country": "Egypt" },
+  "external_ids": []
 }

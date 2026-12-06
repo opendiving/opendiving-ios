@@ -24,11 +24,20 @@ extension DiveFormModel {
   public func searchServer(_ picker: FormPicker, matching text: String, tank: Int? = nil) async
     -> [FormPickerRow]
   {
+    await search(picker, matching: text, tank: tank).rows
+  }
+
+  /// ``searchServer(_:matching:tank:)``'s rows, and in the dive-centre picker the listings that
+  /// follow them, those near the dive's first site first.
+  public func search(_ picker: FormPicker, matching text: String, tank: Int? = nil) async
+    -> PickerFound
+  {
     let search = text.trimmedOfWhitespace
-    guard isOnline, let client = session.client, !search.isEmpty else { return [] }
+    guard isOnline, let client = session.client, !search.isEmpty else { return PickerFound() }
     let until = values.startTime
     let size = Self.searchPageSize
     let found: [FormPickerRow]
+    var listings: [ContactListing] = []
     do {
       switch picker {
       case .course:
@@ -40,9 +49,10 @@ extension DiveFormModel {
           search: search, until: until, page: 1, itemsPerPage: size
         ).data.map(FormPickerRow.init)
       case .contact:
-        found = try await client.lookupContacts(
-          search: search, until: until, page: 1, itemsPerPage: size
-        ).data.map(FormPickerRow.init)
+        let page = try await client.lookupContactsAndListings(
+          search: search, until: until, near: firstSitePosition, page: 1, itemsPerPage: size)
+        found = page.data.map(FormPickerRow.init)
+        listings = page.listings
       case .diveSites:
         let sites = try await client.lookupDiveSites(
           search: search, until: until, page: 1, itemsPerPage: size
@@ -62,13 +72,25 @@ extension DiveFormModel {
         found = items.map { FormPickerRow(gear: $0) }
       }
     } catch {
-      return []
+      return PickerFound()
     }
     remember(found)
     if picker == .people { rememberPeople(found.map(\.ref)) }
     let shown = Set(rows(picker, matching: search, tank: tank).map(\.ref))
     let excluded = self.excluded(picker, tank: tank)
-    return found.filter { !shown.contains($0.ref) && !excluded.contains($0.ref) }
+    return PickerFound(
+      rows: found.filter { !shown.contains($0.ref) && !excluded.contains($0.ref) },
+      listings: listings)
+  }
+
+  /// Where the dive's first site is, which the dive-centre picker's listings are ordered near.
+  var firstSitePosition: DeviceLocation? {
+    guard let ref = values.diveSites.first else { return nil }
+    let site =
+      lookups.diveSites.first { $0.ref == ref } ?? sitesFound[ref]
+      ?? lookups.namedSites.first { $0.ref == ref }
+    guard let latitude = site?.latitude, let longitude = site?.longitude else { return nil }
+    return DeviceLocation(latitude: latitude, longitude: longitude)
   }
 
   /// What the picker says when it offers nothing for `text`, the web's sentences.
@@ -185,6 +207,15 @@ extension DiveFormModel {
   public func setCourse(_ ref: RecordRef?) { change { $0.course = ref } }
   public func setTrip(_ ref: RecordRef?) { change { $0.trip = ref } }
   public func setContact(_ ref: RecordRef?) { change { $0.contact = ref } }
+
+  /// A listing picked in the dive-centre picker: queued as a new contact with the dive-centre
+  /// role beside its own, and named, so the picker can hold it at once.
+  public func add(_ listing: ContactListing) -> Result<FormPickerRow, ListingRefused> {
+    let added = ContactListings.add(
+      listing, roles: ContactFormValues.diveCenterRoles, to: outbox)
+    if case .success(let row) = added { remember(row) }
+    return added
+  }
 
   /// Adds a site after the others: the first is the primary. A Commons record off the diver's
   /// list stays nameable once the form is gone: no lookup of theirs lists it until the dive lands.

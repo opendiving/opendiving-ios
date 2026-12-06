@@ -110,3 +110,15 @@ public struct SpeciesPick: Hashable, Sendable, Identifiable {
       attribution: suggestion.attribution.isEmpty ? nil : suggestion.attribution)
   }
 }
+
+/// What a picker's search found on the server: the diver's records the phone's rows do not
+/// already offer, and the listings a contact picker offers after them.
+public struct PickerFound: Hashable, Sendable {
+  public var rows: [FormPickerRow]
+  public var listings: [ContactListing]
+
+  public init(rows: [FormPickerRow] = [], listings: [ContactListing] = []) {
+    self.rows = rows
+    self.listings = listings
+  }
+}
