@@ -178,11 +178,15 @@ struct ProfileSeriesGrid: View {
   private func name(_ computer: ProfileComputer) -> some View {
     let name = Text(computer.name).font(.caption)
     if isPane {
-      // On one line, shrunk to the column, so the header holds its height as the pane opens;
-      // the initials fade into the name as the column grows to room for it.
+      // On one line, so the header holds its height as the pane opens, and at the one size it
+      // settles at: `minimumScaleFactor` fits it to the full column whatever the openness, and
+      // never to a height the grid squeezes it to.
       ZStack {
         Text(computer.initials).font(.caption).opacity(1 - openness)
-        name.lineLimit(1).minimumScaleFactor(0.5).opacity(openness)
+        name.lineLimit(1).minimumScaleFactor(0.5)
+          .fixedSize(horizontal: false, vertical: true)
+          .frame(width: Self.cellWidth(openness: 1))
+          .opacity(openness)
       }
     } else {
       name.multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
