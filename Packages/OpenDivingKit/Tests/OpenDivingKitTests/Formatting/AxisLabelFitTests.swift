@@ -39,4 +39,21 @@ struct AxisLabelFitTests {
   @Test func labelsMeetingExactlyTheGapAreBothDrawn() {
     #expect(AxisLabelFit.drawn([0...13, 15...28], gap: 2) == [true, true])
   }
+
+  @Test func aRowsTopWinsOverThePlotAndThePlotOverARowsBottom() {
+    let fit = AxisLabelFit.leading(
+      rows: [(top: 0...13, bottom: 40...53)], plot: [10...23, 30...43, 60...73], gap: 2)
+    #expect(fit.rows.map(\.top) == [true])
+    #expect(fit.rows.map(\.bottom) == [false])
+    #expect(fit.plot == [false, true, true])
+  }
+
+  @Test func eachRowKeepsItsOwnTopAndBottom() {
+    let fit = AxisLabelFit.leading(
+      rows: [(top: 0...13, bottom: 20...33), (top: 50...63, bottom: 70...83)], plot: [],
+      gap: 2)
+    #expect(fit.rows.map(\.top) == [true, true])
+    #expect(fit.rows.map(\.bottom) == [true, true])
+    #expect(fit.plot.isEmpty)
+  }
 }

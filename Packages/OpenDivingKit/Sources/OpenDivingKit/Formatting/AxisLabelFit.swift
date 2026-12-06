@@ -14,4 +14,18 @@ public enum AxisLabelFit {
       return isClear
     }
   }
+
+  /// ``drawn(_:gap:)`` for a chart's leading edge, where each row under the plot has a top and a
+  /// bottom number: each row's top goes first, then the plot's numbers, given top to bottom, then
+  /// each row's bottom.
+  public static func leading(
+    rows: [(top: ClosedRange<Double>, bottom: ClosedRange<Double>)],
+    plot: [ClosedRange<Double>], gap: Double
+  ) -> (rows: [(top: Bool, bottom: Bool)], plot: [Bool]) {
+    let isDrawn = drawn(rows.map(\.top) + plot + rows.map(\.bottom), gap: gap)
+    return (
+      zip(isDrawn.prefix(rows.count), isDrawn.suffix(rows.count)).map { (top: $0, bottom: $1) },
+      Array(isDrawn.dropFirst(rows.count).prefix(plot.count))
+    )
+  }
 }

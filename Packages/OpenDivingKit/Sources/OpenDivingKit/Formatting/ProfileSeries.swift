@@ -47,4 +47,16 @@ public enum ProfileSeriesReading: Hashable, Sendable {
       self.text = text
     }
   }
+
+  /// What VoiceOver reads for the cell: `tank 1 180 bar, tank 2 no reading`, or the marker's
+  /// words.
+  public var spoken: String {
+    switch self {
+    case .values(let values):
+      values.map { value in
+        [value.cylinder, value.text ?? "no reading"].compactMap(\.self).joined(separator: " ")
+      }.joined(separator: ", ")
+    case .marker(let event): event?.text ?? "no marker near"
+    }
+  }
 }

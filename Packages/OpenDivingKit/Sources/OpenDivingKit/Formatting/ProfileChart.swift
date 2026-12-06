@@ -43,9 +43,7 @@ public struct ProfileChart: Hashable, Sendable {
     {
       let channel = series.display.channel
       return ProfileChartLine(
-        id: "\(computer)/\(key)", computer: computer,
-        label: cylinder.map { channel.label + " (" + $0 + ")" } ?? channel.label,
-        cylinder: cylinder, series: series,
+        id: "\(computer)/\(key)", computer: computer, cylinder: cylinder, series: series,
         runs: DiveProfileMath.runs(times: series.times, channel: channel), ownDomain: nil)
     }
 
@@ -70,6 +68,10 @@ public struct ProfileChart: Hashable, Sendable {
 
       let single: [(ProfileChannel, DiveProfileSeries?)] = [
         (.depth, profile.depth), (.ceiling, profile.ceiling), (.temperature, profile.temperature),
+        (.heartRate, profile.heartRate), (.ndl, profile.ndl), (.tts, profile.tts),
+        (.ppo2, profile.ppo2), (.cns, profile.cns),
+        (.surfaceGradientFactor, profile.surfaceGradientFactor),
+        (.gradientFactor, profile.gradientFactor),
       ]
       for case (let channel, let wire?) in single {
         if let series = placed(channel, wire.times, wire.values, in: recording) {
@@ -82,21 +84,6 @@ public struct ProfileChart: Hashable, Sendable {
           ? DiveProfileMath.cylinderName(gasNumber: series.gasNumber ?? 0, cylinders: cylinders)
           : nil
         raw.append(line(index, "pressure-\(cylinder)", series, cylinder: name))
-      }
-      let rowed: [ProfileChannel: DiveProfileSeries?] = [
-        .heartRate: profile.heartRate, .ndl: profile.ndl, .tts: profile.tts, .ppo2: profile.ppo2,
-        .cns: profile.cns,
-        .surfaceGradientFactor: profile.surfaceGradientFactor,
-        .gradientFactor: profile.gradientFactor,
-      ]
-      for axis in ProfileAxis.panels {
-        for channel in axis.channels {
-          if let wire = rowed[channel] ?? nil,
-            let series = placed(channel, wire.times, wire.values, in: recording)
-          {
-            raw.append(line(index, channel.rawValue, series))
-          }
-        }
       }
 
       events += profile.events
@@ -128,14 +115,7 @@ public struct ProfileChart: Hashable, Sendable {
 
     // A line with no drawable run — a ceiling of isolated samples — is not on the chart, so
     // it gets no cell, no axis, no readout row and no word in the summary either.
-    let order = Dictionary(
-      uniqueKeysWithValues: ProfileChannel.allCases.enumerated().map { ($1, $0) })
-    self.lines = raw.enumerated()
-      .filter { !$0.element.runs.segments.isEmpty }
-      .sorted {
-        (order[$0.element.channel] ?? 0, $0.offset) < (order[$1.element.channel] ?? 0, $1.offset)
-      }
-      .map(\.element)
+    self.lines = ProfileChannel.allCases.flatMap(lines).filter { !$0.runs.segments.isEmpty }
     self.events = events
   }
 
@@ -249,9 +229,6 @@ public struct ProfileChartLine: Hashable, Sendable, Identifiable {
   public var id: String
   /// Which of the chart's ``ProfileChart/computers`` recorded it.
   public var computer: Int
-  /// `Tank pressure (tank 2)` on a dive with two cylinders, the channel's own label
-  /// otherwise.
-  public var label: String
   /// `tank 2`, where the label names a cylinder.
   public var cylinder: String?
   public var series: ChannelSeries
@@ -261,6 +238,10 @@ public struct ProfileChartLine: Hashable, Sendable, Identifiable {
   var ownDomain: AxisDomain?
 
   public var channel: ProfileChannel { series.display.channel }
+
+  /// `Tank pressure (tank 2)` on a dive with two cylinders, the channel's own label
+  /// otherwise.
+  public var label: String { cylinder.map { channel.label + " (" + $0 + ")" } ?? channel.label }
 
   /// The readings that reached the picture. Everything that takes an extreme reads these,
   /// so a sample dropped from an undrawable run cannot stretch an axis or a summary.

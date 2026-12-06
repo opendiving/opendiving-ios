@@ -363,6 +363,19 @@ public struct ProfileReadoutTable: Hashable, Sendable {
   public var columns: [ProfileComputer]
   public var rows: [Row]
 
+  /// The rows in runs on the same graph, which the readout sets apart.
+  public var groups: [[Row]] {
+    var groups: [[Row]] = []
+    for row in rows {
+      if let last = groups.last?.last, last.panelIndex == row.panelIndex {
+        groups[groups.count - 1].append(row)
+      } else {
+        groups.append([row])
+      }
+    }
+    return groups
+  }
+
   public struct Row: Hashable, Sendable, Identifiable {
     public var id: String
     /// `Depth`, `Tank pressure (tank 2)`.

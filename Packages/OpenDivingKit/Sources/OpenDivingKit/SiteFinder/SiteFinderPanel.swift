@@ -49,9 +49,6 @@ public struct SiteFinderPanel: Hashable, Sendable {
     public let velocity: Double
   }
 
-  /// How far a point a second carries once let go, as a scroll view decelerates at its normal
-  /// rate of 0.998 a millisecond.
-  static let flickReach = 0.998 / (1 - 0.998) / 1000
   /// The fastest ``Release/velocity``, under the stiffness of the spring the panel settles on, so
   /// a flick let go just short of a detent does not throw the panel past it.
   public static let maxReleaseVelocity = 10.0
@@ -59,7 +56,7 @@ public struct SiteFinderPanel: Hashable, Sendable {
   /// A drag from `detent` let go `dragged` points up while moving up at `velocity` points a
   /// second.
   public func release(from detent: Detent, dragged: Double, velocity: Double) -> Release {
-    let target = settle(from: detent, predicted: dragged + velocity * Self.flickReach)
+    let target = settle(from: detent, predicted: dragged + velocity * Flick.reach)
     let left = height(target) - height(detent, dragged: dragged)
     let share = abs(left) < 1 ? 0 : velocity / left
     let limit = Self.maxReleaseVelocity

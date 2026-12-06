@@ -10,8 +10,7 @@ struct ProfileReadoutPane: View {
   let chart: ProfileChart
   @Binding var shown: Set<ProfileSeries>
   @Binding var isOpen: Bool
-  let at: Double?
-  let eventReach: Double
+  let content: ProfileSeriesGrid.Content
 
   /// How open a slide in progress holds the pane, nil between slides.
   @State private var sliding: Double?
@@ -25,14 +24,15 @@ struct ProfileReadoutPane: View {
       .frame(maxHeight: .infinity)
       .overlay(alignment: .topLeading) {
         Panel(
-          chart: chart, shown: $shown, at: at, eventReach: eventReach, openness: openness,
-          labelsWidth: labelsWidth, width: width,
+          chart: chart, shown: $shown, content: content, openness: openness, width: width,
           onLabelsLaidOut: { labelsWidth = $0 },
           toggle: { withAnimation(Self.snap) { isOpen.toggle() } }
         )
         .gesture(
           AcrossPan(
-            onChanged: { sliding = self.openness(after: $0) },
+            onChanged: {
+              sliding = PaneSlide.openness(wasOpen: isOpen, dragged: $0, span: span)
+            },
             onEnded: settle
           )
         )
@@ -43,20 +43,16 @@ struct ProfileReadoutPane: View {
 
   /// Opens or closes the pane where a slide lets go, carried on by the speed it let go at.
   private func settle(translation: Double, velocity: Double) {
-    let landing = openness(after: translation + velocity * Self.flickReach)
+    let isOpening = PaneSlide.settlesOpen(
+      wasOpen: isOpen, dragged: translation, velocity: velocity, span: span)
     withAnimation(Self.snap) {
-      isOpen = landing > 0.5
+      isOpen = isOpening
       sliding = nil
     }
   }
 
-  /// How open the pane is with its edge `translation` points from where the slide began, the
-  /// edge keeping under the finger.
-  private func openness(after translation: Double) -> Double {
-    let span = width(openness: 1) - width(openness: 0)
-    let start = isOpen ? 1.0 : 0
-    return min(1, max(0, start + translation / max(span, 1)))
-  }
+  /// How far the pane's edge moves between closed and open.
+  private var span: Double { width(openness: 1) - width(openness: 0) }
 
   /// The pane's width at `openness`: the columns at their width then, and as much of the labels
   /// and the padding before them as it shows.
@@ -72,8 +68,6 @@ struct ProfileReadoutPane: View {
   private static let padding = EdgeInsets(top: 8, leading: 10, bottom: 8, trailing: 10)
   private static let tagWidth = 20.0
   private static let snap = Animation.snappy(duration: 0.25)
-  /// How many seconds of the speed a slide lets go at count toward where it lands.
-  private static let flickReach = 0.2
 
   /// The corners of a sheet, which each system draws its own and neither names: measured, 35
   /// from iOS 26 and 10 before.
@@ -86,10 +80,8 @@ struct ProfileReadoutPane: View {
   private struct Panel: View, Animatable {
     let chart: ProfileChart
     @Binding var shown: Set<ProfileSeries>
-    let at: Double?
-    let eventReach: Double
+    let content: ProfileSeriesGrid.Content
     var openness: Double
-    let labelsWidth: Double
     let width: (Double) -> Double
     let onLabelsLaidOut: (CGFloat) -> Void
     let toggle: () -> Void
@@ -102,8 +94,8 @@ struct ProfileReadoutPane: View {
     var body: some View {
       HStack(spacing: 0) {
         ProfileSeriesScrollingGrid(
-          chart: chart, shown: $shown, content: .readings(at: at, eventReach: eventReach),
-          style: .pane(openness: openness), padding: ProfileReadoutPane.padding,
+          chart: chart, shown: $shown, content: content, style: .pane(openness: openness),
+          padding: ProfileReadoutPane.padding,
           // At its own width, which the scroll view does not hand on to it.
           hugsWidth: true, onLabelsLaidOut: onLabelsLaidOut
         )
@@ -194,7 +186,8 @@ struct ProfileReadoutPane: View {
   @Previewable @State var isOpen = false
   HStack(alignment: .top) {
     ProfileReadoutPane(
-      chart: .preview, shown: $shown, isOpen: $isOpen, at: 600_000, eventReach: 30_000)
+      chart: .preview, shown: $shown, isOpen: $isOpen,
+      content: .readings(at: 600_000, eventReach: 30_000))
     Spacer()
   }
 }

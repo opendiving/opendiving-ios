@@ -162,7 +162,7 @@ struct ProfileSeriesGrid: View {
         Image(.diveComputer)
           .font(.system(size: grow(smallIcon, fullIcon)))
         name(computer)
-        if isReading { key(computer) }
+        if isReading { ProfileComputerKey(position: computer.position) }
       }
       .frame(width: cellWidth)
       .frame(minHeight: grow(0, 44))
@@ -193,15 +193,6 @@ struct ProfileSeriesGrid: View {
     }
   }
 
-  /// The pattern a computer's lines are drawn in, as the key to which curve is whose where the
-  /// cells say what they read rather than draw it.
-  private func key(_ computer: ProfileComputer) -> some View {
-    ProfileSeriesSwatch(
-      kind: .channel(.depth), position: computer.position, color: Color(.secondaryLabel)
-    )
-    .frame(width: 28, height: 4)
-  }
-
   private var isReading: Bool {
     if case .readings = content { true } else { false }
   }
@@ -221,7 +212,7 @@ struct ProfileSeriesGrid: View {
       }
     case .readings(let at, let eventReach):
       if let reading = chart.reading(of: series, at: at, eventReach: eventReach) {
-        switchCell(series, computer: computer, isOn: isOn, value: spoken(reading)) {
+        switchCell(series, computer: computer, isOn: isOn, value: reading.spoken) {
           readingView(reading, kind: series.kind, isOn: isOn)
             .padding(.vertical, grow(0, 4))
         }
@@ -253,9 +244,7 @@ struct ProfileSeriesGrid: View {
   }
 
   private func unrecorded(_ series: ProfileSeries, computer: ProfileComputer) -> some View {
-    Text("—")
-      .font(.system(size: grow(smallText, fullText)))
-      .foregroundStyle(.tertiary)
+    dash
       .frame(width: cellWidth)
       .accessibilityLabel(series.kind.label(chart.units) + ", not recorded by " + computer.name)
   }
@@ -303,24 +292,20 @@ struct ProfileSeriesGrid: View {
       }
       .padding(.horizontal, 4 * openness)
     case .marker(nil):
-      Text("—")
-        .font(.system(size: grow(smallText, fullText)))
-        .foregroundStyle(.tertiary)
+      dash
     }
+  }
+
+  /// Nothing to read: a cell's dash.
+  private var dash: some View {
+    Text("—")
+      .font(.system(size: grow(smallText, fullText)))
+      .foregroundStyle(.tertiary)
   }
 
   /// How open the pane is before a full-size cell's extras start growing in.
   private static let grownIn = 0.1
 
-  private func spoken(_ reading: ProfileSeriesReading) -> String {
-    switch reading {
-    case .values(let values):
-      values.map { value in
-        [value.cylinder, value.text ?? "no reading"].compactMap(\.self).joined(separator: " ")
-      }.joined(separator: ", ")
-    case .marker(let event): event?.text ?? "no marker near"
-    }
-  }
 }
 
 extension View {
@@ -363,7 +348,9 @@ struct ProfileSeriesSwatch: View {
           // A little heavier than the plot's line, its pattern scaled with it.
           style: StrokeStyle(
             lineWidth: 2, lineCap: .round,
-            dash: channel.dash(position: position).map { CGFloat($0 * 2 / 1.5) }))
+            dash: channel.dash(position: position).map {
+              CGFloat($0 * 2 / ProfileChartPlot.lineWidth)
+            }))
       }
     case .markers:
       Image(systemName: "triangle.fill")

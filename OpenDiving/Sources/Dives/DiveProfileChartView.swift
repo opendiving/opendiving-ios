@@ -46,68 +46,48 @@ struct DiveProfileChartView: View {
   }
 
   @ViewBuilder private var content: some View {
+    let outcome = ProfileLoadOutcome(
+      recordings: recordings, loads: loads, units: session.units, cylinders: cylinderLabels)
     if loads.isEmpty {
       BubbleSpinner()
         .frame(maxWidth: .infinity, minHeight: 200)
-    } else if let chart {
+    } else if let chart = outcome.chart {
       VStack(alignment: .leading, spacing: 8) {
         if chart.hasSamples {
           ProfileChartPlot(
             chart: chart, shown: shown(chart), mode: .card(openFullScreen: { isFullScreen = true }))
         } else {
-          note(
-            recordings.count == 1
-              ? "This recording's file recorded no samples to plot."
-              : "These recordings' files recorded no samples to plot.")
+          note(outcome.noSamplesNote)
         }
-        unloaded
+        unloaded(outcome)
       }
       .fullScreenCover(isPresented: $isFullScreen) {
         ProfileFullScreenView(chart: chart, shown: shown(chart))
       }
     } else {
-      unloaded
+      unloaded(outcome)
     }
-  }
-
-  /// The recordings that loaded, on the shared axis; nil when none did.
-  private var chart: ProfileChart? {
-    let loaded = recordings.compactMap { recording -> ProfileRecording? in
-      guard case .loaded(let profile) = loads[recording.id] else { return nil }
-      return ProfileRecording(
-        computer: recording.computer, start: recording.start, profile: profile)
-    }
-    guard !loaded.isEmpty else { return nil }
-    return ProfileChart(recordings: loaded, units: session.units, cylinders: cylinderLabels)
   }
 
   private func shown(_ chart: ProfileChart) -> Binding<Set<ProfileSeries>> {
-    Binding {
-      picked ?? chart.defaultSeries
+    // Worked out once, rather than at each of the grid's many reads of the binding.
+    let fallback = chart.defaultSeries
+    return Binding {
+      picked ?? fallback
     } set: {
       picked = $0
     }
   }
 
-  /// What became of each recording that did not load — named where another did — and *Try
-  /// again* where asking again could help.
-  @ViewBuilder private var unloaded: some View {
-    let notes = recordings.compactMap { recording -> (String, Bool)? in
-      let named = { (message: String) in
-        recordings.count > 1 ? recording.computer.name + ": " + message : message
-      }
-      switch loads[recording.id] {
-      case .missing(let message): return (named(message), false)
-      case .failed(let message): return (named(message), true)
-      default: return nil
-      }
-    }
-    if !notes.isEmpty {
+  /// What became of each recording that did not load, and *Try again* where asking again could
+  /// help.
+  @ViewBuilder private func unloaded(_ outcome: ProfileLoadOutcome) -> some View {
+    if !outcome.notes.isEmpty {
       VStack(alignment: .leading, spacing: 8) {
-        ForEach(Array(notes.enumerated()), id: \.offset) { _, entry in
-          note(entry.0)
+        ForEach(Array(outcome.notes.enumerated()), id: \.offset) { _, text in
+          note(text)
         }
-        if notes.contains(where: \.1) {
+        if outcome.canRetry {
           Button("Try again") { attempt += 1 }
             .brandBorderedButton()
             .controlSize(.small)

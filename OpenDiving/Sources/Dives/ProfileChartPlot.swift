@@ -25,8 +25,8 @@ struct ProfileChartPlot: View {
   @State private var selected: Double?
   /// The full screen's crosshair, which stays where a tap or a drag leaves it.
   @State private var held: Double?
-  /// The finger on the full screen's plot.
-  @State private var touch: Touch?
+  /// The finger on the full screen's plot, and where it landed, which tells a new one apart.
+  @State private var touch: (landing: CGPoint, finger: ProfilePlotTouch)?
   @State private var plotFrame = CGRect.zero
   /// The stretch on screen, nil until a first zoom. The card's load between recordings takes
   /// this view away, so a new recording starts whole.
@@ -44,15 +44,13 @@ struct ProfileChartPlot: View {
 
   var body: some View {
     let layout = chart.layout(showing: shown)
-    let markersShown = !layout.events.isEmpty
     let bands = Bands(panelCount: layout.placement.panels.count)
     // Two fingers move the plot and take the crosshair off it, though the first to land has
     // already started the readout.
     let at = fingers == nil ? (isFullScreen ? held : selected).map(onScreen) : nil
-    let event = at.flatMap { markersShown ? layout.event(near: $0, within: eventReach) : nil }
-    let plot = plot(layout: layout, bands: bands, markersShown: markersShown, at: at)
+    let plot = plot(layout: layout, bands: bands, at: at)
       .overlay {
-        if layout.shown.isEmpty && !markersShown {
+        if layout.shown.isEmpty && layout.events.isEmpty {
           Text("Every series is hidden. Pick one in the series grid to plot it.")
             .font(.subheadline)
             .foregroundStyle(.secondary)
@@ -74,8 +72,10 @@ struct ProfileChartPlot: View {
             if let at {
               ProfileReadoutTableView(
                 table: layout.readoutTable(at: at),
-                elapsed: DiveProfileMath.formatElapsed(milliseconds: at), event: event,
-                eventText: event.map(layout.markerText)
+                elapsed: DiveProfileMath.formatElapsed(milliseconds: at),
+                marker: layout.event(near: at, within: eventReach).map {
+                  (event: $0, text: layout.markerText($0))
+                }
               )
               .padding(8)
               .frame(maxWidth: 320, alignment: .leading)
@@ -91,7 +91,8 @@ struct ProfileChartPlot: View {
           HStack(alignment: .top, spacing: 8) {
             // At the screen's edge, unpadded, so the pane runs to it.
             ProfileReadoutPane(
-              chart: chart, shown: $shown, isOpen: $isPaneOpen, at: at, eventReach: eventReach
+              chart: chart, shown: $shown, isOpen: $isPaneOpen,
+              content: .readings(at: at, eventReach: eventReach)
             )
             // Over the plot once it opens.
             .zIndex(1)
@@ -178,13 +179,12 @@ struct ProfileChartPlot: View {
 
   // MARK: The plot
 
-  private func plot(layout: ProfileChartLayout, bands: Bands, markersShown: Bool, at: Double?)
-    -> some View
-  {
+  private func plot(layout: ProfileChartLayout, bands: Bands, at: Double?) -> some View {
     let ticks = chart.timeTicks(plotWidth: plotWidth, window: window)
     let left = layout.leftLabels.map { label in
       AxisLabel(y: bands.y(label.position, panel: nil), text: label.text, under: nil)
     }
+    // Each row's two numbers, its top then its bottom.
     let rows = layout.panelRows.flatMap { row in
       [
         AxisLabel(y: bands.top(row.index), text: row.top, under: nil),
@@ -209,7 +209,10 @@ struct ProfileChartPlot: View {
     }
 
     let domain = Double(window.start)...Double(max(window.end, 1))
-    let curves = layout.shown.filter { !isFilledDepth($0, layout) }.map { plotted in
+    // The depth line the water column is filled under is drawn as its edge; any other
+    // computer's depth is a line in its own pattern.
+    let filled = layout.plotted(.depth)?.id
+    let curves = layout.shown.filter { $0.id != filled }.map { plotted in
       Curve(
         id: plotted.id, points: points(plotted, bands), color: plotted.line.channel.color,
         dash: plotted.line.channel.dash(position: chart.computers[plotted.line.computer].position)
@@ -232,25 +235,24 @@ struct ProfileChartPlot: View {
         )
         .foregroundStyle(curve.color)
         .lineStyle(
-          StrokeStyle(lineWidth: 1.5, lineCap: .round, lineJoin: .round, dash: curve.dash))
+          StrokeStyle(
+            lineWidth: Self.lineWidth, lineCap: .round, lineJoin: .round, dash: curve.dash))
       }
 
-      if markersShown {
-        ForEach(Array(layout.events.enumerated()), id: \.offset) { _, event in
-          RuleMark(
-            x: .value("Time", Double(event.time)), yStart: .value("Baseline", bands.plotBottom),
-            yEnd: .value("Tick", bands.plotBottom + Bands.eventTick)
-          )
-          .foregroundStyle(event.color)
-          .lineStyle(StrokeStyle(lineWidth: 1))
-          PointMark(
-            x: .value("Time", Double(event.time)),
-            y: .value("Glyph", bands.plotBottom + Bands.eventTick + Bands.eventGlyph)
-          )
-          .symbol(event.symbol)
-          .symbolSize(40)
-          .foregroundStyle(event.color)
-        }
+      ForEach(Array(layout.events.enumerated()), id: \.offset) { _, event in
+        RuleMark(
+          x: .value("Time", Double(event.time)), yStart: .value("Baseline", bands.plotBottom),
+          yEnd: .value("Tick", bands.plotBottom + Bands.eventTick)
+        )
+        .foregroundStyle(event.color)
+        .lineStyle(StrokeStyle(lineWidth: 1))
+        PointMark(
+          x: .value("Time", Double(event.time)),
+          y: .value("Glyph", bands.plotBottom + Bands.eventTick + Bands.eventGlyph)
+        )
+        .symbol(event.symbol)
+        .symbolSize(40)
+        .foregroundStyle(event.color)
       }
 
       if let at {
@@ -308,11 +310,10 @@ struct ProfileChartPlot: View {
       .accessibilityLabel(layout.summary())
   }
 
-  /// The numbers that fit the chart's height without one overlapping another. On the leading
-  /// edge each row's top number goes first, then the depth plot's from the top, which thin to
-  /// every second or third with their gridlines, then each row's bottom number; a row keeps
-  /// both its rules. On the trailing edge the numbers go from the top, two lines tall where
-  /// another scale's is under one.
+  /// The numbers that fit the chart's height without one overlapping another, as
+  /// ``AxisLabelFit`` picks them: the depth plot's thin to every second or third with their
+  /// gridlines, a row keeps both its rules, and a trailing number is two lines tall where another
+  /// scale's is under it. `rows` holds each row's top number then its bottom.
   private func fitted(left: [AxisLabel], rows: [AxisLabel], right: [AxisLabel], bands: Bands)
     -> (left: [AxisLabel], rows: [Bool], right: [AxisLabel])
   {
@@ -323,24 +324,24 @@ struct ProfileChartPlot: View {
       let half = axisLabelHeight * (label.under == nil ? 1 : 2) / 2
       return (middle - half)...(middle + half)
     }
-    // Each row's two numbers, its top then its bottom.
-    let tops = stride(from: 0, to: rows.count, by: 2).map { rows[$0] }
-    let bottoms = stride(from: 1, to: rows.count, by: 2).map { rows[$0] }
     let edge = left.sorted { $0.y > $1.y }
-    let leading = AxisLabelFit.drawn((tops + edge + bottoms).map(extent), gap: Self.labelGap)
-    let rowsDrawn = rows.indices.map { index in
-      index.isMultiple(of: 2) ? leading[index / 2] : leading[tops.count + edge.count + index / 2]
-    }
+    let leading = AxisLabelFit.leading(
+      rows: stride(from: 0, to: rows.count, by: 2).map {
+        (top: extent(rows[$0]), bottom: extent(rows[$0 + 1]))
+      },
+      plot: edge.map(extent), gap: Self.labelGap)
     let trailing = right.sorted { $0.y > $1.y }
     let trailingDrawn = AxisLabelFit.drawn(trailing.map(extent), gap: Self.labelGap)
     return (
-      zip(edge, leading[tops.count..<(tops.count + edge.count)]).filter(\.1).map(\.0),
-      rowsDrawn,
+      zip(edge, leading.plot).filter(\.1).map(\.0),
+      leading.rows.flatMap { [$0.top, $0.bottom] },
       zip(trailing, trailingDrawn).filter(\.1).map(\.0)
     )
   }
 
   private static let labelGap = 2.0
+  /// A curve's stroke, which the series grid's swatches scale their patterns against.
+  static let lineWidth = 1.5
 
   /// The chart's zoom, on its own because in the chain above it takes the expression past what
   /// the type-checker in the oldest Xcode CI builds with will finish.
@@ -358,12 +359,6 @@ struct ProfileChartPlot: View {
       }
       .gesture(twoFingers(.pinch))
       .gesture(twoFingers(.slide, isEnabled: isZoomed))
-  }
-
-  /// The depth line the water column is filled under, which is drawn as its edge; any other
-  /// computer's depth is a line in its own pattern.
-  private func isFilledDepth(_ plotted: ProfilePlottedLine, _ layout: ProfileChartLayout) -> Bool {
-    plotted.line.channel == .depth && plotted.id == layout.plotted(.depth)?.id
   }
 
   /// The water column under the first depth curve shown and the band above the first ceiling,
@@ -402,20 +397,10 @@ struct ProfileChartPlot: View {
 
   private var isZoomed: Bool { window.isZoomed(duration: chart.duration) }
 
-  /// How far across the plot `x` is, in the chart's own points: 0 at its leading edge, 1 at its
-  /// trailing one, and past either beyond it.
-  private func across(_ x: Double) -> Double {
-    (x - plotFrame.minX) / plotWidth
-  }
-
-  /// ``across(_:)``, held to the plot.
+  /// How far across the plot `x` is, in the chart's own points: 0 at its leading edge to 1 at
+  /// its trailing one.
   private func fraction(_ x: Double) -> Double {
-    min(1, max(0, across(x)))
-  }
-
-  /// The instant at `x`, held to the window.
-  private func instant(at x: Double) -> Double {
-    window.instant(at: fraction(x))
+    min(1, max(0, (x - plotFrame.minX) / plotWidth))
   }
 
   private func onScreen(_ instant: Double) -> Double {
@@ -432,52 +417,39 @@ struct ProfileChartPlot: View {
     }
   }
 
-  /// A tap puts the crosshair down, a drag that lands on it carries it, and any other drag moves
-  /// a zoomed plot or reads a whole one.
+  /// As ``ProfilePlotTouch`` has it: a tap puts the crosshair down, a drag that lands on it
+  /// carries it, and any other drag moves a zoomed plot or reads a whole one.
   private var oneFinger: some Gesture {
     DragGesture(minimumDistance: 0)
       .onChanged { value in
         // A new landing place is a new finger, should the last one's end have gone unreported.
         if touch?.landing != value.startLocation {
-          touch = Touch(landing: value.startLocation, kind: landing(at: value.startLocation.x))
+          touch = (
+            value.startLocation,
+            ProfilePlotTouch(
+              x: value.startLocation.x - plotFrame.minX, width: plotWidth, window: window,
+              duration: chart.duration, held: held)
+          )
         }
-        switch touch?.kind {
-        case .crosshair(let offset, _):
-          held = onScreen(instant(at: value.location.x) + offset)
-        case .still(let start):
-          guard hypot(value.translation.width, value.translation.height) > Self.tapSlop
-          else { return }
+        let distance = hypot(value.translation.width, value.translation.height)
+        switch touch?.finger.moved(
+          to: value.location.x - plotFrame.minX, distance: distance, window: window)
+        {
+        case .crosshair(let instant): held = instant
+        case .pan(let next):
           stopZooming()
-          touch?.kind = .pan(start, from: across(value.location.x))
-        case .pan(let start, let from):
-          zoom = start.scaled(
-            by: 1, from: from, to: across(value.location.x), duration: chart.duration)
-        case .spent, nil:
-          break
+          zoom = next
+        case nil: break
         }
       }
       .onEnded { value in
-        if case .still = touch?.kind { held = instant(at: value.location.x) }
+        if let instant = touch?.finger.lifted(at: value.location.x - plotFrame.minX, window: window)
+        {
+          held = instant
+        }
         touch = nil
       }
   }
-
-  /// What a finger landing at `x` does: carries the crosshair it lands on, without its jumping
-  /// to the finger; pans a zoomed plot once it moves, or puts the crosshair down if it lifts
-  /// first; and on a whole plot reads it.
-  private func landing(at x: Double) -> Touch.Kind {
-    if let held, (0...1).contains(window.fraction(of: held)),
-      abs(plotFrame.minX + window.fraction(of: held) * plotWidth - x) <= Self.crosshairReach
-    {
-      return .crosshair(offset: held - instant(at: x), before: held)
-    }
-    return isZoomed ? .still(window) : .crosshair(offset: 0, before: held)
-  }
-
-  /// How far a finger moves before it is a drag rather than a tap.
-  private static let tapSlop = 10.0
-  /// How near the crosshair a finger lands to take it: half a 44-point target.
-  private static let crosshairReach = 22.0
 
   /// A slide is a pinch that does not spread, so both carry the instant under the fingers.
   private func twoFingers(_ kind: ProfileTwoFingerGesture.Kind, isEnabled: Bool = true)
@@ -488,9 +460,8 @@ struct ProfileChartPlot: View {
       began: {
         stopZooming()
         fingers = (window, fraction($0))
-        // The first finger to land took the crosshair with it; a pinch puts it back.
-        if case .crosshair(_, let before) = touch?.kind { held = before }
-        touch?.kind = .spent
+        // The first finger to land may have taken the crosshair with it; a pinch puts it back.
+        if touch != nil { held = touch?.finger.joined(held: held) }
       },
       changed: { x, scale in
         guard let fingers else { return }
@@ -503,28 +474,23 @@ struct ProfileChartPlot: View {
       })
   }
 
-  /// Zooms about the crosshair, or the plot's middle where it is off the plot: one step, eased,
-  /// or while `holding`, on at a steady pace until ``stopZooming()`` or the end of the zoom.
+  /// Zooms about the crosshair, or the plot's middle where it is off the plot, as
+  /// ``ProfileTimeWindow/zoomStep(zoomIn:holding:after:about:duration:)`` paces it, until
+  /// ``stopZooming()`` or the step's end.
   private func magnify(zoomIn: Bool, holding: Bool) {
     zooming?.cancel()
     let start = window
     let anchor = held
-    let sign = zoomIn ? 1.0 : -1.0
+    let duration = chart.duration
     zooming = Task {
       let clock = ContinuousClock()
       let began = clock.now
       while !Task.isCancelled {
-        let seconds = (clock.now - began) / .seconds(1)
-        let progress = min(1, seconds / Self.stepDuration)
-        // In doublings of the magnification: one a step, eased out, and one a second held.
-        let doublings = holding ? seconds : 1 - pow(1 - progress, 3)
-        let next = start.zoomed(
-          by: pow(2, sign * doublings), about: anchor, duration: chart.duration)
-        zoom = next
-        let more =
-          zoomIn
-          ? next.canZoomIn(duration: chart.duration) : next.isZoomed(duration: chart.duration)
-        if !more || (!holding && progress == 1) { return }
+        let step = start.zoomStep(
+          zoomIn: zoomIn, holding: holding, after: (clock.now - began) / .seconds(1),
+          about: anchor, duration: duration)
+        zoom = step.window
+        if step.isDone { return }
         try? await Task.sleep(for: .milliseconds(16))
       }
     }
@@ -534,8 +500,6 @@ struct ProfileChartPlot: View {
     zooming?.cancel()
     zooming = nil
   }
-
-  private static let stepDuration = 0.3
 
   // MARK: Geometry
 
@@ -599,22 +563,6 @@ struct ProfileChartPlot: View {
     let under: String?
   }
 
-  /// A finger on the full screen's plot, and what it does from where it landed.
-  private struct Touch {
-    enum Kind {
-      /// Carrying the crosshair, `offset` milliseconds from the finger, from where it stood.
-      case crosshair(offset: Double, before: Double?)
-      /// On a zoomed plot, not yet moved: a tap so far.
-      case still(ProfileTimeWindow)
-      /// Moving the window it landed on, the instant `from` of the way across under the finger.
-      case pan(ProfileTimeWindow, from: Double)
-      /// Joined by a second finger, which has the plot until both lift.
-      case spent
-    }
-
-    let landing: CGPoint
-    var kind: Kind
-  }
 }
 
 extension ProfileChartEvent {

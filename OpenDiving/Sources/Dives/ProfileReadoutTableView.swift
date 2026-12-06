@@ -9,8 +9,8 @@ struct ProfileReadoutTableView: View {
   let table: ProfileReadoutTable
   /// `12:34`.
   let elapsed: String
-  let event: ProfileChartEvent?
-  let eventText: String?
+  /// The marker under the finger, and what it says.
+  let marker: (event: ProfileChartEvent, text: String)?
 
   var body: some View {
     Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 8, verticalSpacing: 2) {
@@ -29,7 +29,7 @@ struct ProfileReadoutTableView: View {
           Color.clear.gridCellUnsizedAxes([.horizontal, .vertical])
         }
       }
-      ForEach(Array(groups.enumerated()), id: \.offset) { index, group in
+      ForEach(Array(table.groups.enumerated()), id: \.offset) { index, group in
         if index > 0 { Divider().gridCellColumns(columnCount).gridCellUnsizedAxes(.horizontal) }
         ForEach(group) { row in
           GridRow {
@@ -44,19 +44,17 @@ struct ProfileReadoutTableView: View {
           }
         }
       }
-      if let event {
+      if let marker {
         Divider().gridCellColumns(columnCount).gridCellUnsizedAxes(.horizontal)
         GridRow {
-          Image(systemName: event.systemImage)
+          Image(systemName: marker.event.systemImage)
             .imageScale(.small)
-            .foregroundStyle(event.color)
-          if let eventText {
-            Text(eventText)
-              .fontWeight(.semibold)
-              .foregroundStyle(event.color)
-              .fixedSize(horizontal: false, vertical: true)
-              .gridCellColumns(columnCount - 1)
-          }
+            .foregroundStyle(marker.event.color)
+          Text(marker.text)
+            .fontWeight(.semibold)
+            .foregroundStyle(marker.event.color)
+            .fixedSize(horizontal: false, vertical: true)
+            .gridCellColumns(columnCount - 1)
         }
       }
     }
@@ -74,11 +72,7 @@ struct ProfileReadoutTableView: View {
           .lineLimit(1)
       }
       .fontWeight(.semibold)
-      // The pattern its lines are drawn in, as the key to which curve is whose.
-      ProfileSeriesSwatch(
-        kind: .channel(.depth), position: computer.position, color: Color(.secondaryLabel)
-      )
-      .frame(width: 28, height: 4)
+      ProfileComputerKey(position: computer.position)
     }
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(computer.name)
@@ -96,19 +90,6 @@ struct ProfileReadoutTableView: View {
       Color.clear.gridCellUnsizedAxes([.horizontal, .vertical])
     }
   }
-
-  /// Consecutive rows on the same graph, as one group each.
-  private var groups: [[ProfileReadoutTable.Row]] {
-    var groups: [[ProfileReadoutTable.Row]] = []
-    for row in table.rows {
-      if let last = groups.last?.last, last.panelIndex == row.panelIndex {
-        groups[groups.count - 1].append(row)
-      } else {
-        groups.append([row])
-      }
-    }
-    return groups
-  }
 }
 
 #Preview {
@@ -117,7 +98,7 @@ struct ProfileReadoutTableView: View {
   ProfileReadoutTableView(
     table: layout.readoutTable(at: 600_000),
     elapsed: DiveProfileMath.formatElapsed(milliseconds: 600_000),
-    event: chart.events.first, eventText: chart.events.first.map(layout.markerText)
+    marker: chart.events.first.map { (event: $0, text: layout.markerText($0)) }
   )
   .padding()
 }

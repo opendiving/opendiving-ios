@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 
 @testable import OpenDivingKit
@@ -125,5 +126,47 @@ struct ProfileTimeWindowTests {
       .zoomed(by: 2, about: anchor, duration: 1_000_000)
     #expect(zoomed.start == 150_000)
     #expect(zoomed.end == 250_000)
+  }
+
+  @Test func aTappedZoomStepEndsOneDoublingIn() {
+    let step = ProfileTimeWindow(duration: 1_000_000).zoomStep(
+      zoomIn: true, holding: false, after: ProfileTimeWindow.stepDuration, about: nil,
+      duration: 1_000_000)
+    #expect(step.window.span == 500_000)
+    #expect(step.isDone)
+  }
+
+  @Test func aTappedStepEasesOutAndGoesOnUntilItEnds() {
+    let step = ProfileTimeWindow(duration: 1_000_000).zoomStep(
+      zoomIn: true, holding: false, after: ProfileTimeWindow.stepDuration / 2, about: nil,
+      duration: 1_000_000)
+    // Further than half a doubling at half the time.
+    #expect(step.window.span < Int(1_000_000 / pow(2, 0.5)))
+    #expect(!step.isDone)
+  }
+
+  @Test func aTappedZoomOutDoublesTheSpan() {
+    let step = window(250_000, 500_000, duration: 1_000_000).zoomStep(
+      zoomIn: false, holding: false, after: 1, about: nil, duration: 1_000_000)
+    #expect(step.window.span == 500_000)
+    #expect(step.isDone)
+  }
+
+  @Test func aHeldZoomGoesOnADoublingASecond() {
+    let step = ProfileTimeWindow(duration: 1_000_000).zoomStep(
+      zoomIn: true, holding: true, after: 2, about: nil, duration: 1_000_000)
+    #expect(step.window.span == 250_000)
+    #expect(!step.isDone)
+  }
+
+  @Test func aHeldZoomIsDoneAtEitherEndOfTheZoom() {
+    let closest = ProfileTimeWindow(duration: hour).zoomStep(
+      zoomIn: true, holding: true, after: 100, about: nil, duration: hour)
+    #expect(closest.window.span == ProfileTimeWindow.minimumSpan)
+    #expect(closest.isDone)
+    let whole = window(100_000, 300_000, duration: hour).zoomStep(
+      zoomIn: false, holding: true, after: 100, about: nil, duration: hour)
+    #expect(whole.window == ProfileTimeWindow(duration: hour))
+    #expect(whole.isDone)
   }
 }
