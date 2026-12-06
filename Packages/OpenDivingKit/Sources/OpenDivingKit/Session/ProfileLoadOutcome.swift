@@ -42,7 +42,7 @@ public struct ProfileLoadOutcome: Hashable, Sendable {
     self.notes = notes
     self.canRetry = canRetry
     noSamplesNote =
-      recordings.count == 1
+      loaded.count == 1
       ? "This recording's file recorded no samples to plot."
       : "These recordings' files recorded no samples to plot."
   }

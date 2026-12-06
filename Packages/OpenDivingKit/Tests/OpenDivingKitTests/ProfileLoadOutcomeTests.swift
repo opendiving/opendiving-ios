@@ -61,14 +61,18 @@ struct ProfileLoadOutcomeTests {
     #expect(result.notes.isEmpty)
   }
 
-  @Test func theNoSamplesNoteCountsTheRecordings() {
+  @Test func theNoSamplesNoteCountsTheRecordingsThatLoaded() throws {
     let perdix = recording(0, "Perdix 3")
     let ocean = recording(1, "Suunto Ocean")
+    let one = "This recording's file recorded no samples to plot."
+    #expect(outcome([perdix], [perdix.id: .loaded(try profile())]).noSamplesNote == one)
     #expect(
-      outcome([perdix], [:]).noSamplesNote == "This recording's file recorded no samples to plot."
-    )
+      outcome([perdix, ocean], [perdix.id: .loaded(try profile()), ocean.id: .failed("No")])
+        .noSamplesNote == one)
     #expect(
-      outcome([perdix, ocean], [:]).noSamplesNote
-        == "These recordings' files recorded no samples to plot.")
+      outcome(
+        [perdix, ocean], [perdix.id: .loaded(try profile()), ocean.id: .loaded(try profile())]
+      )
+      .noSamplesNote == "These recordings' files recorded no samples to plot.")
   }
 }
