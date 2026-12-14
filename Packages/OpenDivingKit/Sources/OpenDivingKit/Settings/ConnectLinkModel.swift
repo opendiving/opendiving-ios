@@ -86,10 +86,13 @@ public final class ConnectLinkModel {
     return Self.address(token: link.token, on: origin)
   }
 
-  /// An address as long as the link's on this server, whose code is the size the link's will be
-  /// while the link is read: the server's tokens are 32 hex digits.
-  public var standInAddress: URL? {
-    session.state.origin.map { Self.address(token: String(repeating: "0", count: 32), on: $0) }
+  /// An address whose code is the size the link's will be, for while the link is read.
+  public var standInAddress: URL? { session.state.origin.map(Self.standInAddress(on:)) }
+
+  /// The server's tokens are 32 hex digits. A letter's, not a digit's: QR encoders set a run of
+  /// digits more compactly, in a smaller code.
+  nonisolated public static func standInAddress(on origin: ServerOrigin) -> URL {
+    address(token: String(repeating: "f", count: 32), on: origin)
   }
 
   nonisolated public static func address(token: String, on origin: ServerOrigin) -> URL {
