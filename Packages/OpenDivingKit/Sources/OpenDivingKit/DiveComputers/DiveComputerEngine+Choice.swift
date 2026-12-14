@@ -152,8 +152,11 @@ extension DiveComputerEngine {
   /// Dive Computers screen, their walk of it starts and asks, and the connection is that walk's.
   /// Otherwise the account is told once, by a notification whose tap starts that walk, and the
   /// connection is closed: said at each one, a watch in range would say it every revisit delay.
+  /// With the app behind nobody is looking, whatever screen it was left on. A hand-over's
+  /// connection to a computer whose switch is off asks nothing: no automatic download waits.
   func asks(_ record: DiveComputerRecord, account: UUID, marked: Bool) -> Bool {
-    if questionAwaited?(record) == true { return true }
+    guard record.downloadsAutomatically else { return false }
+    if foreground, questionAwaited?(record) == true { return true }
     guard let origin = session.state.origin else { return false }
     let store = DiveComputerStore(store: session.store, origin: origin, account: account)
     guard var saved = store.record(family: record.family, serial: record.serial),

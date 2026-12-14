@@ -1993,6 +1993,44 @@ struct DiveComputerEngineTests {
     #expect(notifier.posted.count == 1)
   }
 
+  /// Left open on the list with the app behind, nobody is looking: the question would wait
+  /// unseen with the computer held open.
+  @Test func behindTheAppAConnectionSaysTheQuestionStandsWhateverScreenWasLeftOpen() async throws {
+    let session = try await session()
+    let record = try pairAwaitingPerdix(session)
+    let engine = engine(session)
+    let downloads = DiveComputerDownloads(engine: engine, zone: F.helsinki)
+    downloads.screenAppeared()
+    await downloads.model.watch()
+    engine.foregroundChanged(false)
+
+    watcher.send(.connected(F.perdixFound.id))
+    await engine.settled()
+    #expect(engine.walk == nil)
+    #expect(link.downloads == 0)
+    #expect(notifier.posted == [.question(from: "Shearwater Perdix 3", record: record.id)])
+  }
+
+  /// A hand-over's request can complete for a computer whose switch is off: no automatic
+  /// download waits for the answer, so nothing is said.
+  @Test func aConnectionOfAComputerWhoseSwitchIsOffAsksNothing() async throws {
+    let session = try await session()
+    var record = DiveComputerRecord(identity: F.perdix, peripheral: F.perdixFound.id)
+    record.downloadsAutomatically = false
+    try computers(session).save(record)
+    let engine = engine(session)
+    let downloads = DiveComputerDownloads(engine: engine, zone: F.helsinki)
+    downloads.screenAppeared()
+    await downloads.model.watch()
+
+    #expect(!engine.connected(F.perdixFound.id, record: record, handedOver: true))
+    await engine.settled()
+    #expect(engine.walk == nil)
+    #expect(link.downloads == 0)
+    #expect(notifier.posted.isEmpty)
+    #expect(perdixRecord(session)?.questionAnnounced == false)
+  }
+
   /// The outcome of a download the diver started stays on the screen: a computer connecting
   /// does not take it away to ask.
   @Test func overTheDiversOwnOutcomeAConnectionSaysTheQuestionStands() async throws {

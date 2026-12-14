@@ -152,7 +152,7 @@ public final class DiveComputerEngine {
   @ObservationIgnored let sleep: @Sendable (Date) async throws -> Void
   @ObservationIgnored private var moments: Task<Void, Never>?
   /// The app is in the foreground, where a walk waiting for a lost link reopens it itself.
-  @ObservationIgnored private var foreground = true
+  @ObservationIgnored private(set) var foreground = true
   /// The peripheral of the walk handed to the watch while it waits for a lost link.
   @ObservationIgnored private var handedOver: UUID?
 
