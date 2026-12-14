@@ -115,7 +115,9 @@ public final class SignInFlow {
   /// Why the last *Restore* brought nothing back, until the next.
   public private(set) var restoreError: String?
 
-  /// `signOutWait` stands in for ``signOutWait`` in a test.
+  /// `signOutWait` stands in for ``signOutWait`` in a test. One that asserts the server's answer
+  /// to a sign-out passes an hour: the suite's tests share the main actor, and a sign-out a stub
+  /// answers at once can wait behind them for longer than ``signOutWait``.
   public init(
     session: Session, now: @escaping () -> Date = { Date() },
     signOutWait: Duration = SignInFlow.signOutWait

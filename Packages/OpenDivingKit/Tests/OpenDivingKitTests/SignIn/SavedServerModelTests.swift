@@ -146,7 +146,8 @@ struct SavedServerModelTests {
         "POST auth/refresh": .refreshed(access: "fresh", refresh: "refresh-1"),
         "POST auth/logout": Self.loggedOut,
       ], secrets: [other.description: "refresh-0"])
-    let model = SavedServerModel(origin: other, signIn: SignInFlow(session: session))
+    let model = SavedServerModel(
+      origin: other, signIn: SignInFlow(session: session, signOutWait: .seconds(3600)))
     #expect(model.signedInAs == "Account not loaded yet")
     await model.signOut()
     #expect(model.error == nil)
@@ -161,7 +162,7 @@ struct SavedServerModelTests {
       transport: StubTransport(routes: [:]), secrets: RefusingSecretStore(),
       activeOrigin: InMemoryActiveOriginStore(origin), background: NoBackgroundExecution(),
       applicationSupport: root, userAgent: ClientHarness.userAgent)
-    let flow = SignInFlow(session: session)
+    let flow = SignInFlow(session: session, signOutWait: .seconds(3600))
     let model = SavedServerModel(origin: origin, signIn: flow)
     #expect(await !model.forget())
     #expect(model.error?.contains("could not remove everything") == true)
@@ -178,7 +179,7 @@ struct SavedServerModelTests {
       secrets: RefusingSecretStore(),
       activeOrigin: InMemoryActiveOriginStore(origin), background: NoBackgroundExecution(),
       applicationSupport: root, userAgent: ClientHarness.userAgent)
-    let flow = SignInFlow(session: session)
+    let flow = SignInFlow(session: session, signOutWait: .seconds(3600))
     #expect(await !SavedServerModel(origin: origin, signIn: flow).forget())
     // Signed out, the window shows the sign-in screen, not this page.
     #expect(session.state == .signingIn(origin))
@@ -189,7 +190,7 @@ struct SavedServerModelTests {
     let session = session(
       ["POST auth/refresh": .json(#"{"detail":"Bad gateway"}"#, status: 502)],
       secrets: [origin.description: "refresh-0"])
-    let flow = SignInFlow(session: session)
+    let flow = SignInFlow(session: session, signOutWait: .seconds(3600))
     #expect(await SavedServerModel(origin: origin, signIn: flow).forget())
     #expect(session.state == .noServer)
     #expect(!session.hasState(origin))
