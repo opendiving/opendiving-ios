@@ -1056,7 +1056,8 @@ public final class DiveComputerEngine {
   }
 
   /// ``awaitingQuestion`` over the keeping account's records as they stand: read again at each
-  /// ``reload()``, at a walk's end and when the diver changes a pairing.
+  /// ``reload()``, at the answer to the question, at a walk's end and when the diver changes a
+  /// pairing.
   func refreshAwaiting() {
     var awaiting: Set<String> = []
     if let (account, _) = keeping(), let origin = session.state.origin {
