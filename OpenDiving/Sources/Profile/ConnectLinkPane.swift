@@ -605,7 +605,7 @@ private struct ConnectLinkMorphScene<Pane: View, Camera: View>: View {
         .opacity(1 - progress)
         .opacity(showsCamera ? 0 : 1)
         .allowsHitTesting(false)
-      BackdropBlur(amount: 0.4)
+      BackdropBlur(amount: 0.05)
         .clipShape(shape)
         .overlay(shape.stroke(.primary.opacity(0.09), lineWidth: 1))
         .placed(glass)
