@@ -515,11 +515,12 @@ private struct BottomBarGap: ToolbarContent {
 }
 
 /// The presentation at one point of its progress: the glass grows from the button's circle to the
-/// pane, the button's icon unfolds into the code as it moves to the code's place, the icons fade
-/// in over the softened page, and what else the pane holds fades in over the second half of the
-/// way. While the camera reads a code it fills the screen in the page's place, softened like it
-/// everywhere but the pane, which is a window onto it, fading in as the glass and the icons fade
-/// out, the code having gone ahead of it; a tap beside the pane then closes it.
+/// pane, clearing into a blur of what is behind it, the button's icon unfolds into the code as it
+/// moves to the code's place, the icons fade in over the softened page, and what else the pane
+/// holds fades in over the second half of the way. While the camera reads a code it fills the
+/// screen in the page's place, softened like it everywhere but the pane, which is a window onto it,
+/// fading in as the pane's blur and the icons fade out, the code having gone ahead of it; a tap
+/// beside the pane then closes it.
 private struct ConnectLinkMorphScene<Pane: View, Camera: View>: View {
   let progress: CGFloat
   let isOpen: Bool
@@ -597,8 +598,18 @@ private struct ConnectLinkMorphScene<Pane: View, Camera: View>: View {
         .opacity(progress)
         .opacity(showsCamera ? 0 : 1)
         .allowsHitTesting(!showsCamera)
+      // The button's glass as it grows, turning into a clear blur of the icons as it becomes the
+      // pane.
       BarGlass(shape: shape)
         .placed(glass)
+        .opacity(1 - progress)
+        .opacity(showsCamera ? 0 : 1)
+        .allowsHitTesting(false)
+      BackdropBlur(amount: 0.4)
+        .clipShape(shape)
+        .overlay(shape.stroke(.primary.opacity(0.09), lineWidth: 1))
+        .placed(glass)
+        .opacity(progress)
         .opacity(showsCamera ? 0 : 1)
         .allowsHitTesting(false)
       // The window onto the camera marked at its corners, as a viewfinder's, each turning with the
