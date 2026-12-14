@@ -52,9 +52,37 @@ struct DiveComputerScreensTests {
       .init(ring: .fraction(1), state: .failed, accessibilityValue: "The download failed."),
     ]
     let window = F.window(
-      VStack { ForEach(states, id: \.self) { DiveComputerDownloadButtonLabel(content: $0) {} } })
+      VStack {
+        ForEach(states, id: \.self) { DiveComputerDownloadButtonLabel(content: $0) {} }
+        // Marked: a paired computer awaits its question.
+        DiveComputerDownloadButtonLabel(content: nil, asks: true) {}
+      })
     defer { window?.isHidden = true }
     #expect(window != nil)
+  }
+
+  /// Opened by a tap on the question's notification, over a computer that awaits it: the row's
+  /// line and the button's mark say so.
+  @Test func theScreenOpenedForAComputersQuestionDraws() async throws {
+    let session = try await loaded()
+    let origin = try #require(session.state.origin)
+    let account = try #require(session.user?.uuid)
+    let record = DiveComputerRecord(identity: perdix, peripheral: UUID())
+    try DiveComputerStore(store: session.store, origin: origin, account: account).save(record)
+    let engine = DiveComputerEngine(
+      session: session, makeLink: { LibDCDiveComputerLink(manager: nil, defaults: .standard) },
+      generator: DiveComputerView.generator)
+    let downloads = DiveComputerDownloads(engine: engine)
+    let window = F.window(
+      NavigationStack {
+        DiveComputerScreen(downloads: downloads, asking: record.id)
+      }
+      .environment(session))
+    defer { window?.isHidden = true }
+    #expect(window != nil)
+    #expect(downloads.asksWhichDives)
+    #expect(downloads.model.status(record) == DiveComputerText.awaitsQuestion)
+    #expect(DiveComputerPageContent(record).awaitsQuestion != nil)
   }
 
   @Test func aComputersPageDraws() async throws {

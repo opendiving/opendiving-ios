@@ -10,6 +10,8 @@ import Foundation
 /// **A computer awaits its question on each account** whose progress holds neither a fingerprint
 /// nor an answer (``DiveComputerRecord/awaitsQuestion``): a watched walk asks *Which dives do you
 /// want to download?*, and a walk nobody watches is not started (``connected(_:record:handedOver:)``).
+/// Its connection asks instead (``asks(_:account:marked:)``): the list's line, the page and the
+/// profile's button say the question stands until it is answered.
 /// *Choose dives to download* shows the list whatever the computer's progress.
 ///
 /// **What the diver did not choose is not taken again** until the fingerprint next moves or the
@@ -144,6 +146,24 @@ extension DiveComputerEngine {
     }
     choiceAnswer = nil
     answer.resume(returning: fingerprints)
+  }
+
+  /// A paired computer that awaits its question connected. Where the diver is looking at the
+  /// Dive Computers screen, their walk of it starts and asks, and the connection is that walk's.
+  /// Otherwise the account is told once, by a notification whose tap starts that walk, and the
+  /// connection is closed: said at each one, a watch in range would say it every revisit delay.
+  func asks(_ record: DiveComputerRecord, account: UUID, marked: Bool) -> Bool {
+    if questionAwaited?(record) == true { return true }
+    guard let origin = session.state.origin else { return false }
+    let store = DiveComputerStore(store: session.store, origin: origin, account: account)
+    guard var saved = store.record(family: record.family, serial: record.serial),
+      !saved.questionAnnounced
+    else { return false }
+    saved.questionAnnounced = true
+    saved.receivedBeforeAccountKnown = saved.receivedBeforeAccountKnown || marked
+    guard (try? store.save(saved)) != nil else { return false }
+    notifier?.post(.question(from: saved.title, record: saved.id))
+    return false
   }
 
   /// A walk nobody watches is not started for a computer that awaits its question on the account

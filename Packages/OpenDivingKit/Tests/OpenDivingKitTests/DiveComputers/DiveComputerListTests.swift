@@ -365,6 +365,18 @@ struct DiveComputerListTests {
     let session = try await session()
     let (engine, model) = model(session)
     var record = DiveComputerRecord(identity: F.perdix)
+    // With the switch on, the question stands before anything of the last download.
+    #expect(model.status(record) == "Choose which dives to download")
+    record.lastDownloadUnfinished = true
+    #expect(model.status(record) == "Choose which dives to download")
+    record.downloadsAutomatically = false
+    #expect(model.status(record) == "The last download did not finish")
+    record.lastDownloadUnfinished = false
+    #expect(model.status(record) == "Automatic download is off")
+    record.downloadsAutomatically = true
+    // A family that lists nothing asks nothing.
+    #expect(model.status(DiveComputerRecord(identity: F.mares)) == "No dives downloaded yet")
+    record.answeredQuestion = true
     #expect(model.status(record) == "No dives downloaded yet")
     record.lastDownloaded = F.moment
     #expect(model.status(record) == "Last downloaded 25 October")
@@ -450,6 +462,70 @@ struct DiveComputerListTests {
     #expect(model.record(record.id)?.downloadsAutomatically == false)
     #expect(
       DiveComputerStore.pairings(applicationSupport: root).first?.downloadsAutomatically == false)
+  }
+
+  // MARK: - A computer that awaits its question
+
+  private func awaitingPerdix(_ session: Session) throws -> DiveComputerRecord {
+    let record = DiveComputerRecord(identity: F.perdix, peripheral: F.perdixFound.id)
+    try computers(session).save(record)
+    return record
+  }
+
+  /// A download that lists nothing asks nothing, which answers.
+  private var listsNothing: [DiveComputerDownloadEvent] {
+    FakeDiveComputerLink.script(F.perdix, listing: .init(dives: 0, newDives: 0), [])
+  }
+
+  @Test func theButtonIsMarkedWhileAComputerWithTheSwitchOnAwaitsItsQuestion() async throws {
+    let session = try await session()
+    let record = try awaitingPerdix(session)
+    let (engine, model) = model(session)
+    let downloads = DiveComputerDownloads(engine: engine, zone: F.helsinki)
+    #expect(downloads.asksWhichDives)
+
+    model.setDownloadsAutomatically(false, for: record)
+    #expect(!downloads.asksWhichDives)
+    model.setDownloadsAutomatically(true, for: record)
+    #expect(downloads.asksWhichDives)
+
+    link.scripts = [listsNothing]
+    await model.watch()
+    #expect(model.download(record, choosing: false))
+    await model.settled()
+    #expect(!downloads.asksWhichDives)
+  }
+
+  @Test func forgettingTheComputerTakesTheMarkWithIt() async throws {
+    let session = try await session()
+    let record = try awaitingPerdix(session)
+    let (engine, model) = model(session)
+    #expect(engine.awaitingQuestion == [record.id])
+    model.forget(record)
+    #expect(engine.awaitingQuestion.isEmpty)
+  }
+
+  /// A tap on the notification opens the screen for one computer: its download starts once
+  /// Bluetooth says it can, and asks.
+  @Test func aTapOnTheQuestionsNotificationStartsThatComputersDownload() async throws {
+    let session = try await session()
+    let record = try awaitingPerdix(session)
+    link.scripts = [listsNothing]
+    let (_, model) = model(session)
+
+    model.ask(record.id)
+    #expect(link.downloads == 0)
+    await model.watch()
+    await model.settled()
+    #expect(link.downloads == 1)
+    #expect(link.opened.last?.computer.id == F.perdixFound.id)
+    #expect(link.opened.last?.waitsForLink == true)
+    #expect(model.record(record.id)?.awaitsQuestion == false)
+
+    // Answered since, a tap on a notification still in the list starts nothing.
+    model.ask(record.id)
+    await model.settled()
+    #expect(link.downloads == 1)
   }
 
   // MARK: - Notifications

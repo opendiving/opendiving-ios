@@ -7,6 +7,9 @@ public struct DiveComputerNotice: Hashable, Sendable {
     case dive(UUID)
     case importPage(UUID)
     case diveComputers
+    /// *Dive Computers*, where the download of the computer of this record starts and asks which
+    /// dives to take.
+    case diveQuestion(String)
 
     /// The target as a notification carries it, in plain strings.
     public var userInfo: [String: String] {
@@ -14,6 +17,7 @@ public struct DiveComputerNotice: Hashable, Sendable {
       case .dive(let uuid): ["open": "dive", "uuid": uuid.uuidString.lowercased()]
       case .importPage(let uuid): ["open": "import", "uuid": uuid.uuidString.lowercased()]
       case .diveComputers: ["open": "dive-computers"]
+      case .diveQuestion(let record): ["open": "dive-question", "computer": record]
       }
     }
 
@@ -28,6 +32,9 @@ public struct DiveComputerNotice: Hashable, Sendable {
         guard let uuid else { return nil }
         self = .importPage(uuid)
       case "dive-computers": self = .diveComputers
+      case "dive-question":
+        guard let record = userInfo["computer"] as? String else { return nil }
+        self = .diveQuestion(record)
       default: return nil
       }
     }
@@ -146,6 +153,14 @@ public struct DiveComputerNotice: Hashable, Sendable {
         "Downloaded from \(computer). Tap to choose the time zone and import "
         + (dives == 1 ? "it." : "them."),
       target: .diveComputers)
+  }
+
+  /// A computer that awaits *Which dives do you want to download?* connected: nothing is
+  /// downloaded until the diver answers. One per computer, by its record's id.
+  public static func question(from computer: String, record: String) -> DiveComputerNotice {
+    DiveComputerNotice(
+      id: "question-" + record, title: DiveComputerText.diveQuestion,
+      body: DiveComputerText.connectedAwaitingQuestion(computer), target: .diveQuestion(record))
   }
 
   // MARK: - Pieces

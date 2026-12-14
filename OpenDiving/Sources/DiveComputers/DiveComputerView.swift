@@ -7,10 +7,12 @@ import UIKit
 /// announced as any walk's are. Reached from the profile's dive-computer button and from a
 /// download's notification.
 struct DiveComputerView: View {
+  /// The record of the computer a notification's tap came to answer the question of.
+  var asking: String?
   @Environment(DiveComputerDownloads.self) private var downloads
 
   var body: some View {
-    DiveComputerScreen(downloads: downloads)
+    DiveComputerScreen(downloads: downloads, asking: asking)
   }
 
   /// What the archive's document names as its writer.
@@ -27,6 +29,10 @@ struct DiveComputerView: View {
 /// mid-download leaves the download running.
 struct DiveComputerScreen: View {
   let downloads: DiveComputerDownloads
+  var asking: String?
+  /// The tap that opened the screen has started its download: coming back to the list starts
+  /// none.
+  @State private var asked = false
   @State private var showing: DiveComputerRecord?
   @Environment(\.scenePhase) private var scenePhase
 
@@ -87,7 +93,13 @@ struct DiveComputerScreen: View {
     }
     .task(id: ObjectIdentifier(model)) { await model.watch() }
     .task(id: ObjectIdentifier(model)) { await model.appeared() }
-    .onAppear { downloads.screenAppeared() }
+    .onAppear {
+      downloads.screenAppeared()
+      if let asking, !asked {
+        asked = true
+        model.ask(asking)
+      }
+    }
     .onDisappear { downloads.screenDisappeared() }
     .onChange(of: scenePhase) { _, phase in
       if phase == .active { model.appBecameActive() }
@@ -98,8 +110,8 @@ struct DiveComputerScreen: View {
         showing = nil
       }
       // It counts as the screen, whose model would otherwise close with a download's outcome.
-      .onAppear { downloads.screenAppeared() }
-      .onDisappear { downloads.screenDisappeared() }
+      .onAppear { downloads.screenAppeared(page: record.id) }
+      .onDisappear { downloads.screenDisappeared(page: record.id) }
     }
   }
 

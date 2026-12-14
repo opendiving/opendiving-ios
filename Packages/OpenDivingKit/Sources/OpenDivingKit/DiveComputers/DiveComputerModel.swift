@@ -222,6 +222,9 @@ public final class DiveComputerModel {
   @ObservationIgnored private var lastComputer: FoundComputer?
   /// A walk nobody started stopped the scan, which starts again once it ends.
   @ObservationIgnored private var resumesScan = false
+  /// The record a notification's tap came to ask about, until Bluetooth says whether its
+  /// download can start.
+  @ObservationIgnored private var asking: String?
 
   private var session: Session { engine.session }
   private var link: any DiveComputerLink { engine.link }
@@ -259,6 +262,7 @@ public final class DiveComputerModel {
     for await state in link.availability() {
       availability = state
       if state == .on {
+        startAsking()
         if phase == .idle || phase == .scanning { startScanning() }
       } else {
         stopScanning()
@@ -502,6 +506,7 @@ public final class DiveComputerModel {
   public func forget(_ record: DiveComputerRecord) {
     computers()?.forget(record)
     pairedWatch?.refresh()
+    engine.refreshAwaiting()
     rebuildRows()
     let serial = DiveComputerRead.fold(record.serial)
     guard let order = engine.order,
@@ -522,6 +527,7 @@ public final class DiveComputerModel {
     saved.downloadsAutomatically = on
     try? store.save(saved)
     pairedWatch?.refresh()
+    engine.refreshAwaiting()
     rebuildRows()
   }
 
@@ -540,11 +546,35 @@ public final class DiveComputerModel {
   /// *Download new dives*, or *Choose dives to download* or *Download all dives* with
   /// `choosing`, on a paired computer's page: opened under the identifier the phone last saw it
   /// under.
-  public func download(_ record: DiveComputerRecord, choosing: Bool) {
-    guard canDownload(record) else { return }
-    if let peripheral = record.peripheral {
-      start(link.computer(for: record, at: peripheral), choosing: choosing)
-    }
+  /// Whether a download started.
+  @discardableResult
+  public func download(_ record: DiveComputerRecord, choosing: Bool) -> Bool {
+    guard canDownload(record), let peripheral = record.peripheral else { return false }
+    return start(link.computer(for: record, at: peripheral), choosing: choosing)
+  }
+
+  /// A tap on the notification that the computer of this record connected while it awaits its
+  /// question: the diver's download of it starts once Bluetooth is on, and asks. Nothing where
+  /// the question was answered since.
+  public func ask(_ record: String) {
+    asking = record
+    startAsking()
+  }
+
+  private func startAsking() {
+    guard let id = asking, availability == .on else { return }
+    asking = nil
+    rebuildRows()
+    guard let record = record(id), record.awaitsQuestion, !isBusy else { return }
+    download(record, choosing: false)
+  }
+
+  /// A paired computer that awaits its question connected while the diver looks at the screen:
+  /// their download of it starts, and asks. Not over a download in flight, a question, or the
+  /// outcome of a download the diver started, which a walk starting by itself would take away.
+  func connectedAwaitingQuestion(_ record: DiveComputerRecord) -> Bool {
+    guard !isBusy, !askingHeld, walk?.watched != true, engine.walk == nil else { return false }
+    return download(record, choosing: false)
   }
 
   /// Whether a paired computer's page can start a download of it now.
@@ -705,16 +735,18 @@ public final class DiveComputerModel {
     await engine.settled()
   }
 
-  private func start(_ computer: FoundComputer, choosing: Bool) {
-    guard !diverBusy, admits() else { return }
+  @discardableResult
+  private func start(_ computer: FoundComputer, choosing: Bool) -> Bool {
+    guard !diverBusy, admits() else { return false }
     stopScanning()
     chosen = []
     guard let started = engine.start(computer, choosing: choosing) else {
       startScanning()
-      return
+      return false
     }
     lastComputer = computer
     walk = started
+    return true
   }
 
   /// A walk nobody started, which the screen draws as the diver's: never in place of the diver's
