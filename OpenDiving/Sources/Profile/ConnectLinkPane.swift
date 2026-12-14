@@ -5,7 +5,8 @@ import UIKit
 
 /// The profile's QR button grown into a pane over a field of the app's icons, which ripples where
 /// it is touched: the diver's connect link as a QR code alone, or the way to make one while there
-/// is none. It puts its controls in the page's own bars, which trade them for the page's buttons as
+/// is none. A finger can carry the pane off, shrinking it toward the top or the foot of the screen,
+/// where letting it go folds it back into the button, as ``ConnectLinkMorph`` has it. It puts its controls in the page's own bars, which trade them for the page's buttons as
 /// between two pages: the close in the top-left corner and the share in the top-right, and a bar at
 /// the foot holding the scanner for somebody else's link and the menu that copies, resets and
 /// removes the link. The page hides its own buttons while ``ConnectLinkMorph/isOpen``.
@@ -86,6 +87,8 @@ private struct ConnectLinkPaneContent: View {
   @State private var codeFrame: CGRect?
   /// Counts copies of the link, each of which the phone answers with a tap.
   @State private var copies = 0
+  /// A finger holds the pane.
+  @GestureState private var isHeld = false
 
   init(session: Session, morph: ConnectLinkMorph) {
     self.morph = morph
@@ -97,6 +100,9 @@ private struct ConnectLinkPaneContent: View {
   /// Behind the glass, ahead of the window, which opens slowly at first.
   static let behindGlass = Animation.easeOut(duration: 0.1)
   nonisolated private static let space = "ConnectLinkPane.scene"
+  /// The scene as the pane stands in it open, which a finger holding the pane carries with it: the
+  /// pane and its code are measured in it as they stand, wherever they are drawn.
+  nonisolated private static let restSpace = "ConnectLinkPane.rest"
   /// The code's side at rest.
   static let codeSide = 256.0
   /// Rounded, as the code's modules are.
@@ -110,9 +116,10 @@ private struct ConnectLinkPaneContent: View {
     GeometryReader { scene in
       let origin = scene.frame(in: .global).origin
       // Every frame while it moves, from the clock: see ``ConnectLinkMorph``.
-      TimelineView(.animation(paused: morph.motion == nil)) { timeline in
+      TimelineView(.animation(paused: !morph.isMoving)) { timeline in
         ConnectLinkMorphScene(
-          progress: morph.progress(at: timeline.date), isOpen: morph.isOpen,
+          progress: morph.progress(at: timeline.date), hold: morph.hold(at: timeline.date),
+          isOpen: morph.isOpen,
           buttonFrame: morph.openedFrom.offsetBy(dx: -origin.x, dy: -origin.y),
           paneFrame: paneFrame,
           codeFrame: codeFrame, address: model.linkAddress, shade: shade, wash: wash,
@@ -120,7 +127,7 @@ private struct ConnectLinkPaneContent: View {
           camera: isScanning
             ? QRCodeScanner(found: { give($0) }, draws: { cameraDrew() }) : nil,
           showsCode: showsCode, showsCamera: showsCamera, cameraFillsPane: cameraFillsPane,
-          pane: pane(in: scene.size))
+          pane: pane(in: scene.size, origin: origin))
       }
     }
     .coordinateSpace(.named(Self.space))
@@ -129,6 +136,11 @@ private struct ConnectLinkPaneContent: View {
     .onChange(of: reduceMotion, initial: true) { morph.reducesMotion = reduceMotion }
     .accessibilityAction(.escape, close)
     .sensoryFeedback(.success, trigger: copies)
+    // A cancelled gesture says nothing of its end, which would leave the pane where it was carried.
+    // On the next turn, after a gesture that did end has let the pane go itself.
+    .onChange(of: isHeld) {
+      if !isHeld { Task { morph.drop() } }
+    }
     .onDisappear {
       if let handedOver { presenter?.open(handedOver) }
       if let switching, let signIn {
@@ -143,7 +155,7 @@ private struct ConnectLinkPaneContent: View {
 
   /// The pane as it stands open, centred a little above the screen's middle, where it reads as
   /// centred. The scene draws its glass and its code, growing both from the button.
-  private func pane(in window: CGSize) -> some View {
+  private func pane(in window: CGSize, origin: CGPoint) -> some View {
     VStack(spacing: 16) {
       main
       if !isScanning { extras }
@@ -154,8 +166,9 @@ private struct ConnectLinkPaneContent: View {
     // the dim behind it.
     .contentShape(.rect(cornerRadius: Self.corner))
     .onTapGesture {}
+    .gesture(holding(height: window.height, origin: origin))
     .onGeometryChange(for: CGRect.self) {
-      $0.frame(in: .named(Self.space))
+      $0.frame(in: .named(Self.restSpace))
     } action: { frame in
       let isFirst = paneFrame == nil
       paneFrame = frame
@@ -167,6 +180,24 @@ private struct ConnectLinkPaneContent: View {
     .accessibilityAddTraits(.isModal)
     .frame(maxWidth: .infinity, maxHeight: .infinity)
     .padding(.bottom, 40)
+    .coordinateSpace(.named(Self.restSpace))
+  }
+
+  /// The pane taken up by a finger anywhere on it and carried.
+  private func holding(height: CGFloat, origin: CGPoint) -> some Gesture {
+    DragGesture(coordinateSpace: .named(Self.space))
+      .updating($isHeld) { _, isHeld, _ in isHeld = true }
+      .onChanged {
+        morph.carry(from: $0.startLocation, by: $0.translation, height: height, at: $0.time)
+      }
+      .onEnded { value in
+        let button = morph.openedFrom.offsetBy(dx: -origin.x, dy: -origin.y)
+        if morph.letGo(
+          velocity: value.velocity, at: value.time, pane: paneFrame ?? button, button: button)
+        {
+          stopScanning()
+        }
+      }
   }
 
   @ViewBuilder private var main: some View {
@@ -224,7 +255,7 @@ private struct ConnectLinkPaneContent: View {
   /// `room` as where the scene draws the code.
   private func codeRoom(_ room: some View) -> some View {
     room.onGeometryChange(for: CGRect.self) {
-      $0.frame(in: .named(Self.space))
+      $0.frame(in: .named(Self.restSpace))
     } action: {
       codeFrame = $0
     }
@@ -347,12 +378,17 @@ private struct ConnectLinkPaneContent: View {
   }
 
   private func close() {
+    stopScanning()
+    morph.close()
+  }
+
+  /// The camera off at once and the code back, as the pane closes.
+  private func stopScanning() {
     isScanning = false
     cameraDraws = false
     showsCode = true
     showsCamera = false
     cameraFillsPane = false
-    morph.close()
   }
 
   private func startScanning() async {
@@ -514,8 +550,8 @@ private struct BottomBarGap: ToolbarContent {
   }
 }
 
-/// The presentation at one point of its progress: the glass grows from the button's circle to the
-/// pane, clearing into a blur of what is behind it, the button's icon unfolds into the code as it
+/// The presentation at one point of its progress, carried where a finger holds it: the glass grows
+/// from the button's circle to the pane, clearing into a blur of what is behind it, the button's icon unfolds into the code as it
 /// moves to the code's place, the icons fade in over the softened page, and what else the pane
 /// holds fades in over the second half of the way. While the camera reads a code it fills the
 /// screen in the page's place, softened like it everywhere but the pane, which is a window onto it,
@@ -523,6 +559,8 @@ private struct BottomBarGap: ToolbarContent {
 /// beside the pane then closes it.
 private struct ConnectLinkMorphScene<Pane: View, Camera: View>: View {
   let progress: CGFloat
+  /// Where a finger carries the pane, the glass and the code from where they stand open.
+  let hold: PaneHold?
   let isOpen: Bool
   let buttonFrame: CGRect
   let paneFrame: CGRect?
@@ -541,9 +579,12 @@ private struct ConnectLinkMorphScene<Pane: View, Camera: View>: View {
   let pane: Pane
 
   var body: some View {
-    let glass = buttonFrame.interpolated(to: paneFrame ?? buttonFrame, by: progress)
+    let scale = hold?.scale ?? 1
+    let glass = buttonFrame.interpolated(
+      to: paneFrame?.carried(by: hold) ?? buttonFrame, by: progress)
     let corner =
-      buttonFrame.height / 2 + (ConnectLinkPaneContent.corner - buttonFrame.height / 2) * progress
+      buttonFrame.height / 2
+      + (ConnectLinkPaneContent.corner * scale - buttonFrame.height / 2) * progress
     let shape = RoundedRectangle(cornerRadius: corner, style: .continuous)
     let icon = CGRect(
       x: buttonFrame.midX - ConnectQRToolbarItem.iconSide / 2,
@@ -622,7 +663,10 @@ private struct ConnectLinkMorphScene<Pane: View, Camera: View>: View {
         .opacity(showsCamera ? 1 : 0)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
+      let shift = hold?.shift ?? .zero
       pane
+        .scaleEffect(scale, anchor: .topLeading)
+        .offset(x: shift.x, y: shift.y)
         .opacity(min(max((progress - 0.5) / 0.5, 0), 1))
         .mask {
           shape
@@ -630,7 +674,7 @@ private struct ConnectLinkMorphScene<Pane: View, Camera: View>: View {
         }
         .allowsHitTesting(isOpen)
       if let address {
-        let code = icon.interpolated(to: codeFrame ?? icon, by: progress)
+        let code = icon.interpolated(to: codeFrame?.carried(by: hold) ?? icon, by: progress)
         ConnectQRCode(
           address: address.absoluteString, label: ConnectLinkModel.qrLabel,
           morph: min(max(1 - progress, 0), 1)
@@ -655,6 +699,15 @@ extension View {
   /// This view laid out over `rect`, in its container's space.
   fileprivate func placed(_ rect: CGRect) -> some View {
     frame(width: rect.width, height: rect.height).position(x: rect.midX, y: rect.midY)
+  }
+}
+
+extension CGRect {
+  /// This part of the pane as it stands open, where `hold` carries it.
+  fileprivate func carried(by hold: PaneHold?) -> CGRect {
+    guard let hold else { return self }
+    let origin = hold.carried(SIMD2(Double(minX), Double(minY)))
+    return CGRect(x: origin.x, y: origin.y, width: width * hold.scale, height: height * hold.scale)
   }
 }
 
