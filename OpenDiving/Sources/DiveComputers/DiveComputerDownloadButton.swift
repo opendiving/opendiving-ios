@@ -38,12 +38,11 @@ struct DiveComputerDownloadButtonLabel: View {
   /// The toolbar's circular buttons, the settings among them.
   private static let size: CGFloat = MapRoundButtonStyle.side
 
-  /// The label, which the ring overlays on the button's edge. From iOS 26 the bar's glass pads the
-  /// label 10 a side across to a circle of `size`: measured, as the system does not name it.
-  /// Before, the bar draws no glass and the label is the whole button.
+  /// The label, which the ring overlays on the button's edge. From iOS 26 the bar's glass pads it
+  /// to a circle of `size`; before, the bar draws no glass and the label is the whole button.
   private static var label: CGSize {
     if #available(iOS 26, *) {
-      CGSize(width: 24, height: 30)
+      MapRoundButtonStyle.barGlassLabel
     } else {
       CGSize(width: size, height: size)
     }

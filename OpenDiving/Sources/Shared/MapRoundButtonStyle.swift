@@ -52,6 +52,10 @@ extension MapRoundButtonStyle {
   /// The label inside the system's glass button, which pads it by 7 a side to a top bar button's 44:
   /// measured, as the system names neither.
   static let glassLabelSide = 30.0
+
+  /// From iOS 26, the label of a button in a top bar's own glass, which pads it by 10 a side across
+  /// to a circle of `side`: measured, as the system does not name it.
+  static let barGlassLabel = CGSize(width: 24, height: 30)
 }
 
 #Preview {
