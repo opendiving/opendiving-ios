@@ -18,7 +18,8 @@ import Observation
 ///
 /// **Only a paired computer is read** by a walk nobody started: one that opens as a family and
 /// serial with no pairing is closed unread, and one that awaits *Which dives do you want to
-/// download?* on the account is not opened (``DiveComputerEngine+Choice``).
+/// download?* on the account is not opened: its connection asks the diver instead
+/// (``DiveComputerEngine+Choice``).
 ///
 /// **No route is needed to download**, and none to keep: a download on a boat is the point. What
 /// is needed is an account to keep the dives for — the loaded one, or while signed in before it
@@ -67,6 +68,9 @@ public final class DiveComputerEngine {
   public internal(set) var order: [DiveComputerRead]?
   /// The server answered the order's routes with a 404: it keeps no order.
   public internal(set) var orderRouteMissing = false
+  /// The paired computers, by record id, whose *Download automatically* is on while they await
+  /// their question on the account dives are kept for (``refreshAwaiting()``).
+  public private(set) var awaitingQuestion: Set<String> = []
   /// An upload pass is running.
   public internal(set) var isUploading = false
   /// What the last try at each archive's upload in this process met, where the archive waits for
@@ -111,6 +115,9 @@ public final class DiveComputerEngine {
   /// and as the link stops a scan to download, stops its own and starts it again after.
   @ObservationIgnored var walkStarting: ((DiveComputerWalk) -> Void)?
   @ObservationIgnored var walkEnded: ((DiveComputerWalk) -> Void)?
+  /// Called when a paired computer that awaits its question connects: true where the screen
+  /// started the diver's walk of it, which asks.
+  @ObservationIgnored var questionAwaited: ((DiveComputerRecord) -> Bool)?
 
   private struct Queued {
     let walk: DiveComputerWalk
@@ -145,7 +152,7 @@ public final class DiveComputerEngine {
   @ObservationIgnored let sleep: @Sendable (Date) async throws -> Void
   @ObservationIgnored private var moments: Task<Void, Never>?
   /// The app is in the foreground, where a walk waiting for a lost link reopens it itself.
-  @ObservationIgnored private var foreground = true
+  @ObservationIgnored private(set) var foreground = true
   /// The peripheral of the walk handed to the watch while it waits for a lost link.
   @ObservationIgnored private var handedOver: UUID?
 
@@ -287,11 +294,12 @@ public final class DiveComputerEngine {
     {
       return false
     }
-    guard let (account, _) = keeping(), !awaitsQuestion(record, account: account) else {
-      return false
-    }
+    guard let (account, marked) = keeping() else { return false }
     if runningPeripheral == peripheral || queue.contains(where: { $0.peripheral == peripheral }) {
       return true
+    }
+    if awaitsQuestion(record, account: account) {
+      return asks(record, account: account, marked: marked)
     }
     let walk = DiveComputerWalk(
       computer: link.computer(for: record, at: peripheral), watched: false, choosing: false,
@@ -400,6 +408,7 @@ public final class DiveComputerEngine {
       runningPeripheral = nil
       handedOver = nil
       if walk === queued.walk { walk = nil }
+      refreshAwaiting()
       // After the next walk has started, so the screen sees whether one did.
       next()
       walkEnded?(queued.walk)
@@ -1025,6 +1034,7 @@ public final class DiveComputerEngine {
 
   /// ``archives`` and ``held`` over what the keeping account's store holds now.
   func reload() {
+    refreshAwaiting()
     guard let (account, _) = keeping(), let origin = session.state.origin else {
       archives = []
       held = []
@@ -1043,6 +1053,18 @@ public final class DiveComputerEngine {
         watchZone: walk.zone)
     }
     refreshDivesOnPhone()
+  }
+
+  /// ``awaitingQuestion`` over the keeping account's records as they stand: read again at each
+  /// ``reload()``, at the answer to the question, at a walk's end and when the diver changes a
+  /// pairing.
+  func refreshAwaiting() {
+    var awaiting: Set<String> = []
+    if let (account, _) = keeping(), let origin = session.state.origin {
+      let store = DiveComputerStore(store: session.store, origin: origin, account: account)
+      awaiting = Set(store.records().filter(\.automaticAwaitsQuestion).map(\.id))
+    }
+    if awaiting != awaitingQuestion { awaitingQuestion = awaiting }
   }
 
   /// ``divesOnPhone`` over what the keeping account's store holds now and the walk in flight

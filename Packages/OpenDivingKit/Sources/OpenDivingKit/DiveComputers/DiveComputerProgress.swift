@@ -11,6 +11,7 @@ struct DiveComputerProgress: Codable, Hashable, Sendable {
   var awaitsOrder: Bool?
   var answeredQuestion: Bool?
   var fingerprintSetAside: Bool?
+  var questionAnnounced: Bool?
 
   init(_ record: DiveComputerRecord) {
     fingerprint = record.fingerprint
@@ -20,5 +21,6 @@ struct DiveComputerProgress: Codable, Hashable, Sendable {
     awaitsOrder = record.awaitsOrder ? true : nil
     answeredQuestion = record.answeredQuestion ? true : nil
     fingerprintSetAside = record.fingerprintSetAside ? true : nil
+    questionAnnounced = record.questionAnnounced ? true : nil
   }
 }

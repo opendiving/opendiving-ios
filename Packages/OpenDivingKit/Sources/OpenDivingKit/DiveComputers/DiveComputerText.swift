@@ -38,6 +38,9 @@ public enum DiveComputerText {
   public static let noDivesYet = "No dives downloaded yet"
   public static let automaticOff = "Automatic download is off"
   public static let lastUnfinished = "The last download did not finish"
+  /// A computer's line while *Download automatically* is on and it awaits its question on the
+  /// account, and what the profile's button says of its mark.
+  public static let awaitsQuestion = "Choose which dives to download"
   public static let waitingUntilFree = "Waiting until this computer is free"
   public static let waitingToReconnect = "Waiting for this computer to reconnect"
 
@@ -62,6 +65,10 @@ public enum DiveComputerText {
     + " locked. The dives are imported into your logbook without a review. This stops if you"
     + " swipe the app away, and it can stop after you turn Bluetooth off or use flight mode."
     + " Open the app to start it again."
+  /// Above that footer while the switch is on and the computer awaits its question on the
+  /// account.
+  public static let awaitsQuestionFooter =
+    "Automatic download starts once you choose which dives to download from this computer."
   public static let downloadNew = "Download new dives"
   /// For a computer whose family lists nothing before reading it: every dive on it, the
   /// fingerprint set aside.
@@ -78,6 +85,11 @@ public enum DiveComputerText {
   /// *Download all 12 dives*, *Download 1 dive*: every dive the question counts.
   public static func downloadAllListed(_ dives: Int) -> String {
     dives == 1 ? "Download 1 dive" : "Download all \(dives) dives"
+  }
+
+  /// The notification's body where a computer that awaits the question connected.
+  public static func connectedAwaitingQuestion(_ computer: String) -> String {
+    "\(computer) connected. Automatic download starts once you choose."
   }
 
   public static let chooseFromList = "Choose dives"

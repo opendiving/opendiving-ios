@@ -1862,6 +1862,7 @@ struct DiveComputerEngineTests {
     ).save(
       DiveComputerRecord(
         identity: F.perdix, peripheral: F.perdixFound.id, fingerprint: F.fingerprint(9)))
+    let record = DiveComputerRecord(identity: F.perdix).id
     let dives = listedPerdixDives(2)
     link.scripts = [FakeDiveComputerLink.script(F.perdix, listing: listing(dives), dives)]
     let engine = engine(session)
@@ -1874,13 +1875,217 @@ struct DiveComputerEngineTests {
     #expect(
       DiveComputerStatus.line(
         try #require(perdixRecord(session)), walk: nil, archives: [], held: [])
-        == DiveComputerText.noDivesYet)
+        == DiveComputerText.awaitsQuestion)
+    #expect(engine.awaitingQuestion == [record])
+    #expect(notifier.posted == [.question(from: "Shearwater Perdix 3", record: record)])
 
     let walk = try #require(engine.start(F.perdixFound, choosing: false))
     let choice = try await asked(walk)
     #expect(choice.dives.count == 2)
     engine.cancel(walk)
     await engine.settled()
+  }
+
+  /// Saves the Perdix as a computer paired on the phone that the account has no progress for.
+  private func pairAwaitingPerdix(_ session: Session) throws -> DiveComputerRecord {
+    let record = DiveComputerRecord(identity: F.perdix, peripheral: F.perdixFound.id)
+    try computers(session).save(record)
+    return record
+  }
+
+  @Test func aComputerAwaitingItsQuestionSaysSoAtItsFirstConnectionAndAtNoLaterOne() async throws {
+    let session = try await session()
+    let record = try pairAwaitingPerdix(session)
+    let first = engine(session)
+
+    watcher.send(.connected(F.perdixFound.id))
+    await first.settled()
+    #expect(link.downloads == 0)
+    let notice = try #require(notifier.posted.first)
+    #expect(notice == .question(from: "Shearwater Perdix 3", record: record.id))
+    #expect(notice.target == .diveQuestion(record.id))
+    #expect(perdixRecord(session)?.awaitsQuestion == true)
+
+    watcher.send(.disconnected(F.perdixFound.id, reason: nil))
+    watcher.send(.connected(F.perdixFound.id))
+    await first.settled()
+    #expect(notifier.posted.count == 1)
+
+    // Nor in a later process, which reads what was said from the account's progress.
+    let later = engine(session, now: F.moment.addingTimeInterval(3600))
+    watcher.send(.connected(F.perdixFound.id))
+    await later.settled()
+    #expect(notifier.posted.count == 1)
+    #expect(link.downloads == 0)
+  }
+
+  /// Said before the account loaded, it is kept as everything written then is: for the account
+  /// the load names.
+  @Test func whatWasSaidBeforeTheAccountLoadedIsMarkedAsWrittenThen() async throws {
+    let first = try await session()
+    _ = try pairAwaitingPerdix(first)
+    let later = try await session(loaded: false)
+    let engine = engine(later)
+
+    watcher.send(.connected(F.perdixFound.id))
+    await engine.settled()
+    #expect(notifier.posted.count == 1)
+    let saved = try #require(perdixRecord(later))
+    #expect(saved.questionAnnounced)
+    #expect(saved.receivedBeforeAccountKnown)
+  }
+
+  /// The list, or the computer's own page, in front of the diver: the connection starts their
+  /// download of it, which asks, and nothing is posted.
+  @Test(arguments: [false, true])
+  func underTheScreenAConnectionOfAComputerAwaitingItsQuestionAsksIt(_ onItsPage: Bool)
+    async throws
+  {
+    let session = try await session()
+    let record = try pairAwaitingPerdix(session)
+    let dives = listedPerdixDives(2)
+    server.holdInLogbook([])
+    link.scripts = [FakeDiveComputerLink.script(F.perdix, listing: listing(dives), dives)]
+    let engine = engine(session)
+    let downloads = DiveComputerDownloads(engine: engine, zone: F.helsinki)
+    downloads.screenAppeared()
+    await downloads.model.watch()
+    if onItsPage {
+      downloads.screenAppeared(page: record.id)
+      downloads.screenDisappeared()
+    }
+    _ = watcher.take()
+
+    watcher.send(.connected(F.perdixFound.id))
+    let walk = try #require(engine.walk)
+    #expect(walk.watched)
+    #expect(try await asked(walk).stage == .question)
+    #expect(downloads.model.phase == .choosingDives)
+    #expect(notifier.posted.isEmpty)
+    #expect(perdixRecord(session)?.questionAnnounced == false)
+    // The connection is the walk's: the watch's request is withdrawn, not closed to be asked again.
+    #expect(watcher.take().allSatisfy { $0 == .disarm(F.perdixFound.id) })
+    #expect(!watchLines().contains { $0.hasPrefix("closing") })
+
+    engine.cancel(walk)
+    await engine.settled()
+  }
+
+  /// Where the question would open unseen — the screen left, or another computer's page over the
+  /// list — the connection says so instead.
+  @Test(arguments: [false, true])
+  func awayFromTheListAConnectionSaysTheQuestionStands(_ underAnotherPage: Bool) async throws {
+    let session = try await session()
+    _ = try pairAwaitingPerdix(session)
+    let engine = engine(session)
+    let downloads = DiveComputerDownloads(engine: engine, zone: F.helsinki)
+    downloads.screenAppeared()
+    await downloads.model.watch()
+    if underAnotherPage {
+      downloads.screenAppeared(page: DiveComputerRecord(identity: F.ocean).id)
+    }
+    downloads.screenDisappeared()
+
+    watcher.send(.connected(F.perdixFound.id))
+    await engine.settled()
+    #expect(engine.walk == nil)
+    #expect(link.downloads == 0)
+    #expect(notifier.posted.count == 1)
+  }
+
+  /// Answered, the question no longer stands, and the download it started runs on under the
+  /// screen: the row, the page and the button stop saying the choice is awaited at the answer.
+  @Test func theAnswerStopsTheRowThePageAndTheButtonSayingTheQuestionStands() async throws {
+    let session = try await session()
+    let record = try pairAwaitingPerdix(session)
+    let dives = listedPerdixDives(2)
+    server.holdInLogbook([])
+    link.scripts = [FakeDiveComputerLink.script(F.perdix, listing: listing(dives), dives)]
+    link.holdBeforeEnd = true
+    let engine = engine(session)
+    let downloads = DiveComputerDownloads(engine: engine, zone: F.helsinki)
+    let model = downloads.model
+    await model.watch()
+    #expect(model.download(record, choosing: false))
+    _ = try await asked(try #require(engine.walk))
+    #expect(model.record(record.id)?.automaticAwaitsQuestion == true)
+    #expect(downloads.asksWhichDives)
+
+    model.downloadAllListed()
+    await link.untilHeld()
+    let answered = try #require(model.record(record.id))
+    #expect(DiveComputerPageContent(answered).awaitsQuestion == nil)
+    #expect(
+      DiveComputerStatus.line(answered, walk: nil, archives: [], held: [])
+        != DiveComputerText.awaitsQuestion)
+    #expect(!downloads.asksWhichDives)
+
+    link.release()
+    await engine.settled()
+  }
+
+  /// Left open on the list with the app behind, nobody is looking: the question would wait
+  /// unseen with the computer held open.
+  @Test func behindTheAppAConnectionSaysTheQuestionStandsWhateverScreenWasLeftOpen() async throws {
+    let session = try await session()
+    let record = try pairAwaitingPerdix(session)
+    let engine = engine(session)
+    let downloads = DiveComputerDownloads(engine: engine, zone: F.helsinki)
+    downloads.screenAppeared()
+    await downloads.model.watch()
+    engine.foregroundChanged(false)
+
+    watcher.send(.connected(F.perdixFound.id))
+    await engine.settled()
+    #expect(engine.walk == nil)
+    #expect(link.downloads == 0)
+    #expect(notifier.posted == [.question(from: "Shearwater Perdix 3", record: record.id)])
+  }
+
+  /// A hand-over's request can complete for a computer whose switch is off: no automatic
+  /// download waits for the answer, so nothing is said.
+  @Test func aConnectionOfAComputerWhoseSwitchIsOffAsksNothing() async throws {
+    let session = try await session()
+    var record = DiveComputerRecord(identity: F.perdix, peripheral: F.perdixFound.id)
+    record.downloadsAutomatically = false
+    try computers(session).save(record)
+    let engine = engine(session)
+    let downloads = DiveComputerDownloads(engine: engine, zone: F.helsinki)
+    downloads.screenAppeared()
+    await downloads.model.watch()
+
+    #expect(!engine.connected(F.perdixFound.id, record: record, handedOver: true))
+    await engine.settled()
+    #expect(engine.walk == nil)
+    #expect(link.downloads == 0)
+    #expect(notifier.posted.isEmpty)
+    #expect(perdixRecord(session)?.questionAnnounced == false)
+  }
+
+  /// The outcome of a download the diver started stays on the screen: a computer connecting
+  /// does not take it away to ask.
+  @Test func overTheDiversOwnOutcomeAConnectionSaysTheQuestionStands() async throws {
+    let session = try await session()
+    _ = try pairAwaitingPerdix(session)
+    try pair(session, F.ocean, at: F.oceanFound.id)
+    link.scripts = [FakeDiveComputerLink.script(F.ocean, [])]
+    let engine = engine(session)
+    let downloads = DiveComputerDownloads(engine: engine, zone: F.helsinki)
+    downloads.screenAppeared()
+    let model = downloads.model
+    await model.watch()
+    let ocean = try #require(model.record(DiveComputerRecord(identity: F.ocean).id))
+    #expect(model.download(ocean, choosing: false))
+    await model.settled()
+    let outcome = try #require(model.outcome)
+
+    watcher.send(.connected(F.perdixFound.id))
+    await engine.settled()
+    #expect(model.outcome == outcome)
+    #expect(link.downloads == 1)
+    #expect(
+      notifier.posted.map(\.target)
+        == [.diveQuestion(DiveComputerRecord(identity: F.perdix).id)])
   }
 
   /// *Download all N dives* takes every dive the logbook lacks; the list takes those chosen, and

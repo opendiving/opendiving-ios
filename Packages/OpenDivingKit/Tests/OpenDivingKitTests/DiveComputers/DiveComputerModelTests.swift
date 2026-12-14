@@ -636,7 +636,9 @@ struct DiveComputerModelTests {
     let model = model(next, link)
     await model.watch()
     #expect(model.paired.map(\.title) == ["Shearwater Perdix 3"])
-    #expect(model.paired.first.map { model.status($0.record) } == "No dives downloaded yet")
+    // B has not said which of its dives to take: the list says so rather than *No dives yet*.
+    #expect(
+      model.paired.first.map { model.status($0.record) } == "Choose which dives to download")
 
     link.scripts = [FakeDiveComputerLink.script(F.perdix, F.perdixDownload)]
     try await download(model)
