@@ -33,3 +33,11 @@ public struct GearSetSaveValues: RecordSheetValues {
     }
   }
 }
+
+extension GearSetSaveValues: RewritesLocalRefs {
+  /// The set replaced is kept when dropped: saving never quietly makes a new set instead.
+  public mutating func rewriteRefs(_ rewrite: (RecordRef) -> RecordRef?) {
+    form.rewriteRefs(rewrite)
+    target = target.map { rewrite($0) ?? $0 }
+  }
+}

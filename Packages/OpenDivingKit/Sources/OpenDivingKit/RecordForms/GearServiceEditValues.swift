@@ -28,7 +28,7 @@ extension RecordSheetModel where Values: GearServiceEditValues {
       outbox: outbox, values: laidOver(writes.filter { !$0.isFailed || $0.id == failedItem }),
       failed: writes.first { $0.id == failedItem },
       editing: Editing(
-        ref: ref, write: { try $0.update(of: ref, from: baseline) },
+        ref: ref, baseline: baseline, write: { try $0.update(of: ref, from: $1) },
         delete: Values.delete(ref, gearItem: read.gearItem)))
   }
 }

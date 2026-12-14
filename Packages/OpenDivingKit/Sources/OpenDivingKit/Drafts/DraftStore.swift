@@ -73,15 +73,7 @@ public struct DraftStore<Value: Codable & Sendable & RewritesLocalRefs>: Sendabl
   /// The drafts, rewritten through the queue's resolutions and written back where that
   /// changed them.
   private func entries() -> [(name: String, envelope: Envelope)] {
-    let resolutions = outbox.resolutions()
-    let creating = Set(outbox.items().compactMap(\.creates))
-    func rewrite(_ ref: RecordRef) -> RecordRef? {
-      guard case .local(let local) = ref else { return ref }
-      if let resolution = resolutions[local] {
-        return resolution.server.map(RecordRef.server) ?? ref
-      }
-      return creating.contains(ref) ? ref : nil
-    }
+    let rewrite = outbox.heldRefRewrite()
     return folder.load().values.map { entry in
       var envelope = entry.value
       let before = try? APICoding.encoder().encode(envelope)

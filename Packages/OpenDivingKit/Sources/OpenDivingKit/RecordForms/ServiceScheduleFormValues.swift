@@ -145,3 +145,10 @@ extension ServiceScheduleFormValues: GearServiceEditValues {
     .deleteServiceSchedule(ref, gearItem: gearItem)
   }
 }
+
+extension ServiceScheduleFormValues: RewritesLocalRefs {
+  /// The item is kept when dropped: the rule is withdrawn with it, never sent without it.
+  public mutating func rewriteRefs(_ rewrite: (RecordRef) -> RecordRef?) {
+    gearItem = rewrite(gearItem) ?? gearItem
+  }
+}
