@@ -323,9 +323,12 @@ public final class DiveDetailModel: AccountStoresObserver {
     guard let base, base.uuid == diveUUID, case .loaded = phase else { return }
     if let entry = AccountStores.current(session)?.cache.dive(base.uuid), entry.fetchedAt > baseAt {
       let dive = entry.value.dive
-      trip = (trip ?? entry.value.trip).flatMap { $0.uuid == dive.tripUuid ? $0 : nil }
-      course = (course ?? entry.value.course).flatMap { $0.uuid == dive.courseUuid ? $0 : nil }
-      contact = (contact ?? entry.value.contact).flatMap { $0.uuid == dive.contactUuid ? $0 : nil }
+      // The page's own read, unless the edit named another record, which the read-back caches.
+      trip = [trip, entry.value.trip].lazy.compactMap { $0 }.first { $0.uuid == dive.tripUuid }
+      course = [course, entry.value.course].lazy.compactMap { $0 }
+        .first { $0.uuid == dive.courseUuid }
+      contact = [contact, entry.value.contact].lazy.compactMap { $0 }
+        .first { $0.uuid == dive.contactUuid }
       show(dive, at: entry.fetchedAt)
     } else {
       show(base, at: baseAt)

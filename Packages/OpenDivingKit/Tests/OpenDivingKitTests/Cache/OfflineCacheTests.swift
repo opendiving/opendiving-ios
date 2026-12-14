@@ -187,6 +187,62 @@ struct OfflineCacheTests {
     #expect(world.cacheA.dive(uuid)?.value.trip == nil)
   }
 
+  /// A fixture with `members` set over its own.
+  private nonisolated static func record(_ fixture: String, _ members: [String: String]) throws
+    -> String
+  {
+    var object =
+      try JSONSerialization.jsonObject(with: KitFixture.data(fixture)) as? [String: Any] ?? [:]
+    for (key, value) in members { object[key] = value }
+    return String(decoding: try JSONSerialization.data(withJSONObject: object), as: UTF8.self)
+  }
+
+  @Test func aDiveCentreChangedOfflineShowsOnTheDiveOnceItsEditLands() async throws {
+    let world = try OutboxWorld()
+    try await world.load()
+    let uuid = UUID()
+    let route = "GET dive/\(uuid.uuidString.lowercased())"
+    let before = "01a0d9e9-bdd0-793a-829f-5dc90613f84f"
+    let first = try Self.record(
+      "dive-detail", ["uuid": uuid.uuidString.lowercased(), "contact_uuid": before])
+    let firstCentre = try Self.record("contact", ["uuid": before])
+    world.server.override { request, _ in
+      if request.route == route { return .json(first) }
+      return request.route == "GET contact/\(before)" ? .json(firstCentre) : nil
+    }
+    let detail = DiveDetailModel(session: world.session, diveUUID: uuid)
+    await detail.load()
+    #expect(detail.content?.location?.diveCenter?.name == "Big Blue Tech")
+
+    world.offline()
+    let model = world.outbox()
+    let centre = try model.queue(.createContact(ContactCreate(name: "Offline Walk Divers")))
+    var update = DiveUpdate()
+    update.contact = .value(try #require(centre.creates))
+    try model.queue(.updateDive(.server(uuid), update))
+    await model.settled()
+    #expect(detail.hasPendingEdit)
+
+    // The server holds the dive as the edit left it, with the centre it created.
+    let server = world.server
+    world.server.override { request, _ in
+      guard let made = server.created.last?.uuidString.lowercased() else { return nil }
+      if request.route == route {
+        return .json(
+          try Self.record(
+            "dive-detail", ["uuid": uuid.uuidString.lowercased(), "contact_uuid": made]))
+      }
+      guard request.route == "GET contact/\(made)" else { return nil }
+      return .json(try Self.record("contact", ["uuid": made, "name": "Offline Walk Divers"]))
+    }
+    model.syncNow()
+    await model.settled()
+    #expect(model.items.isEmpty)
+    #expect(!detail.hasPendingEdit)
+    #expect(detail.content?.location?.diveCenter?.name == "Offline Walk Divers")
+    #expect(world.cacheA.dive(uuid)?.value.contact?.name == "Offline Walk Divers")
+  }
+
   @Test func aDetailsLateWriteLeavesAnEditReadBackMeanwhile() async throws {
     let world = try OutboxWorld()
     try await world.load()

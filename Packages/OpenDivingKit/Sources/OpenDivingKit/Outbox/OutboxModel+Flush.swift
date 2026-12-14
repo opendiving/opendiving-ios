@@ -458,13 +458,24 @@ private struct Flush {
     cache.writeDive(entry)
   }
 
-  /// The dive as the server now holds it, in place of the cached copy.
+  /// The dive as the server now holds it, in place of the cached copy. On a dive the phone
+  /// keeps, a trip, course or dive centre the edit changed is read too: nothing else reads it
+  /// before the dive is opened again, and its page would show none meanwhile.
   private func readBack(dive uuid: UUID) async {
     guard let dive = try? await client.dive(uuid) else { return }
-    let cache = stores.cache
-    var entry = cache.dive(uuid)?.value ?? AccountCache.Dive(dive: dive)
+    let held = stores.cache.dive(uuid)?.value
+    var entry = held ?? AccountCache.Dive(dive: dive)
     entry.replace(dive)
-    cache.writeDive(entry)
+    if held != nil {
+      if entry.trip == nil, let trip = dive.tripUuid { entry.trip = try? await client.trip(trip) }
+      if entry.course == nil, let course = dive.courseUuid {
+        entry.course = try? await client.course(course)
+      }
+      if entry.contact == nil, let contact = dive.contactUuid {
+        entry.contact = try? await client.contact(contact)
+      }
+    }
+    stores.cache.writeDive(entry)
   }
 
   /// The draft as the server now holds it, unless a write to it is still queued: a newer
