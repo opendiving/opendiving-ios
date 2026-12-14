@@ -45,10 +45,7 @@ extension DiveComputerEngine {
       return taking(logbook, after: walk.cancelled ? [:] : updating, walk, identity)
     }
     guard !notInLogbook.isEmpty || !toUpdate.isEmpty else {
-      if !walk.choosing, var record {
-        record.answeredQuestion = true
-        try? store.save(record)
-      }
+      if !walk.choosing, let record { answered(record, in: store) }
       return taking(logbook, after: [:], walk, identity)
     }
     walk.choice = DownloadChoice(
@@ -73,10 +70,8 @@ extension DiveComputerEngine {
     try? downloads.choose(
       uuids(chosen), declined: uuids(declined.map(\.fingerprint)),
       of: DiveComputerRecord(identity: identity).id)
-    if var saved = store.record(family: identity.family, serial: identity.serial) {
-      saved.answeredQuestion = true
-      if walk.choosing { saved.fingerprintSetAside = true }
-      try? store.save(saved)
+    if let saved = store.record(family: identity.family, serial: identity.serial) {
+      answered(saved, settingAside: walk.choosing, in: store)
     }
     return taking(
       logbook.union(declined.map(\.fingerprint)),
@@ -123,11 +118,24 @@ extension DiveComputerEngine {
   ) {
     guard walk.watched, !walk.choosing, !walk.cancelled, listing.newDives == 0,
       listing.downloads.isEmpty, let identity = walk.identity,
-      var record = store.record(family: identity.family, serial: identity.serial),
+      let record = store.record(family: identity.family, serial: identity.serial),
       record.awaitsQuestion
     else { return }
+    answered(record, in: store)
+  }
+
+  /// Writes that the question is answered on the account, and says so to the screen and the
+  /// button at once: the walk that asked goes on downloading under them, and what they read of
+  /// the record is otherwise as old as the walk's start.
+  private func answered(
+    _ record: DiveComputerRecord, settingAside: Bool = false, in store: DiveComputerStore
+  ) {
+    var record = record
     record.answeredQuestion = true
+    if settingAside { record.fingerprintSetAside = true }
     try? store.save(record)
+    refreshAwaiting()
+    pairingsChanged?()
   }
 
   /// *Choose dives*, at the question: the list in its place.

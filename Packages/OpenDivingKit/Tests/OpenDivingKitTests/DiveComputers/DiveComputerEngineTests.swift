@@ -1993,6 +1993,37 @@ struct DiveComputerEngineTests {
     #expect(notifier.posted.count == 1)
   }
 
+  /// Answered, the question no longer stands, and the download it started runs on under the
+  /// screen: the row, the page and the button stop saying the choice is awaited at the answer.
+  @Test func theAnswerStopsTheRowThePageAndTheButtonSayingTheQuestionStands() async throws {
+    let session = try await session()
+    let record = try pairAwaitingPerdix(session)
+    let dives = listedPerdixDives(2)
+    server.holdInLogbook([])
+    link.scripts = [FakeDiveComputerLink.script(F.perdix, listing: listing(dives), dives)]
+    link.holdBeforeEnd = true
+    let engine = engine(session)
+    let downloads = DiveComputerDownloads(engine: engine, zone: F.helsinki)
+    let model = downloads.model
+    await model.watch()
+    #expect(model.download(record, choosing: false))
+    _ = try await asked(try #require(engine.walk))
+    #expect(model.record(record.id)?.automaticAwaitsQuestion == true)
+    #expect(downloads.asksWhichDives)
+
+    model.downloadAllListed()
+    await link.untilHeld()
+    let answered = try #require(model.record(record.id))
+    #expect(DiveComputerPageContent(answered).awaitsQuestion == nil)
+    #expect(
+      DiveComputerStatus.line(answered, walk: nil, archives: [], held: [])
+        != DiveComputerText.awaitsQuestion)
+    #expect(!downloads.asksWhichDives)
+
+    link.release()
+    await engine.settled()
+  }
+
   /// Left open on the list with the app behind, nobody is looking: the question would wait
   /// unseen with the computer held open.
   @Test func behindTheAppAConnectionSaysTheQuestionStandsWhateverScreenWasLeftOpen() async throws {

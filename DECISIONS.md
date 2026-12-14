@@ -193,10 +193,10 @@ answer. A watched walk asks once its list and the server's answer are in, and wr
 before the first transfer: dives not chosen are not taken until the fingerprint moves or the
 computer is forgotten, and *Choose dives to download* sets the fingerprint aside until a walk
 completes, so a broken walk resumes the choice unasked. A dive the logbook holds without the
-computer's original is offered like one it lacks. A connection to a computer awaiting the
-question starts no walk nobody watches; a walk listing nothing counts as answered. Rejected: a
-mark set at pairing, which is the phone's; taking every dive unwatched; moving the fingerprint at
-the choice; taking held dives unasked.
+computer's original is offered like one it lacks. No unwatched walk starts for a computer awaiting
+the question; a walk listing nothing counts as answered. Rejected: a mark set at pairing, which is
+the phone's; taking every dive unwatched; moving the fingerprint at the choice; taking held dives
+unasked.
 
 ## A computer that awaits its question says so when it connects
 
