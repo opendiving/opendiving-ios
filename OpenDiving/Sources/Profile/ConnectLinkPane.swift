@@ -293,9 +293,12 @@ private struct ConnectLinkPaneContent: View {
         }
       }
       ToolbarItem(placement: .bottomBar) { scanButton }
-      if model.linkAddress != nil, !isScanning {
+      if model.linkAddress != nil {
+        // Kept while the camera reads, so the scan button stays under the finger that tapped it.
         BottomBarGap()
-        ToolbarItem(placement: .bottomBar) { actions }
+        if !isScanning {
+          ToolbarItem(placement: .bottomBar) { actions }
+        }
       }
     }
   }
