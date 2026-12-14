@@ -169,15 +169,12 @@ private struct ConnectLinkPaneContent: View {
       VStack(spacing: 0) {
         // The code's room: the scene draws the code here, unfolding it from the button's icon,
         // and the pane keeps its size as the camera's window.
-        Color.clear
-          .aspectRatio(1, contentMode: .fit)
-          .frame(maxWidth: Self.codeSide)
-          .onGeometryChange(for: CGRect.self) {
-            $0.frame(in: .named(Self.space))
-          } action: {
-            codeFrame = $0
-          }
-          .accessibilityHidden(true)
+        codeRoom(
+          Color.clear
+            .aspectRatio(1, contentMode: .fit)
+            .frame(maxWidth: Self.codeSide)
+        )
+        .accessibilityHidden(true)
         if let handle = model.handle, let address = model.linkAddress {
           handleLabel(handle, under: address)
         }
@@ -191,11 +188,19 @@ private struct ConnectLinkPaneContent: View {
           .needsServer()
           .accentRow()
       } else {
-        // The code's room, so the pane keeps its size as the code arrives.
-        BubbleSpinner()
-          .frame(maxWidth: Self.codeSide, maxHeight: Self.codeSide)
-          .aspectRatio(1, contentMode: .fit)
+        // The code's room and the username under it, so the pane keeps its size as the code
+        // arrives.
+        VStack(spacing: 0) {
+          codeRoom(
+            BubbleSpinner()
+              .frame(maxWidth: Self.codeSide, maxHeight: Self.codeSide)
+              .aspectRatio(1, contentMode: .fit)
+          )
           .accessibilityLabel(ConnectLinkModel.loading)
+          if let handle = model.handle, let address = model.standInAddress {
+            handleLabel(handle, under: address)
+          }
+        }
       }
     } else {
       Button {
@@ -208,6 +213,15 @@ private struct ConnectLinkPaneContent: View {
       .controlSize(.large)
       .disabled(model.isChangingLink)
       .needsServer()
+    }
+  }
+
+  /// `room` as where the scene draws the code.
+  private func codeRoom(_ room: some View) -> some View {
+    room.onGeometryChange(for: CGRect.self) {
+      $0.frame(in: .named(Self.space))
+    } action: {
+      codeFrame = $0
     }
   }
 
