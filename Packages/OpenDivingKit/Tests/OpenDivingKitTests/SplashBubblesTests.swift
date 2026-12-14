@@ -32,4 +32,18 @@ struct SplashBubblesTests {
     }
   }
 
+  @Test func aClimbEndsOnTheLogoWithNothingFadedButTheBubbleItLeftBehind() {
+    let logo = SplashBubbles.frame(at: 0).filter { $0.radius > 0 }.sorted { $0.y < $1.y }
+    #expect(SplashBubbles.climb(0) == SplashBubbles.frame(at: 0))
+    for end in [0.999, 1] {
+      let shown = SplashBubbles.climb(end).filter { $0.radius > 0 && $0.opacity > 0.001 }
+        .sorted { $0.y < $1.y }
+      #expect(shown.count == logo.count)
+      for (bubble, circle) in zip(shown, logo) {
+        #expect(abs(bubble.y - circle.y) < 0.01)
+        #expect(abs(bubble.radius - circle.radius) < 0.01)
+        #expect(bubble.opacity == 1)
+      }
+    }
+  }
 }

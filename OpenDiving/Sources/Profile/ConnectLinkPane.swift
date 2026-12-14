@@ -3,12 +3,12 @@ import OpenDivingKit
 import SwiftUI
 import UIKit
 
-/// The profile's QR button grown into a pane over the dimmed, softened page: the diver's connect
-/// link as a QR code alone, or the way to make one while there is none. It puts its controls in the
-/// page's own bars, which trade them for the page's buttons as between two pages: the close in the
-/// top-left corner and the share in the top-right, and a bar at the foot holding the scanner for
-/// somebody else's link and the menu that copies, resets and removes the link. A tap beside the
-/// pane closes it too. The page hides its own buttons while ``ConnectLinkMorph/isOpen``.
+/// The profile's QR button grown into a pane over a field of the app's icons, which ripples where
+/// it is touched: the diver's connect link as a QR code alone, or the way to make one while there
+/// is none. It puts its controls in the page's own bars, which trade them for the page's buttons as
+/// between two pages: the close in the top-left corner and the share in the top-right, and a bar at
+/// the foot holding the scanner for somebody else's link and the menu that copies, resets and
+/// removes the link. The page hides its own buttons while ``ConnectLinkMorph/isOpen``.
 ///
 /// A scanned link the app acts on closes the pane, its screen opening as it closes, and one it does
 /// not act on is answered in the pane: a connect link on the flagship with the switch there, which
@@ -28,7 +28,7 @@ extension View {
     overlay {
       if morph.isPresented { ConnectLinkPane(morph: morph) }
     }
-    // Its own close and the tap beside it are the way out while it stands.
+    // Its own close is the way out while it stands.
     .interactiveDismissDisabled(morph.isPresented)
   }
 
@@ -515,10 +515,12 @@ private struct BottomBarGap: ToolbarContent {
 }
 
 /// The presentation at one point of its progress: the glass grows from the button's circle to the
-/// pane, the button's icon unfolds into the code as it moves to the code's place, the page dims,
-/// and what else the pane holds fades in over the second half of the way. While the camera reads a
-/// code it fills the screen in the page's place, softened like it everywhere but the pane, which
-/// is a window onto it, fading in as the glass fades out, the code having gone ahead of it.
+/// pane, clearing into a blur of what is behind it, the button's icon unfolds into the code as it
+/// moves to the code's place, the icons fade in over the softened page, and what else the pane
+/// holds fades in over the second half of the way. While the camera reads a code it fills the
+/// screen in the page's place, softened like it everywhere but the pane, which is a window onto it,
+/// fading in as the pane's blur and the icons fade out, the code having gone ahead of it; a tap
+/// beside the pane then closes it.
 private struct ConnectLinkMorphScene<Pane: View, Camera: View>: View {
   let progress: CGFloat
   let isOpen: Bool
@@ -592,8 +594,22 @@ private struct ConnectLinkMorphScene<Pane: View, Camera: View>: View {
         .onTapGesture(perform: close)
         .accessibilityLabel("Close")
         .accessibilityAddTraits(.isButton)
+      IconWavesView()
+        .opacity(progress)
+        .opacity(showsCamera ? 0 : 1)
+        .allowsHitTesting(!showsCamera)
+      // The button's glass as it grows, turning into a clear blur of the icons as it becomes the
+      // pane.
       BarGlass(shape: shape)
         .placed(glass)
+        .opacity(1 - progress)
+        .opacity(showsCamera ? 0 : 1)
+        .allowsHitTesting(false)
+      BackdropBlur(amount: 0.08)
+        .clipShape(shape)
+        .overlay(shape.stroke(.primary.opacity(0.09), lineWidth: 1))
+        .placed(glass)
+        .opacity(progress)
         .opacity(showsCamera ? 0 : 1)
         .allowsHitTesting(false)
       // The window onto the camera marked at its corners, as a viewfinder's, each turning with the
