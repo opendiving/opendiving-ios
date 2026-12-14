@@ -89,7 +89,7 @@ public enum DiveComputerText {
 
   /// The notification's body where a computer that awaits the question connected.
   public static func connectedAwaitingQuestion(_ computer: String) -> String {
-    "\(computer) connected. Nothing is downloaded automatically until you choose. Tap to choose."
+    "\(computer) connected. Automatic download starts once you choose."
   }
 
   public static let chooseFromList = "Choose dives"

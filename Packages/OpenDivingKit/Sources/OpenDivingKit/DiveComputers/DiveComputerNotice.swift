@@ -159,7 +159,7 @@ public struct DiveComputerNotice: Hashable, Sendable {
   /// downloaded until the diver answers. One per computer, by its record's id.
   public static func question(from computer: String, record: String) -> DiveComputerNotice {
     DiveComputerNotice(
-      id: "question-" + record, title: DiveComputerText.diveQuestion,
+      id: "question-" + record, title: DiveComputerText.awaitsQuestion,
       body: DiveComputerText.connectedAwaitingQuestion(computer), target: .diveQuestion(record))
   }
 

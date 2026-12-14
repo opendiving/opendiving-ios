@@ -245,11 +245,10 @@ struct DiveComputerNoticeTests {
     let record = "shearwater-petrel_D9772626.json"
     let notice = DiveComputerNotice.question(from: perdix, record: record)
     #expect(notice.id == "question-" + record)
-    #expect(notice.title == "Which dives do you want to download?")
+    // Both fit a banner, which cuts a longer title or a third line.
+    #expect(notice.title == "Choose which dives to download")
     #expect(
-      notice.body
-        == "Shearwater Perdix 3 connected. Nothing is downloaded automatically until you choose."
-        + " Tap to choose.")
+      notice.body == "Shearwater Perdix 3 connected. Automatic download starts once you choose.")
     #expect(notice.target == .diveQuestion(record))
     #expect(!notice.passive)
   }
