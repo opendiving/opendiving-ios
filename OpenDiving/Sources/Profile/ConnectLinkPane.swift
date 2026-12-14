@@ -32,10 +32,15 @@ extension View {
   }
 
   /// This button as the one `morph`'s pane grows out of and folds back into: it says where it is
-  /// drawn, and steps aside while the pane's copy of it stands in its place.
-  func growsConnectLinkPane(_ morph: ConnectLinkMorph) -> some View {
+  /// drawn, and steps aside while the pane's copy of it stands in its place. `glass` is the size of
+  /// a glass drawn around it by something else, centred on it, as a top bar's around its item.
+  func growsConnectLinkPane(_ morph: ConnectLinkMorph, glass: CGSize? = nil) -> some View {
     onGeometryChange(for: CGRect.self) {
-      $0.frame(in: .global)
+      let frame = $0.frame(in: .global)
+      guard let glass else { return frame }
+      return CGRect(
+        x: frame.midX - glass.width / 2, y: frame.midY - glass.height / 2,
+        width: glass.width, height: glass.height)
     } action: {
       morph.buttonFrame = $0
     }
