@@ -51,7 +51,7 @@ struct TankIconView: View {
 }
 
 /// The outlines of one of the three tank drawings, in 24-unit space.
-private struct TankDrawing {
+struct TankDrawing {
   var cylinders: [Path] = []
   var lines = Path()
 
