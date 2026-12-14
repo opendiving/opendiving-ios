@@ -72,6 +72,13 @@ struct ConnectQRCode: View {
     return layout
   }
 
+  /// The share of the code's side its quiet zone leaves blank on each side, by which the symbol
+  /// is narrower than where it is drawn.
+  static func marginShare(_ address: String) -> Double {
+    guard let layout = cachedLayout(address) else { return 0 }
+    return ConnectQRSymbol.quietZone / (Double(layout.size) + ConnectQRSymbol.quietZone * 2)
+  }
+
   /// An address of `address`'s length, whose symbol is the size of its own.
   nonisolated static func standIn(for address: String) -> String {
     String(repeating: "x", count: address.count)
@@ -151,6 +158,9 @@ struct ConnectQRSymbol: View {
   private static let darkInk = Color(red: 233 / 255, green: 239 / 255, blue: 244 / 255)
   private static let darkPupil = Color(red: 60 / 255, green: 198 / 255, blue: 192 / 255)
 
+  /// The modules' colour, which what is set beside the code takes too.
+  static func ink(_ scheme: ColorScheme) -> Color { scheme == .dark ? darkInk : lightInk }
+
   /// How far what the code sheds has faded, over the first two fifths of the fold; whatever else
   /// leaves as the code folds fades with it.
   private nonisolated static func fadeShare(_ morph: Double) -> Double { min(morph / fadeEnd, 1) }
@@ -173,7 +183,7 @@ struct ConnectQRSymbol: View {
     Canvas { context, size in
       let extent = Double(layout.size) + Self.quietZone * 2
       let unit = size.width / extent
-      let ink = isDark ? Self.darkInk : Self.lightInk
+      let ink = Self.ink(colorScheme)
       let pupil = isDark ? Self.darkPupil : Self.lightPupil
       // What only the code has fades over the first part of the fold, shrinking towards the
       // code's centre as it goes.

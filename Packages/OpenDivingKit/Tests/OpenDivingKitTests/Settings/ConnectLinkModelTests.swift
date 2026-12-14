@@ -43,13 +43,16 @@ struct ConnectLinkModelTests {
     #expect(model.isLinkRead)
     #expect(model.link == nil)
     #expect(model.linkAddress == nil)
+    let standIn = try #require(model.standInAddress)
 
     await model.createLink()
+    #expect(standIn.absoluteString.count == model.linkAddress?.absoluteString.count)
     #expect(model.link?.token == ConnectLinkServer.token(1))
     #expect(
       model.linkAddress?.absoluteString
         == "https://dive.example.org/connect/\(ConnectLinkServer.token(1))")
     #expect(model.shareTitle == "Test Diver invited you to connect on OpenDiving")
+    #expect(model.handle == "@testdiver")
   }
 
   @Test func aResetAndARemovalEachWaitForTheirConfirmation() async throws {

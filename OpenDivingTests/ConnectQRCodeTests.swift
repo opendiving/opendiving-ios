@@ -26,6 +26,16 @@ struct ConnectQRCodeTests {
     #expect(standIn.size == code.size)
   }
 
+  @Test func theStandInWhileTheLinkIsReadIsTheSizeOfTheCode() throws {
+    for origin in ["https://opendiving.app", "http://192.168.1.20:3000", "http://localhost:8000"] {
+      let server = try #require(ServerOrigin(origin))
+      let code = try #require(ConnectQRCode.layout(Self.address(on: origin)))
+      let standIn = try #require(
+        ConnectQRCode.layout(ConnectLinkModel.standInAddress(on: server).absoluteString))
+      #expect(standIn.size == code.size, "\(origin)")
+    }
+  }
+
   @Test(arguments: [ColorScheme.light, .dark])
   func theCodeDecodesToTheAddressShown(_ scheme: ColorScheme) throws {
     for origin in ["https://opendiving.app", "http://192.168.1.20:3000"] {
