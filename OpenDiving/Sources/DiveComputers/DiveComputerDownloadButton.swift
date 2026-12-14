@@ -3,7 +3,8 @@ import SwiftUI
 
 /// The profile's dive-computer button, which opens the *Dive Computers* screen. Over a
 /// download the diver left running, or one a connection started, the icon's bars rise in a loop
-/// inside a ring of its progress.
+/// inside a ring of its progress. With no download to draw, a dot marks it while a paired
+/// computer awaits *Which dives do you want to download?*.
 struct DiveComputerToolbarItem: ToolbarContent {
   let action: () -> Void
 
@@ -22,7 +23,8 @@ private struct DiveComputerDownloadButton: View {
   @Environment(DiveComputerDownloads.self) private var downloads
 
   var body: some View {
-    DiveComputerDownloadButtonLabel(content: downloads.button, action: action)
+    DiveComputerDownloadButtonLabel(
+      content: downloads.button, asks: downloads.asksWhichDives, action: action)
   }
 }
 
@@ -30,11 +32,14 @@ private struct DiveComputerDownloadButton: View {
 /// download runs, teal once it ends well, red when it does not.
 struct DiveComputerDownloadButtonLabel: View {
   let content: DiveComputerButtonContent?
+  /// A paired computer awaits its question: the dot, where no download is drawn.
+  var asks = false
   let action: () -> Void
 
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   private static let ringWidth: CGFloat = 2.5
+  private static let dotSide: CGFloat = 8
   /// The toolbar's circular buttons, the settings among them.
   private static let size: CGFloat = MapRoundButtonStyle.side
 
@@ -54,6 +59,15 @@ struct DiveComputerDownloadButtonLabel: View {
       DiveComputerGlyph(animated: content?.state == .working && !reduceMotion)
         .frame(width: 22, height: 22)
         .foregroundStyle(Color.primary)
+        .overlay(alignment: .topTrailing) {
+          if asks, content == nil {
+            Circle()
+              .fill(Color.brandCoral)
+              .frame(width: Self.dotSide, height: Self.dotSide)
+              // In the corner the watch's case and strap leave empty.
+              .offset(x: 3, y: -3)
+          }
+        }
         .frame(width: Self.label.width, height: Self.label.height)
         .overlay {
           if let content {
@@ -71,7 +85,8 @@ struct DiveComputerDownloadButtonLabel: View {
         .animation(.easeOut(duration: 0.2), value: content == nil)
     }
     .accessibilityLabel(DiveComputerText.connect)
-    .accessibilityValue(content?.accessibilityValue ?? "")
+    .accessibilityValue(
+      content?.accessibilityValue ?? (asks ? DiveComputerText.awaitsQuestion : ""))
   }
 
   private func ringColor(_ content: DiveComputerButtonContent) -> Color {
@@ -111,6 +126,7 @@ struct DiveComputerDownloadButtonLabel: View {
       .toolbar {
         ToolbarItemGroup(placement: .topBarLeading) {
           DiveComputerDownloadButtonLabel(content: nil) {}
+          DiveComputerDownloadButtonLabel(content: nil, asks: true) {}
           DiveComputerDownloadButtonLabel(
             content: .init(ring: .fraction(0.4), state: .working, accessibilityValue: "")
           ) {}

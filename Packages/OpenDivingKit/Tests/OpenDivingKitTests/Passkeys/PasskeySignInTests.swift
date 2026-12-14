@@ -27,7 +27,7 @@ struct PasskeySignInTests {
       activeOrigin: InMemoryActiveOriginStore(origin), background: NoBackgroundExecution(),
       applicationSupport: root, userAgent: ClientHarness.userAgent,
       passkeyAssociation: host.map { ceremony.association($0) })
-    return SignInFlow(session: session, signOutWait: .seconds(5))
+    return SignInFlow(session: session, signOutWait: .seconds(3600))
   }
 
   // MARK: - Where it is offered

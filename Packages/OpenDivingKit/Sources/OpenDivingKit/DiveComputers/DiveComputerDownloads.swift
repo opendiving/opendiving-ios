@@ -9,6 +9,10 @@ import Observation
 /// the download, so its outcome is not lost. Left otherwise, the model is closed and the next
 /// visit starts a fresh one, as a new screen always did. A download a connection starts while
 /// the screen is not shown draws the button as it runs, its outcome the notification's.
+///
+/// A computer that awaits *Which dives do you want to download?* marks the button
+/// (``asksWhichDives``), and where it connects while the diver looks at the list or at its own
+/// page, the model starts their download of it, which asks.
 @MainActor
 @Observable
 public final class DiveComputerDownloads {
@@ -17,6 +21,8 @@ public final class DiveComputerDownloads {
   /// lazily, while a view reads it, is no change a view has to answer.
   private var generation = 0
   private var screens = 0
+  /// The records whose pages are shown over the list.
+  @ObservationIgnored private var pages: [String] = []
   /// The screen was left while a download was in flight, and has not been seen since.
   private var leftBusy = false
   @ObservationIgnored private let engine: DiveComputerEngine
@@ -49,17 +55,25 @@ public final class DiveComputerDownloads {
     return DiveComputerButtonContent(walk)
   }
 
-  /// The screen came into view, the outcome of the download it shows now seen. Returns that
-  /// outcome where it came while the screen was away.
+  /// A paired computer with *Download automatically* on awaits its question on the account: the
+  /// profile's button is marked until the diver answers.
+  public var asksWhichDives: Bool { !engine.awaitingQuestion.isEmpty }
+
+  /// The screen came into view, the outcome of the download it shows now seen, or with `page`
+  /// the page of that record's computer over it. Returns that outcome where it came while the
+  /// screen was away.
   @discardableResult
-  public func screenAppeared() -> DiveComputerModel.Outcome? {
+  public func screenAppeared(page: String? = nil) -> DiveComputerModel.Outcome? {
     screens += 1
+    if let page { pages.append(page) }
+    engine.questionAwaited = { [weak self] in self?.asks($0) ?? false }
     defer { leftBusy = false }
     return leftBusy ? current?.outcome : nil
   }
 
-  public func screenDisappeared() {
+  public func screenDisappeared(page: String? = nil) {
     screens = max(0, screens - 1)
+    if let page, let index = pages.firstIndex(of: page) { pages.remove(at: index) }
     guard screens == 0, let current else { return }
     if current.isBusy {
       leftBusy = true
@@ -72,6 +86,13 @@ public final class DiveComputerDownloads {
   /// The session changed: what was in flight belongs to the account before.
   public func sessionChanged() {
     drop()
+  }
+
+  /// A paired computer that awaits its question connected: the question is the diver's to see,
+  /// so their download starts only under the list or that computer's own page.
+  private func asks(_ record: DiveComputerRecord) -> Bool {
+    guard screens > 0, pages.isEmpty || pages.contains(record.id) else { return false }
+    return model.connectedAwaitingQuestion(record)
   }
 
   private func drop() {

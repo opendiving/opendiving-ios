@@ -24,7 +24,7 @@ struct SettingsModelTests {
       applicationSupport: FileManager.default.temporaryDirectory
         .appendingPathComponent("SettingsModelTests-\(UUID().uuidString)", isDirectory: true),
       userAgent: ClientHarness.userAgent)
-    let flow = SignInFlow(session: session)
+    let flow = SignInFlow(session: session, signOutWait: .seconds(3600))
     return (SettingsModel(session: session, signIn: flow), flow, session, transport)
   }
 
