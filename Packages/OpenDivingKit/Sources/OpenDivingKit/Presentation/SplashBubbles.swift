@@ -45,10 +45,16 @@ public enum SplashBubbles {
 
   /// The bubbles `elapsed` seconds in. The frame at zero is the logo, still.
   public static func frame(at elapsed: TimeInterval) -> [SplashBubble] {
-    slots.indices.map { bubble($0, elapsed: elapsed) }
+    slots.indices.map { bubble($0, elapsed: elapsed, leads: true) }
   }
 
-  private static func bubble(_ i: Int, elapsed: TimeInterval) -> SplashBubble {
+  /// One step of the climb, `fraction` of the way through, from the logo back to the logo: only
+  /// the bubble leaving the top slot fades, so the frame at one is the whole mark again.
+  public static func climb(_ fraction: Double) -> [SplashBubble] {
+    slots.indices.map { bubble($0, elapsed: fraction * step, leads: false) }
+  }
+
+  private static func bubble(_ i: Int, elapsed: TimeInterval, leads: Bool) -> SplashBubble {
     let p = (elapsed / step + Double(i)).truncatingRemainder(dividingBy: Double(slots.count))
     let k = Int(p)
     let f = p - Double(k)
@@ -59,8 +65,8 @@ public enum SplashBubbles {
     let grow = k == 0 ? ease(f) : 1
     // A step-long fade, started `fadeLead` early while the bubble still rises into its slot —
     // except for the bubble the first frame puts in the top slot: that frame is the whole mark,
-    // so this one fades from where it sits, across the first step.
-    let lead = i == top && elapsed < step ? 0 : fadeLead
+    // so this one fades from where it sits, across the first step. A lone climb leads none.
+    let lead = leads && !(i == top && elapsed < step) ? fadeLead : 0
     let fade = 1 - ease(min(1, max(0, p - (Double(top) - lead))))
     let outer = at(\.r) + stroke / 2 * grow
     let hole = max(0, min(at(\.hole), outer - stroke))

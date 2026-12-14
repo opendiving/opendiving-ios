@@ -61,7 +61,7 @@ enum IconWavesSprites {
     switch kind {
     case .mark:
       // One step of the launch splash's climb, which is the logo again at its end.
-      for bubble in SplashBubbles.frame(at: f * SplashBubbles.step) where bubble.radius > 0 {
+      for bubble in SplashBubbles.climb(f) where bubble.radius > 0 {
         cg.setAlpha(bubble.opacity)
         cg.setLineWidth(bubble.lineWidth)
         cg.strokeEllipse(in: circle(bubble.x, bubble.y, bubble.radius))
