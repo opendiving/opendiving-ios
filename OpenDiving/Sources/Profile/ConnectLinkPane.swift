@@ -94,6 +94,12 @@ private struct ConnectLinkPaneContent: View {
   nonisolated private static let space = "ConnectLinkPane.scene"
   /// The code's side at rest.
   static let codeSide = 256.0
+  /// Rounded, as the code's modules are.
+  static let handleFace: UIFont = {
+    let system = UIFont.systemFont(ofSize: 100, weight: .semibold)
+    return UIFont(
+      descriptor: system.fontDescriptor.withDesign(.rounded) ?? system.fontDescriptor, size: 100)
+  }()
 
   var body: some View {
     GeometryReader { scene in
@@ -210,12 +216,13 @@ private struct ConnectLinkPaneContent: View {
   /// with the code while the camera reads.
   private func handleLabel(_ handle: String, under address: URL) -> some View {
     let room = codeFrame.map { Double($0.width) } ?? Self.codeSide
-    return InkFittedText(
-      text: handle, width: room * (1 - 2 * ConnectQRCode.marginShare(address.absoluteString))
-    )
-    .foregroundStyle(ConnectQRSymbol.ink(colorScheme))
-    .opacity(showsCode ? 1 : 0)
-    .accessibilityHidden(!showsCode)
+    let margin = room * ConnectQRCode.marginShare(address.absoluteString)
+    return InkFittedText(text: handle, face: Self.handleFace, width: room - 2 * margin)
+      .foregroundStyle(ConnectQRSymbol.ink(colorScheme))
+      // The pane's padding under the username, as over the code: its own and the quiet zone's.
+      .padding(.bottom, margin)
+      .opacity(showsCode ? 1 : 0)
+      .accessibilityHidden(!showsCode)
   }
 
   /// What the pane says under the code: how a change went, why the scanner cannot run, and the
@@ -429,37 +436,51 @@ private nonisolated struct ViewfinderCorners: Shape {
   }
 }
 
-/// One line of text at the size at which its ink, rather than its advance, spans `width`, centred
-/// by its ink: a shorter text is set larger.
+/// One line of text in `face` at the size at which its ink, rather than its advance, spans
+/// `width`, centred by its ink: a shorter text is set larger. It ends at its ink's foot, so what
+/// follows it is measured from the letters rather than from the line's descent.
 private struct InkFittedText: View {
   let text: String
+  /// The typeface, at any size.
+  let face: UIFont
   let width: Double
 
   var body: some View {
-    let fit = Self.fit(text, width: width)
+    let fit = Self.fit(text, in: face, width: width)
     // The measured font itself, which Bold Text would otherwise make wider than measured.
     Text(text)
       .font(Font(fit.font))
       .fixedSize()
       .offset(x: fit.shift)
-      .frame(width: width)
+      .frame(width: width, height: fit.height, alignment: .top)
+  }
+
+  private struct Fit {
+    let font: UIFont
+    /// How far the ink's centre sits off the line's.
+    let shift: Double
+    /// From the line's top to the ink's foot.
+    let height: Double
   }
 
   /// Measured again at the size the last measure gave: the system font's tracking, and so the
   /// ink's width, does not scale with its size.
-  private static func fit(_ text: String, width: Double) -> (font: UIFont, shift: Double) {
-    var font = UIFont.systemFont(ofSize: 100, weight: .semibold)
-    var shift = 0.0
+  private static func fit(_ text: String, in face: UIFont, width: Double) -> Fit {
+    var font = face
     for _ in 0..<3 {
-      let line = CTLineCreateWithAttributedString(
-        NSAttributedString(string: text, attributes: [.font: font]))
-      let ink = CTLineGetImageBounds(line, nil)
+      let ink = CTLineGetImageBounds(line(text, font), nil)
       guard ink.width > 0, width > 0 else { break }
-      let scale = width / ink.width
-      shift = (CTLineGetTypographicBounds(line, nil, nil, nil) / 2 - ink.midX) * scale
-      font = font.withSize(font.pointSize * scale)
+      font = font.withSize(font.pointSize * width / ink.width)
     }
-    return (font, shift)
+    let line = line(text, font)
+    let ink = CTLineGetImageBounds(line, nil)
+    return Fit(
+      font: font, shift: CTLineGetTypographicBounds(line, nil, nil, nil) / 2 - ink.midX,
+      height: font.ascender - ink.minY)
+  }
+
+  private static func line(_ text: String, _ font: UIFont) -> CTLine {
+    CTLineCreateWithAttributedString(NSAttributedString(string: text, attributes: [.font: font]))
   }
 }
 
