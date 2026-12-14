@@ -120,3 +120,12 @@ extension ServiceRecordFormValues: GearServiceEditValues {
     .deleteServiceRecord(ref, gearItem: gearItem)
   }
 }
+
+extension ServiceRecordFormValues: RewritesLocalRefs {
+  /// The item is kept when dropped: the service is withdrawn with it, never sent without it.
+  public mutating func rewriteRefs(_ rewrite: (RecordRef) -> RecordRef?) {
+    gearItem = rewrite(gearItem) ?? gearItem
+    schedule.rewrite(rewrite)
+    contact.rewrite(rewrite)
+  }
+}

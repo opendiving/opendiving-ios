@@ -586,15 +586,7 @@ public final class DiveFormModel: AccountStoresObserver {
   /// — by the server's uuid, or not at all.
   func accountStoresChanged() {
     guard let stores = AccountStores.current(session) else { return }
-    let resolutions = stores.outbox.resolutions()
-    let creating = Set(stores.outbox.items().compactMap(\.creates))
-    func rewrite(_ ref: RecordRef) -> RecordRef? {
-      guard case .local(let local) = ref else { return ref }
-      if let resolution = resolutions[local] {
-        return resolution.server.map(RecordRef.server) ?? ref
-      }
-      return creating.contains(ref) ? ref : nil
-    }
+    let rewrite = stores.outbox.heldRefRewrite()
     var next = values
     next.rewriteRefs(rewrite)
     if next != values { values = next }

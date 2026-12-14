@@ -9,9 +9,12 @@ import Observation
 /// **Opened on a record the account has**, it edits instead: the values are the record with
 /// its queued updates laid over, saving queues what differs from them, and ``delete()`` queues
 /// the record's deletion.
+///
+/// A record the values name that the phone created is named by the server's uuid once its
+/// create lands, and dropped once it is discarded, as the queue names it.
 @MainActor
 @Observable
-public final class RecordSheetModel<Values: RecordSheetValues> {
+public final class RecordSheetModel<Values: RecordSheetValues>: AccountStoresObserver {
   public var values: Values
   /// What the sheet says over the queued write it reopened.
   public private(set) var note: OutboxNote?
@@ -24,14 +27,16 @@ public final class RecordSheetModel<Values: RecordSheetValues> {
   /// How the form writes the record it opened on.
   struct Editing {
     let ref: RecordRef
-    /// Nil when the values still agree with what the form opened on.
-    let write: (Values) throws -> OutboxOperation?
+    /// What the form opened on, which the values are compared against.
+    var baseline: Values
+    /// Nil when the values still agree with the baseline.
+    let write: (_ values: Values, _ baseline: Values) throws -> OutboxOperation?
     let delete: OutboxOperation
   }
 
   @ObservationIgnored private let outbox: OutboxModel
   @ObservationIgnored private let failedItem: UUID?
-  @ObservationIgnored private let editing: Editing?
+  @ObservationIgnored private var editing: Editing?
 
   init(outbox: OutboxModel, values: Values, failed: OutboxItem?, editing: Editing?) {
     self.outbox = outbox
@@ -39,6 +44,9 @@ public final class RecordSheetModel<Values: RecordSheetValues> {
     self.editing = editing
     failedItem = failed?.id
     note = failed?.note
+    if let stores = AccountStores.current(outbox.session) {
+      OutboxHub.hub(for: stores.directory).observe(self)
+    }
   }
 
   /// `values` is what the sheet opens on; with `failedItem` naming a queued write of this
@@ -79,7 +87,7 @@ public final class RecordSheetModel<Values: RecordSheetValues> {
     saveError = nil
     let operation: OutboxOperation?
     do {
-      operation = try editing.map { try $0.write(values) } ?? values.operation()
+      operation = try editing.map { try $0.write(values, $0.baseline) } ?? values.operation()
     } catch {
       return nil
     }
@@ -134,6 +142,15 @@ public final class RecordSheetModel<Values: RecordSheetValues> {
     }
   }
 
+  func accountStoresChanged() {
+    guard let stores = AccountStores.current(outbox.session) else { return }
+    let rewrite = stores.outbox.heldRefRewrite()
+    var next = values
+    next.rewriteRefs(rewrite)
+    if next != values { values = next }
+    editing?.baseline.rewriteRefs(rewrite)
+  }
+
   static func sentence(_ error: any Error) -> String {
     switch error as? OutboxModel.OutboxError {
     case .noAccount:
@@ -183,6 +200,7 @@ extension RecordSheetModel where Values: RecordEditValues {
       outbox: outbox, values: laidOver(writes.filter { !$0.isFailed || $0.id == failedItem }),
       failed: writes.first { $0.id == failedItem },
       editing: Editing(
-        ref: ref, write: { try $0.update(of: ref, from: baseline) }, delete: Values.delete(ref)))
+        ref: ref, baseline: baseline, write: { try $0.update(of: ref, from: $1) },
+        delete: Values.delete(ref)))
   }
 }

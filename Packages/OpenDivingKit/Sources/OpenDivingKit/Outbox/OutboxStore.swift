@@ -164,6 +164,21 @@ public struct OutboxStore: Sendable {
     return .server(server)
   }
 
+  /// How something outside the queue that names records — a form, a draft — names each now: a
+  /// local ref by the server's uuid once its create has landed, unchanged while its create is
+  /// queued or landed unreadable, and not at all once nothing will create it.
+  func heldRefRewrite() -> (RecordRef) -> RecordRef? {
+    let resolutions = resolutions()
+    let creating = Set(items().compactMap(\.creates))
+    return { ref in
+      guard case .local(let local) = ref else { return ref }
+      if let resolution = resolutions[local] {
+        return resolution.server.map(RecordRef.server) ?? ref
+      }
+      return creating.contains(ref) ? ref : nil
+    }
+  }
+
   /// Removes the resolutions nothing on the phone names any more: no queued item and no edit
   /// draft holds the local ref, and a day has passed for a form still open on it. Every later
   /// read of the table decodes what is left.

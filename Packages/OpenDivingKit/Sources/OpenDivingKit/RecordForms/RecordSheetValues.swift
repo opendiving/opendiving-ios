@@ -1,6 +1,6 @@
 /// A record form a sheet edits and queues: its rules, the write saving it queues, and the
 /// values read back out of a queued write the server refused.
-public protocol RecordSheetValues: Hashable, Sendable {
+public protocol RecordSheetValues: Hashable, Sendable, RewritesLocalRefs {
   var issues: [FormIssue] { get }
   /// The write *Create* queues.
   func operation() throws(FormInvalid) -> OutboxOperation

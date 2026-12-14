@@ -107,6 +107,75 @@ struct RecordSheetModelTests {
     await outbox.settled()
   }
 
+  // MARK: Records made while the form is open
+
+  @Test func peopleMadeFromTheFormAreNamedByTheServerOnceTheyLand() async throws {
+    let world = try OutboxWorld()
+    try await world.load()
+    world.offline()
+    let outbox = world.outbox()
+    let course = RecordSheetModel(outbox: outbox, values: CourseFormValues(name: "Nitrox"))
+    let student = try #require(
+      RecordSheetModel(outbox: outbox, values: PersonFormValues(name: "Sam")).save())
+    let instructor = try #require(
+      RecordSheetModel(outbox: outbox, values: PersonFormValues(name: "Mo")).save())
+    course.values.people = [PersonReference(person: student, role: "student")]
+    course.values.instructor = instructor
+
+    world.online()
+    outbox.syncNow()
+    await outbox.settled()
+    #expect(
+      course.values.people == [
+        PersonReference(person: .server(world.server.created[0]), role: "student")
+      ])
+    #expect(course.values.instructor == .server(world.server.created[1]))
+  }
+
+  @Test func aPersonWhoseCreateIsDiscardedLeavesTheForm() async throws {
+    let world = try OutboxWorld()
+    try await world.load()
+    world.offline()
+    let outbox = world.outbox()
+    let item = try outbox.queue(.createPerson(PersonCreate(name: "Sam")))
+    let person = try #require(item.creates)
+    let kept = RecordRef.server(UUID())
+    let trip = RecordSheetModel(
+      outbox: outbox,
+      values: TripFormValues(
+        name: "Red Sea",
+        people: [
+          PersonReference(person: kept, role: nil), PersonReference(person: person, role: nil),
+        ]))
+
+    outbox.discard(item.id)
+    #expect(trip.values.people == [PersonReference(person: kept, role: nil)])
+    await outbox.settled()
+  }
+
+  @Test func anEditOverAQueuedPersonHasNothingToSaveOnceTheyLand() async throws {
+    let world = try OutboxWorld()
+    try await world.load()
+    world.offline()
+    let outbox = world.outbox()
+    let read = try KitFixture.decode(CourseRead.self, "course")
+    let course = RecordRef.server(read.uuid)
+    let person = try #require(try outbox.queue(.createPerson(PersonCreate(name: "Sam"))).creates)
+    var update = CourseUpdate()
+    update.people = [PersonReference(person: person, role: "student")]
+    try outbox.queue(.updateCourse(course, update))
+    let form = RecordSheetModel(
+      outbox: outbox, editing: course, read: CourseFormValues(editing: read))
+    #expect(form.values.people.map(\.person) == [person])
+
+    world.online()
+    outbox.syncNow()
+    await outbox.settled()
+    #expect(outbox.items.isEmpty)
+    #expect(form.save() == course)
+    #expect(outbox.items.isEmpty)
+  }
+
   // MARK: Reopening
 
   @Test func everyFormReadsBackTheBodyItQueued() throws {
