@@ -276,13 +276,13 @@ private struct ConnectLinkPaneContent: View {
   }
 
   /// The close and the share in the page's top bar, and the bar at its foot, once the pane stands
-  /// open.
+  /// open. The share and the menu act on the code, and are gone while the camera reads.
   @ToolbarContentBuilder private var chrome: some ToolbarContent {
     if morph.isOpen {
       ToolbarItem(placement: .topBarLeading) {
         Button("Close", systemImage: "xmark", action: close)
       }
-      if let address = model.linkAddress {
+      if let address = model.linkAddress, !isScanning {
         ToolbarItem(placement: .topBarTrailing) {
           ShareLink(
             item: address, subject: Text(model.shareTitle),
@@ -293,7 +293,7 @@ private struct ConnectLinkPaneContent: View {
         }
       }
       ToolbarItem(placement: .bottomBar) { scanButton }
-      if model.linkAddress != nil {
+      if model.linkAddress != nil, !isScanning {
         BottomBarGap()
         ToolbarItem(placement: .bottomBar) { actions }
       }
