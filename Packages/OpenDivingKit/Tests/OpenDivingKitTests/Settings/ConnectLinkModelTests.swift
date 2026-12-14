@@ -50,6 +50,7 @@ struct ConnectLinkModelTests {
       model.linkAddress?.absoluteString
         == "https://dive.example.org/connect/\(ConnectLinkServer.token(1))")
     #expect(model.shareTitle == "Test Diver invited you to connect on OpenDiving")
+    #expect(model.handle == "@testdiver")
   }
 
   @Test func aResetAndARemovalEachWaitForTheirConfirmation() async throws {

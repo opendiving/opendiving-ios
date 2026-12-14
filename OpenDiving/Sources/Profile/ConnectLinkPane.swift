@@ -1,3 +1,4 @@
+import CoreText
 import OpenDivingKit
 import SwiftUI
 import UIKit
@@ -159,17 +160,22 @@ private struct ConnectLinkPaneContent: View {
 
   @ViewBuilder private var main: some View {
     if isScanning || model.linkAddress != nil {
-      // The code's room: the scene draws the code here, unfolding it from the button's icon, and
-      // the pane keeps its size as the camera's window.
-      Color.clear
-        .aspectRatio(1, contentMode: .fit)
-        .frame(maxWidth: Self.codeSide)
-        .onGeometryChange(for: CGRect.self) {
-          $0.frame(in: .named(Self.space))
-        } action: {
-          codeFrame = $0
+      VStack(spacing: 0) {
+        // The code's room: the scene draws the code here, unfolding it from the button's icon,
+        // and the pane keeps its size as the camera's window.
+        Color.clear
+          .aspectRatio(1, contentMode: .fit)
+          .frame(maxWidth: Self.codeSide)
+          .onGeometryChange(for: CGRect.self) {
+            $0.frame(in: .named(Self.space))
+          } action: {
+            codeFrame = $0
+          }
+          .accessibilityHidden(true)
+        if let handle = model.handle, let address = model.linkAddress {
+          handleLabel(handle, under: address)
         }
-        .accessibilityHidden(true)
+      }
     } else if !model.isLinkRead {
       if let failure = model.linkLoadFailure {
         Text(ConnectLinkModel.linkLoadFailed + " " + failure)
@@ -197,6 +203,19 @@ private struct ConnectLinkPaneContent: View {
       .disabled(model.isChangingLink)
       .needsServer()
     }
+  }
+
+  /// The diver's username under the code, as wide as the symbol, which its quiet zone leaves
+  /// narrower than the code's room; the quiet zone under the symbol is the gap above it. It goes
+  /// with the code while the camera reads.
+  private func handleLabel(_ handle: String, under address: URL) -> some View {
+    let room = codeFrame.map { Double($0.width) } ?? Self.codeSide
+    return InkFittedText(
+      text: handle, width: room * (1 - 2 * ConnectQRCode.marginShare(address.absoluteString))
+    )
+    .foregroundStyle(ConnectQRSymbol.ink(colorScheme))
+    .opacity(showsCode ? 1 : 0)
+    .accessibilityHidden(!showsCode)
   }
 
   /// What the pane says under the code: how a change went, why the scanner cannot run, and the
@@ -407,6 +426,40 @@ private nonisolated struct ViewfinderCorners: Shape {
       path.addLine(to: CGPoint(x: corner.x + across * reach, y: corner.y))
     }
     return path
+  }
+}
+
+/// One line of text at the size at which its ink, rather than its advance, spans `width`, centred
+/// by its ink: a shorter text is set larger.
+private struct InkFittedText: View {
+  let text: String
+  let width: Double
+
+  var body: some View {
+    let fit = Self.fit(text, width: width)
+    // The measured font itself, which Bold Text would otherwise make wider than measured.
+    Text(text)
+      .font(Font(fit.font))
+      .fixedSize()
+      .offset(x: fit.shift)
+      .frame(width: width)
+  }
+
+  /// Measured again at the size the last measure gave: the system font's tracking, and so the
+  /// ink's width, does not scale with its size.
+  private static func fit(_ text: String, width: Double) -> (font: UIFont, shift: Double) {
+    var font = UIFont.systemFont(ofSize: 100, weight: .semibold)
+    var shift = 0.0
+    for _ in 0..<3 {
+      let line = CTLineCreateWithAttributedString(
+        NSAttributedString(string: text, attributes: [.font: font]))
+      let ink = CTLineGetImageBounds(line, nil)
+      guard ink.width > 0, width > 0 else { break }
+      let scale = width / ink.width
+      shift = (CTLineGetTypographicBounds(line, nil, nil, nil) / 2 - ink.midX) * scale
+      font = font.withSize(font.pointSize * scale)
+    }
+    return (font, shift)
   }
 }
 

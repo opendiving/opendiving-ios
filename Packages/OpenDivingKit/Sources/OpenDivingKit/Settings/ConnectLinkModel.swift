@@ -94,6 +94,9 @@ public final class ConnectLinkModel {
     return components.url!
   }
 
+  /// `@ana`: the diver's username, under the code, so whoever scans it knows whose it is.
+  public var handle: String? { session.user.map { "@" + $0.username } }
+
   /// The share sheet's title: the sentence the link's page greets a newcomer with.
   public var shareTitle: String { Self.shareTitle(name: session.user?.name) }
 
