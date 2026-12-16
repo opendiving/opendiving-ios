@@ -67,6 +67,7 @@ struct DiveComputerStoreTests {
     #expect(record.fingerprint == F.fingerprint(0x40))
     #expect(!record.answeredQuestion)
     #expect(!record.fingerprintSetAside)
+    #expect(!record.questionAnnounced)
     #expect(!record.awaitsQuestion)
     var bare = progress
     bare.fingerprint = nil
@@ -88,6 +89,29 @@ struct DiveComputerStoreTests {
     // A computer not paired is not paired by a move.
     try store.follow(DiveComputerRecord(identity: F.perdix), to: moved)
     #expect(DiveComputerStore.pairings(applicationSupport: root).count == 1)
+  }
+
+  /// That the account was told of the question is the account's, as the answer is.
+  @Test func whatAnAccountWasToldOfTheQuestionStaysWithIt() throws {
+    var record = DiveComputerRecord(identity: F.perdix)
+    record.questionAnnounced = true
+    try store.save(record)
+    #expect(store.record(family: .shearwaterPetrel, serial: "D9772626")?.questionAnnounced == true)
+    #expect(
+      otherServer.record(family: .shearwaterPetrel, serial: "D9772626")?.questionAnnounced
+        == false)
+  }
+
+  @Test func aComputersPageSaysTheQuestionStandsWhileItsSwitchIsOn() {
+    var record = DiveComputerRecord(identity: F.perdix)
+    #expect(
+      DiveComputerPageContent(record).awaitsQuestion
+        == "Automatic download starts once you choose which dives to download from this computer.")
+    record.downloadsAutomatically = false
+    #expect(DiveComputerPageContent(record).awaitsQuestion == nil)
+    record.downloadsAutomatically = true
+    record.answeredQuestion = true
+    #expect(DiveComputerPageContent(record).awaitsQuestion == nil)
   }
 
   @Test func aComputersPageShowsWhatItReportedAndLeavesOutTheRest() {

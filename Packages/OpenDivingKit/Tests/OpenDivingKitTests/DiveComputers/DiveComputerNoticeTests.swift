@@ -241,14 +241,28 @@ struct DiveComputerNoticeTests {
     }
   }
 
+  @Test func aComputerAwaitingItsQuestionAsksItAndOpensItsDownload() {
+    let record = "shearwater-petrel_D9772626.json"
+    let notice = DiveComputerNotice.question(from: perdix, record: record)
+    #expect(notice.id == "question-" + record)
+    // Both fit a banner, which cuts a longer title or a third line.
+    #expect(notice.title == "Choose which dives to download")
+    #expect(
+      notice.body == "Shearwater Perdix 3 connected. Automatic download starts once you choose.")
+    #expect(notice.target == .diveQuestion(record))
+    #expect(!notice.passive)
+  }
+
   @Test func aTargetTravelsInTheNotificationsOwnStrings() {
     let uuid = UUID()
     for target in [
       DiveComputerNotice.Target.dive(uuid), .importPage(uuid), .diveComputers,
+      .diveQuestion("shearwater-petrel_D9772626.json"),
     ] {
       #expect(DiveComputerNotice.Target(userInfo: target.userInfo) == target)
     }
     #expect(DiveComputerNotice.Target(userInfo: ["open": "dive"]) == nil)
+    #expect(DiveComputerNotice.Target(userInfo: ["open": "dive-question"]) == nil)
     #expect(DiveComputerNotice.Target(userInfo: [:]) == nil)
   }
 }

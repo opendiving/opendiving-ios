@@ -193,10 +193,21 @@ answer. A watched walk asks once its list and the server's answer are in, and wr
 before the first transfer: dives not chosen are not taken until the fingerprint moves or the
 computer is forgotten, and *Choose dives to download* sets the fingerprint aside until a walk
 completes, so a broken walk resumes the choice unasked. A dive the logbook holds without the
-computer's original is offered like one it lacks. A connection to a computer awaiting the
-question starts no walk; a walk listing nothing counts as answered. Rejected: a mark set at
-pairing, which is the phone's; taking every dive unwatched; moving the fingerprint at the choice;
-taking held dives unasked.
+computer's original is offered like one it lacks. No unwatched walk starts for a computer awaiting
+the question; a walk listing nothing counts as answered. Rejected: a mark set at pairing, which is
+the phone's; taking every dive unwatched; moving the fingerprint at the choice; taking held dives
+unasked.
+
+## A computer that awaits its question says so when it connects
+
+*Download automatically* is the phone's and the question the account's, so the switch reads on for
+an account whose connections download nothing. A connection to such a computer starts the diver's
+walk where the list or that computer's page is in front of them, and otherwise posts one
+notification for the account, whose tap opens the screen and starts that walk. Until the answer,
+the list's line, the page's footer and a dot on the profile's button say the question stands.
+Rejected: the dot alone, which a diver who waits for the download never opens the app to see; a
+notification at each connection, one every revisit delay beside a watch in range; listing unwatched
+so the question can be answered with the computer away, a second kind of walk whose list goes stale.
 
 ## A computer that logs instants gets its zone per download
 

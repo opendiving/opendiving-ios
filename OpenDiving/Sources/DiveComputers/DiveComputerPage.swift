@@ -31,7 +31,12 @@ struct DiveComputerPage: View {
         )
         .tint(.brandTeal)
       } footer: {
-        Text(DiveComputerText.downloadAutomaticallyFooter)
+        VStack(alignment: .leading, spacing: 8) {
+          if let awaits = content.awaitsQuestion {
+            Text(awaits)
+          }
+          Text(DiveComputerText.downloadAutomaticallyFooter)
+        }
       }
       switch model.pageWalk(record) {
       case .running:

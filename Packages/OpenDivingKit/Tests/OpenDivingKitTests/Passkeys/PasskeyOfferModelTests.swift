@@ -36,7 +36,7 @@ struct PasskeyOfferModelTests {
 
   /// Signed in with the code, the account loaded.
   private func signedInWithTheCode(_ session: Session) async throws -> SignInFlow {
-    let flow = SignInFlow(session: session)
+    let flow = SignInFlow(session: session, signOutWait: .seconds(3600))
     flow.setEmail("diver@example.com")
     await flow.sendCode()
     flow.setCode("123456")

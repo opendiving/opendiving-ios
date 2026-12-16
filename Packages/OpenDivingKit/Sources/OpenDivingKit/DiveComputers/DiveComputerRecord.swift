@@ -43,6 +43,8 @@ public struct DiveComputerRecord: Hashable, Sendable, Identifiable {
   /// walk completes: a walk that broke off after the choice, and any after it, still reads the
   /// whole computer for the dives chosen and not yet kept.
   public var fingerprintSetAside = false
+  /// The account was told, once, that the computer connected while it awaits its question.
+  public var questionAnnounced = false
 
   /// Of a family that lists its dives before reading them, with neither a fingerprint nor an
   /// answer on the account: a watched walk asks which dives to download, and a walk nobody
@@ -50,6 +52,10 @@ public struct DiveComputerRecord: Hashable, Sendable, Identifiable {
   public var awaitsQuestion: Bool {
     family.listsBeforeReading && fingerprint == nil && !answeredQuestion
   }
+
+  /// *Download automatically* is on while the question stands unanswered on the account: no
+  /// connection downloads from it until the diver answers.
+  public var automaticAwaitsQuestion: Bool { downloadsAutomatically && awaitsQuestion }
 
   public init(
     identity: DiveComputerIdentity, peripheral: UUID? = nil, fingerprint: Data? = nil,
@@ -87,6 +93,7 @@ public struct DiveComputerRecord: Hashable, Sendable, Identifiable {
     awaitsOrder = progress?.awaitsOrder ?? false
     answeredQuestion = progress?.answeredQuestion ?? false
     fingerprintSetAside = progress?.fingerprintSetAside ?? false
+    questionAnnounced = progress?.questionAnnounced ?? false
   }
 
   /// The file it is kept in: the family and the serial, case-folded, so a lookup by a serial

@@ -51,6 +51,7 @@ private struct ScreenPresenterHost: ViewModifier {
     case .dive(let uuid): DiveDetailView(diveUUID: uuid)
     case .importPage(let uuid): ImportDetailView(uuid: uuid)
     case .diveComputers: DiveComputerView()
+    case .diveQuestion(let record): DiveComputerView(asking: record)
     }
   }
 
