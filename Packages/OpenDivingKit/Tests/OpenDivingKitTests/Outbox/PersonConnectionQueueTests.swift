@@ -38,7 +38,7 @@ struct PersonConnectionQueueTests {
     try await world.load()
     let outbox = world.outbox()
     let mark = world.server.mark
-    #expect(PeopleListModel.disconnect(Self.person, in: outbox) == nil)
+    #expect(outbox.queueOrReason([.disconnectPerson(.server(Self.person))]) == nil)
     await outbox.settled()
     #expect(
       world.server.writes(since: mark).map(\.route) == ["POST person/\(Self.wire)/disconnect"])

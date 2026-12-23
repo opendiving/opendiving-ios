@@ -279,8 +279,7 @@ public enum PendingText {
   }
 
   private static func named(_ kind: String, _ name: String) -> String {
-    let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
-    return name.isEmpty ? kind : "\(kind): \(name)"
+    name.nonBlank.map { "\(kind): \($0)" } ?? kind
   }
 
   /// `a`, `a and b`, `a, b and c`.

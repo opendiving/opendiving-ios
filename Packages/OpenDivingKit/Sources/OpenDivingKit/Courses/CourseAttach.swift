@@ -61,7 +61,7 @@ public enum CourseAttach {
   public static func attach(dives: [UUID], to course: UUID, in outbox: OutboxModel) -> String? {
     var update = DiveUpdate()
     update.course = .value(.server(course))
-    return queue(dives.map { .updateDive(.server($0), update) }, in: outbox)
+    return outbox.queueOrReason(dives.map { .updateDive(.server($0), update) })
   }
 
   /// Queues each card's move onto the course, as ``attach(dives:to:in:)`` does a dive's.
@@ -71,17 +71,8 @@ public enum CourseAttach {
   {
     var update = CertificationUpdate()
     update.course = .value(.server(course))
-    return queue(certifications.map { .updateCertification(.server($0), update) }, in: outbox)
-  }
-
-  @MainActor
-  private static func queue(_ operations: [OutboxOperation], in outbox: OutboxModel) -> String? {
-    do {
-      for operation in operations { try outbox.queue(operation) }
-      return nil
-    } catch {
-      return RecordSheetModel<CourseFormValues>.sentence(error)
-    }
+    return outbox.queueOrReason(
+      certifications.map { .updateCertification(.server($0), update) })
   }
 }
 

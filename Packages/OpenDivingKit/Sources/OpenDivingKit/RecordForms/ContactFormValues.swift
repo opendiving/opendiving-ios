@@ -84,14 +84,14 @@ public struct ContactFormValues: Codable, Hashable, Sendable {
     let address =
       hasAddress
       ? ContactAddressWrite(
-        street: FormText.trimmedOrNil(street), city: FormText.trimmedOrNil(city),
-        postcode: FormText.trimmedOrNil(postcode), region: FormText.trimmedOrNil(region),
+        street: street.nonBlank, city: city.nonBlank,
+        postcode: postcode.nonBlank, region: region.nonBlank,
         country: country.trimmedOfWhitespace)
       : nil
     return ContactCreate(
-      name: name.trimmedOfWhitespace, phone: FormText.trimmedOrNil(phone),
+      name: name.trimmedOfWhitespace, phone: phone.nonBlank,
       latitude: CoordinateEntry.value(latitude), longitude: CoordinateEntry.value(longitude),
-      notes: notes, roles: roles, email: FormText.trimmedOrNil(email),
+      notes: notes, roles: roles, email: email.nonBlank,
       links: WebLinkRow.sent(links), address: address,
       externalIds: externalIds.isEmpty ? nil : externalIds)
   }

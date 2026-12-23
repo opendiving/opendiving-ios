@@ -44,7 +44,7 @@ public enum ContactListings {
       return .success(FormPickerRow(ref: ref, title: body.name, subtitle: listing.subtitle))
     } catch {
       return .failure(
-        ListingRefused(sentence: RecordSheetModel<ContactFormValues>.sentence(error)))
+        ListingRefused(sentence: OutboxModel.refusal(error)))
     }
   }
 }

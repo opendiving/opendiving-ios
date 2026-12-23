@@ -36,14 +36,7 @@ struct ImportView: View {
       case .failure(let error): pickFailure = error.localizedDescription
       }
     }
-    .alert(
-      "Files not kept",
-      isPresented: Binding(get: { pickFailure != nil }, set: { if !$0 { pickFailure = nil } })
-    ) {
-      Button("OK", role: .cancel) {}
-    } message: {
-      Text(pickFailure ?? "")
-    }
+    .failureAlert("Files not kept", $pickFailure)
     .onChange(of: inbox.pending?.uuid) { choices = ImportCheckInChoices() }
     .task(id: inbox.isAccountLoaded) { inbox.readPending() }
     .task {

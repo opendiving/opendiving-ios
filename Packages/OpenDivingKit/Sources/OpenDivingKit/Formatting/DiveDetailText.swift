@@ -42,7 +42,7 @@ public enum DiveDetailText {
   /// A contact's address on one line, its empty parts left out; nil when none is left
   /// (`formatContactAddress`).
   public static func contactAddress(_ parts: [String?]) -> String? {
-    let kept = parts.compactMap { $0?.trimmedOfWhitespace }.filter { !$0.isEmpty }
+    let kept = parts.compactMap { $0?.nonBlank }
     return kept.isEmpty ? nil : kept.joined(separator: ", ")
   }
 

@@ -568,7 +568,7 @@ struct SiteFinderView<Site: View, SiteAction: View, Bar: ToolbarContent>: View {
   }
 
   private func failure(_ error: APIError, of list: PagedList<DiveSiteSearchRow>) -> some View {
-    PanelMessage(SiteFinderText.failure(error)) { Task { await list.load() } }
+    PartMessage(SiteFinderText.failure(error)) { Task { await list.load() } }
   }
 }
 

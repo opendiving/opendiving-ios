@@ -6,4 +6,10 @@ extension StringProtocol {
     else { return "" }
     return String(self[first...last])
   }
+
+  /// ``trimmedOfWhitespace``, and nil when nothing is left.
+  var nonBlank: String? {
+    let trimmed = trimmedOfWhitespace
+    return trimmed.isEmpty ? nil : trimmed
+  }
 }

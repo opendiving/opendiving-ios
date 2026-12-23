@@ -60,13 +60,7 @@ private struct PictureMenu: ViewModifier {
       ) {
         Button("Delete", role: .destructive) { choose(.remove) }
       }
-      .alert(
-        "Error", isPresented: Binding(get: { failure != nil }, set: { if !$0 { failure = nil } })
-      ) {
-        Button("OK", role: .cancel) {}
-      } message: {
-        Text(failure ?? "")
-      }
+      .failureAlert("Error", $failure)
   }
 
   private var items: [AnchoredMenuButton.Item] {

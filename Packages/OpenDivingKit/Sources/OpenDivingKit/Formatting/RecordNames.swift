@@ -10,18 +10,13 @@ public enum RecordNames {
     _ uuid: UUID?, people: [UUID: PersonRead], lookups: [PersonLookupItem]
   ) -> String? {
     guard let uuid else { return nil }
-    if let name = shown(people[uuid]?.name) { return name }
-    return shown(lookups.first { $0.ref.serverUUID == uuid }?.name)
+    if let name = people[uuid]?.name.nonBlank { return name }
+    return lookups.first { $0.ref.serverUUID == uuid }?.name.nonBlank
   }
 
   /// From the pickers' contact rows.
   public static func contact(_ uuid: UUID?, lookups: [ContactLookupItem]) -> String? {
     guard let uuid else { return nil }
-    return shown(lookups.first { $0.ref.serverUUID == uuid }?.name)
-  }
-
-  private static func shown(_ name: String?) -> String? {
-    guard let name = name?.trimmedOfWhitespace, !name.isEmpty else { return nil }
-    return name
+    return lookups.first { $0.ref.serverUUID == uuid }?.name.nonBlank
   }
 }

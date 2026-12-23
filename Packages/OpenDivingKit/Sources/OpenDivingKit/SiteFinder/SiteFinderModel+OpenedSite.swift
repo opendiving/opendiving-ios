@@ -42,7 +42,7 @@ extension SiteFinderModel {
     /// What the weather at its pin is titled: the place it is in, the name the site already holds
     /// rather than one asked of a geocoder, else its own name.
     public var weatherTitle: String? {
-      [location, name].lazy.compactMap { $0?.trimmedOfWhitespace }.first { !$0.isEmpty }
+      location?.nonBlank ?? name?.nonBlank
     }
   }
 }

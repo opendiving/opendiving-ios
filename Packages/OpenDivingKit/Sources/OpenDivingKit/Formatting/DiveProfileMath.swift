@@ -184,8 +184,7 @@ public enum DiveProfileMath {
     time: Int, type: String?, gasNumber: Int?, label: String?, cylinders: [Int?] = []
   ) -> String {
     guard let kind = type.flatMap(ProfileEventKind.init(rawValue:)) else {
-      let own = label?.trimmedOfWhitespace ?? ""
-      return own.isEmpty ? "Device event" : own
+      return label?.nonBlank ?? "Device event"
     }
     if let sentence = kind.sentence { return sentence }
     if time <= startingGasMilliseconds { return "Dive started" }

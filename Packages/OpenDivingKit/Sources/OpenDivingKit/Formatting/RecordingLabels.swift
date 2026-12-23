@@ -14,10 +14,10 @@ public enum RecordingLabels {
   public static func device(brand: String?, model: String?, serial: String?, name: String?)
     -> String?
   {
-    let brand = nonBlank(brand)
-    let model = nonBlank(model)
-    let serial = nonBlank(serial)
-    let name = nonBlank(name)
+    let brand = brand?.nonBlank
+    let model = model?.nonBlank
+    let serial = serial?.nonBlank
+    let name = name?.nonBlank
 
     var machineParts: [String] = []
     if let brand, !(model?.lowercased().hasPrefix(brand.lowercased()) ?? false) {
@@ -37,7 +37,7 @@ public enum RecordingLabels {
   /// download spell as the Dive Computers page names it (`Perdix 3`, `Suunto Ocean`), else
   /// the name its owner gave it, else its brand — or nil when it carries none of them.
   public static func shortDevice(brand: String?, model: String?, name: String?) -> String? {
-    nonBlank(model) ?? nonBlank(name) ?? nonBlank(brand)
+    model?.nonBlank ?? name?.nonBlank ?? brand?.nonBlank
   }
 
   /// `P3` for *Perdix 3* and `SO` for *Suunto Ocean*: each of the first three words' first
@@ -57,7 +57,7 @@ public enum RecordingLabels {
     conservatism: Int?, salinity: String?
   ) -> String? {
     var deco: [String] = []
-    if let named = nonBlank(decoName) ?? decoAlgorithm.flatMap({ algorithms[$0] }) {
+    if let named = decoName?.nonBlank ?? decoAlgorithm.flatMap({ algorithms[$0] }) {
       deco.append(named)
     }
     if let gfLow, let gfHigh { deco.append("GF \(gfLow)/\(gfHigh)") }
@@ -105,9 +105,4 @@ public enum RecordingLabels {
   static let algorithms = ["buhlmann": "Bühlmann", "rgbm": "RGBM"]
 
   static let salinities = ["fresh": "Fresh", "en13319": "EN13319", "salt": "Salt"]
-
-  private static func nonBlank(_ value: String?) -> String? {
-    let trimmed = value?.trimmedOfWhitespace ?? ""
-    return trimmed.isEmpty ? nil : trimmed
-  }
 }

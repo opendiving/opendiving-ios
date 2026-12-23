@@ -320,17 +320,9 @@ private struct TripDives: View {
       BubbleSpinner()
         .frame(maxWidth: .infinity)
     case .failed(let error):
-      VStack(alignment: .leading, spacing: 12) {
-        Text(
-          error.isUnreachable
-            ? OfflineText.divesNotShown : RecordDivesContent.failed
-        )
-        .font(.subheadline)
-        .foregroundStyle(.secondary)
-        Button("Try again") { Task { await list.load() } }
-          .brandBorderedButton()
+      PartMessage(error.isUnreachable ? OfflineText.divesNotShown : RecordDivesContent.failed) {
+        Task { await list.load() }
       }
-      .frame(maxWidth: .infinity, alignment: .leading)
     case .loaded:
       if let sections {
         // Laid out together, as each part's cards already are, so the parts menu knows where

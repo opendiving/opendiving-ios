@@ -73,15 +73,7 @@ private struct ProposalsContent: View {
     }
     .task { await any.showFollowingRoute() }
     .proposalWithdrawalAlert(model.withdrawal)
-    .alert(
-      DiveSiteProposalSummary.showProposerRefused,
-      isPresented: Binding(
-        get: { model.choiceFailure != nil }, set: { if !$0 { model.choiceFailure = nil } })
-    ) {
-      Button("OK", role: .cancel) {}
-    } message: {
-      Text(model.choiceFailure ?? "")
-    }
+    .failureAlert(DiveSiteProposalSummary.showProposerRefused, Bindable(model).choiceFailure)
   }
 }
 

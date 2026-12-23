@@ -50,8 +50,7 @@ extension SiteFinderModel {
   private func listedLocation(_ uuid: UUID) -> String? {
     for row in rows {
       guard case .site(let item) = row, item.site.ref.serverUUID == uuid else { continue }
-      let name = item.site.location?.name.trimmedOfWhitespace ?? ""
-      return name.isEmpty ? nil : name
+      return item.site.location?.name.nonBlank
     }
     return nil
   }

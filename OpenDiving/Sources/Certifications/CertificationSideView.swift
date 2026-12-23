@@ -3,10 +3,10 @@ import SwiftUI
 import UIKit
 
 /// One stored side of a card (`CertificationCardImage`): its picture, kept once shown; a PDF as
-/// a labelled file, never drawn; an empty side as a dashed frame.
+/// a labelled file, never drawn.
 struct CertificationSideView: View {
   let certificationUUID: UUID
-  let file: CertificationFileInfo?
+  let file: CertificationFileInfo
   var label = ""
 
   @Environment(Session.self) private var session
@@ -14,32 +14,24 @@ struct CertificationSideView: View {
   @State private var failed = false
 
   var body: some View {
-    if let file {
-      if file.contentType == CertificationCardEdits.pdfContentType {
-        CertificationCardFrame {
-          CertificationFileMark(icon: .fileText, text: "PDF")
-        }
-      } else {
-        CertificationCardFrame {
-          if let image {
-            Image(uiImage: image)
-              .resizable()
-              .scaledToFill()
-              .accessibilityLabel(label)
-          } else if failed {
-            CertificationFileMark(icon: .imageOff, text: "Couldn't load image")
-          } else {
-            BubbleSpinner()
-          }
-        }
-        .task(id: file) { await load(file) }
+    if file.contentType == CertificationCardEdits.pdfContentType {
+      CertificationCardFrame {
+        CertificationFileMark(icon: .fileText, text: "PDF")
       }
     } else {
-      CertificationCardFrame(isEmpty: true) {
-        Text(CertificationCardSlot.notUploaded)
-          .font(.caption)
-          .foregroundStyle(.secondary)
+      CertificationCardFrame {
+        if let image {
+          Image(uiImage: image)
+            .resizable()
+            .scaledToFill()
+            .accessibilityLabel(label)
+        } else if failed {
+          CertificationFileMark(icon: .imageOff, text: "Couldn't load image")
+        } else {
+          BubbleSpinner()
+        }
       }
+      .task(id: file) { await load(file) }
     }
   }
 
@@ -71,9 +63,17 @@ struct CertificationFileMark: View {
 }
 
 #Preview {
-  VStack {
-    CertificationSideView(certificationUUID: UUID(), file: nil)
-  }
+  CertificationSideView(
+    certificationUUID: UUID(),
+    file: try! APICoding.decoder().decode(
+      CertificationFileInfo.self,
+      from: Data(
+        """
+        {"uuid": "01a0a521-28c5-7e34-a572-4d7324f5033b", "side": "front",
+         "content_type": "application/pdf", "byte_size": 52000,
+         "original_filename": "card.pdf", "updated_at": null}
+        """.utf8))
+  )
   .padding()
   .environment(Session.stub(transport: StubTransport(routes: [:])))
 }

@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// What a part of the panel says in its place: why it is missing, with *Try again* where `retry`
-/// can mend it.
-struct PanelMessage: View {
+/// What a part of a page or a panel says in its place: why it is missing, with *Try again* where
+/// `retry` can mend it.
+struct PartMessage: View {
   let text: String
   var retry: (() -> Void)?
 
@@ -26,6 +26,6 @@ struct PanelMessage: View {
 }
 
 #Preview {
-  PanelMessage("The species could not be loaded.") {}
+  PartMessage("The species could not be loaded.") {}
     .padding()
 }

@@ -31,8 +31,12 @@ private struct PreferencesList: View {
         }
       }
       .needsServer()
-      TagsSection(model: model.tags)
+      if !model.tags.list.isAbsent {
+        TagsSection(model: model.tags)
+      }
     }
+    .task { await model.tags.list.load() }
+    .task { await model.tags.list.followRoute() }
   }
 }
 
@@ -44,8 +48,10 @@ private struct TagsSection: View {
 
   var body: some View {
     Section {
-      if let tags = model.tags {
-        if let lastUpdated = model.lastUpdated {
+      OptionalListStatus(
+        list: model.list, failed: TagsModel.loadFailed, loading: "Loading tags…")
+      if let tags = model.list.value {
+        if let lastUpdated = model.list.lastUpdated {
           LastUpdatedLine(date: lastUpdated)
         }
         if tags.isEmpty {
@@ -67,15 +73,6 @@ private struct TagsSection: View {
             row(tag)
           }
         }
-      } else if let failure = model.loadFailure {
-        Text("Your tags could not be loaded. " + failure)
-          .foregroundStyle(.secondary)
-      } else {
-        HStack {
-          BubbleSpinner()
-          Text("Loading tags…")
-        }
-        .foregroundStyle(.secondary)
       }
     } header: {
       Text("Tags")
@@ -84,8 +81,6 @@ private struct TagsSection: View {
         FieldMessage(failure)
       }
     }
-    .task { await model.load() }
-    .task { await model.followRoute() }
   }
 
   private func row(_ tag: TagRead) -> some View {

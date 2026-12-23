@@ -17,8 +17,7 @@ enum ComputerDiveDocument {
     }
     var device: [String: ArchiveJSON] = [:]
     func put(_ key: String, _ value: String?, limit: Int) {
-      guard let value = value?.trimmingCharacters(in: .whitespacesAndNewlines), !value.isEmpty
-      else { return }
+      guard let value = value?.nonBlank else { return }
       device[key] = .string(String(value.prefix(limit)))
     }
     put(

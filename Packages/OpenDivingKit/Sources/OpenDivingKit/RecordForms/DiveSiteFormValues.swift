@@ -122,7 +122,7 @@ public struct DiveSiteFormValues: Codable, Hashable, Sendable {
     return DiveSiteCreate(
       name: name.trimmedOfWhitespace, latitude: CoordinateEntry.value(latitude),
       longitude: CoordinateEntry.value(longitude), notes: notes,
-      otherNames: otherNames.compactMap(FormText.trimmedOrNil), externalIds: externalIds,
+      otherNames: otherNames.compactMap(\.nonBlank), externalIds: externalIds,
       depthFrom: depthFrom, depthTo: depthTo, waterType: waterType, altitude: altitude,
       entryTypes: entryTypes, location: place, tags: tags)
   }

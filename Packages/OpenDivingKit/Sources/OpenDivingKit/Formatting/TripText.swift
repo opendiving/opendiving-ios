@@ -31,7 +31,7 @@ public enum TripText {
   /// none has a name. A part with no place, or a blank name, is skipped rather than
   /// joined around.
   public static func locationNames(_ names: [String?], max: Int? = nil) -> String? {
-    let usable = names.compactMap { $0?.trimmedOfWhitespace }.filter { !$0.isEmpty }
+    let usable = names.compactMap { $0?.nonBlank }
     guard !usable.isEmpty else { return nil }
     let limit = max.flatMap { $0 > 0 ? $0 : nil } ?? usable.count
     let shown = usable.prefix(limit).joined(separator: placeSeparator)

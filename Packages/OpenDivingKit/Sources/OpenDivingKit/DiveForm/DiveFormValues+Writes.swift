@@ -12,7 +12,7 @@ extension DiveFormValues {
       avgDepth: avgDepth, bottomTemperature: bottomTemperature, visibility: visibility,
       weight: weight, waterType: waterType, altitude: altitude, type: type, rating: rating,
       airTemperature: airTemperature, current: current, waves: waves, weather: weather,
-      entryType: entryType, boatName: FormText.trimmedOrNil(boatName), notes: notes, trip: trip,
+      entryType: entryType, boatName: boatName.nonBlank, notes: notes, trip: trip,
       course: course, contact: contact, mixtures: tanks.map(\.write), diveSites: diveSites,
       gearItems: gearItems, sightings: sightings, people: people, tags: tags)
   }
@@ -50,7 +50,7 @@ extension DiveFormValues {
     update.weather = Self.patch(weather, before.weather, fetched: filled?.weather != nil)
     update.entryType = Self.patch(entryType, before.entryType)
     update.boatName = Self.patch(
-      FormText.trimmedOrNil(boatName), FormText.trimmedOrNil(before.boatName))
+      boatName.nonBlank, before.boatName.nonBlank)
     update.trip = Self.patch(trip, before.trip)
     update.course = Self.patch(course, before.course)
     update.contact = Self.patch(contact, before.contact)

@@ -79,7 +79,7 @@ public struct ServiceScheduleFormValues: Hashable, Sendable {
     guard issues.isEmpty, let startsOn else { throw FormInvalid(issues: issues) }
     return GearServiceScheduleCreate(
       gearItem: gearItem, kind: kind, startsOn: startsOn,
-      label: FormText.trimmedOrNil(label), intervalMonths: intervalMonths,
+      label: label.nonBlank, intervalMonths: intervalMonths,
       intervalDives: intervalDives, intervalHours: intervalHours)
   }
 
@@ -92,7 +92,7 @@ public struct ServiceScheduleFormValues: Hashable, Sendable {
     var update = GearServiceScheduleUpdate()
     if now.kind != baseline.kind { update.kind = now.kind }
     if now.startsOn != baseline.startsOn { update.startsOn = now.startsOn }
-    update.label = .change(from: FormText.trimmedOrNil(baseline.label), to: now.label)
+    update.label = .change(from: baseline.label.nonBlank, to: now.label)
     update.intervalMonths = .change(from: baseline.intervalMonths, to: now.intervalMonths)
     update.intervalDives = .change(from: baseline.intervalDives, to: now.intervalDives)
     update.intervalHours = .change(from: baseline.intervalHours, to: now.intervalHours)

@@ -27,15 +27,11 @@ struct SignInView: View {
         .background(.regularMaterial, in: Capsule())
       }
     }
-    .alert(
+    .failureAlert(
       SignInFlow.linkFailedTitle,
-      isPresented: Binding(
-        get: { flow.linkError != nil }, set: { if !$0 { flow.dismissLinkError() } })
-    ) {
-      Button("OK", role: .cancel) {}
-    } message: {
-      Text(flow.linkError ?? "")
-    }
+      Binding(
+        get: { flow.linkError }, set: { if $0 == nil { flow.dismissLinkError() } })
+    )
     // A server chosen or forgotten on a pushed servers screen starts the stack over at the new
     // server's first screen, rather than leaving the list on top of it.
     .id(flow.origin)

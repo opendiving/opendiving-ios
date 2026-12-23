@@ -14,31 +14,36 @@ struct DataScreen: View {
 }
 
 private struct DataList: View {
-  @State private var storage: StorageModel
+  @State private var storage: OptionalList<StorageUsageRead>
   @State private var exports: DataExportModel
 
   init(session: Session) {
-    _storage = State(initialValue: StorageModel(session: session))
+    _storage = State(initialValue: .storage(session: session))
     _exports = State(initialValue: DataExportModel(session: session))
   }
 
   var body: some View {
     List {
-      StorageSection(model: storage)
+      if !storage.isAbsent {
+        StorageSection(list: storage)
+      }
       ExportSection(model: exports)
     }
     .sharesExports(exports)
+    .task { await storage.load() }
+    .task { await storage.followRoute() }
   }
 }
 
 /// Used against the limit, or the no-limit sentence, then the breakdown by kind.
 private struct StorageSection: View {
-  let model: StorageModel
+  let list: OptionalList<StorageUsageRead>
 
   var body: some View {
     Section {
-      if let usage = model.usage {
-        if let lastUpdated = model.lastUpdated {
+      OptionalListStatus(list: list, failed: StorageText.loadFailed, loading: "Loading storage…")
+      if let usage = list.value {
+        if let lastUpdated = list.lastUpdated {
           LastUpdatedLine(date: lastUpdated)
         }
         VStack(alignment: .leading, spacing: 8) {
@@ -72,34 +77,17 @@ private struct StorageSection: View {
               .monospacedDigit()
           }
         }
-      } else if let failure = model.loadFailure {
-        VStack(alignment: .leading, spacing: 8) {
-          Text(StorageText.loadFailed + " " + failure)
-            .foregroundStyle(.secondary)
-          Button("Try again") { Task { await model.load() } }
-            .needsServer()
-            .buttonStyle(.borderless)
-            .accentRow()
-        }
-      } else {
-        HStack {
-          BubbleSpinner()
-          Text("Loading storage…")
-        }
-        .foregroundStyle(.secondary)
       }
     } header: {
       Text("Storage")
     } footer: {
       VStack(alignment: .leading, spacing: 8) {
         Text(StorageText.description)
-        if model.usage != nil {
+        if list.value != nil {
           Text(StorageText.compressedNote)
         }
       }
     }
-    .task { await model.load() }
-    .task { await model.followRoute() }
   }
 }
 

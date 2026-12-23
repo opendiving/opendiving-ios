@@ -48,10 +48,10 @@ private struct SitePanelContent: View {
       case .loading:
         PanelSpinner()
       case .notFound:
-        PanelMessage("Dive site not found.")
+        PartMessage("Dive site not found.")
           .padding(.horizontal, PanelMetrics.gap)
       case .failed(let error):
-        PanelMessage(error.isUnreachable ? OfflineText.siteNotShown : error.message) {
+        PartMessage(error.isUnreachable ? OfflineText.siteNotShown : error.message) {
           Task { await model.load() }
         }
         .padding(.horizontal, PanelMetrics.gap)
@@ -276,7 +276,7 @@ private struct SiteDives: View {
     case .idle, .loading:
       PanelSpinner()
     case .failed(let error):
-      PanelMessage(
+      PartMessage(
         error.isUnreachable ? OfflineText.divesNotShown : RecordDivesContent.failed
       ) {
         Task { await list.load() }
@@ -447,7 +447,7 @@ private struct SiteSpecies: View {
     case .loading:
       PanelSpinner()
     case .failed(let error):
-      PanelMessage(
+      PartMessage(
         error.isUnreachable ? OfflineText.speciesSeenNotShown : "The species could not be loaded."
       ) {
         Task { await model.retrySpecies() }

@@ -236,7 +236,7 @@ public struct GearItemLookupItem: LookupRow {
 
   public var title: String { name }
   public var subtitle: String? {
-    brand.map(\.trimmedOfWhitespace).flatMap { $0.isEmpty ? nil : $0 }
+    brand?.nonBlank
   }
 
   public mutating func rewriteRefs(_ rewrite: (RecordRef) -> RecordRef?) {
