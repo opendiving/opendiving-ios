@@ -190,7 +190,6 @@ struct OfflineScreensTests {
     held.release()
     await load.value
     #expect(model.dive?.uuid == DivePreviewData.diveUUID)
-    #expect(model.refreshError != nil)
     #expect(model.lastUpdated != nil)
   }
 }

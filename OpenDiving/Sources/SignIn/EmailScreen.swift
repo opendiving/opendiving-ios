@@ -3,9 +3,9 @@ import SwiftUI
 
 /// Signing in to the active server, headed by who invited the diver while a connect link is
 /// held: the email field, a passkey where the build is associated with the server — the button,
-/// and the system's sheet by itself as the screen comes into view — what is reachable signed out — logging a
-/// dive and what is waiting to sync for the account last signed in here, and the cached check-in
-/// sheet — and the server card with another server.
+/// and the system's sheet by itself as the screen comes into view — what is reachable signed out —
+/// logging a dive and what is waiting to sync for the account last signed in here, and the cached
+/// check-in sheet — and the server card with another server.
 struct EmailScreen: View {
   let flow: SignInFlow
   let origin: ServerOrigin

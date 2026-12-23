@@ -27,3 +27,12 @@ struct OptionalListStatus<Value: Sendable>: View {
     }
   }
 }
+
+#Preview {
+  List {
+    OptionalListStatus(
+      list: .storage(session: .stub(transport: StubTransport(routes: [:]))),
+      failed: StorageText.loadFailed, loading: "Loading storage…")
+  }
+  .environment(Session.stub(transport: StubTransport(routes: [:])))
+}

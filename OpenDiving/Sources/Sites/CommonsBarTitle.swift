@@ -1,8 +1,8 @@
 import SwiftUI
 
 /// The logo's second line, its filled bubble, coral C and *ommons*, as a page's title in the
-/// navigation bar: what the page's head becomes as it scrolls under the bar. It tells the page where
-/// it is drawn on screen.
+/// navigation bar: what the page's head becomes as it scrolls under the bar. It tells the page
+/// where it is drawn on screen.
 struct CommonsBarTitle: View {
   var onFrame: (CGRect) -> Void = { _ in }
 

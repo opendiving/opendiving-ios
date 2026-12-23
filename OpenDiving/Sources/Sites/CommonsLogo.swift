@@ -1,11 +1,11 @@
 import SwiftUI
 
 /// The OpenDiving Commons logo, its layers on one frame: the mark's filled bubble with a coral C
-/// where its bottom-right bubble was, a coral O where its top bubble was, and the rest of each word.
-/// The outlines are variable Outfit, the web's wordmark face, which the app carries no copy of:
-/// the O at weight 605 and the C at 722, each as tall as the bubble it stands for and about as thick
-/// as its ring, *penDiving* at 555 and *ommons* at 602, both at the face's own spacing; the C is
-/// turned 22° anticlockwise about its bubble's centre, with 0.144 em more space after it.
+/// where its bottom-right bubble was, a coral O where its top bubble was, and the rest of each
+/// word. The outlines are variable Outfit, the web's wordmark face, which the app carries no copy
+/// of: the O at weight 605 and the C at 722, each as tall as the bubble it stands for and about as
+/// thick as its ring, *penDiving* at 555 and *ommons* at 602, both at the face's own spacing; the C
+/// is turned 22° anticlockwise about its bubble's centre, with 0.144 em more space after it.
 enum CommonsLogo {
   /// The frame every layer is drawn on, in the outlines' units, a hundredth of the mark's 24-unit
   /// grid.

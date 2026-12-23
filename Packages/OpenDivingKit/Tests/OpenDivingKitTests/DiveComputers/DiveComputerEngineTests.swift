@@ -700,7 +700,8 @@ struct DiveComputerEngineTests {
     }
   }
 
-  /// The fake's index of dive `index` in a script of ``FakeDiveComputerLink/script(_:_:end:zone:)``.
+  /// The fake's index of dive `index` in a script of
+  /// ``FakeDiveComputerLink/script(_:_:end:zone:)``.
   private func scripted(_ index: Int) -> Int { index + 2 }
 
   /// Lets the walk held before one event go on to the hold before `next`, or to its end.

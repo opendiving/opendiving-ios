@@ -90,3 +90,8 @@ private struct HiddenUnderTopBar: ViewModifier {
     }
   }
 }
+
+#Preview {
+  @Previewable @State var selection = ProfileSection.dives
+  StuckSectionTabs(selection: $selection, isStuck: true) {}
+}

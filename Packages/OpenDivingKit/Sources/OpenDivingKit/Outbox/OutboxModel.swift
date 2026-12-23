@@ -7,11 +7,11 @@ import Observation
 ///
 /// **When it flushes.** Only once the account has loaded in this process
 /// (``Session/accountLoaded``): before that the stores are the account's as the session last
-/// read it, which the load confirms. Then on the load itself (``sessionChanged()``), on an item queued — a
-/// draft's update waiting for the form to be left or a quiet interval — on a connectivity
-/// moment (``handle(_:)``), and on *Sync now* (``syncNow()``). A moment or *Sync now* arriving
-/// before the account has loaded runs the account load first, through the loader it was given,
-/// and flushes on its success. While the session's connectivity reports no route only *Sync
+/// read it, which the load confirms. Then on the load itself (``sessionChanged()``), on an item
+/// queued — a draft's update waiting for the form to be left or a quiet interval — on a
+/// connectivity moment (``handle(_:)``), and on *Sync now* (``syncNow()``). A moment or *Sync now*
+/// arriving before the account has loaded runs the account load first, through the loader it was
+/// given, and flushes on its success. While the session's connectivity reports no route only *Sync
 /// now* sends: the rest wait for the moment a route appears.
 ///
 /// **How it flushes.** Oldest first, inside a background assertion. An item waits for every

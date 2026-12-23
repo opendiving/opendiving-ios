@@ -2,9 +2,9 @@ import Foundation
 import OpenDivingKit
 import Testing
 
-/// The record dialogs' rules and bodies against the web's: rows from `src/lib/validations/*.test.ts`
-/// at `opendiving-web` `d5b2d545`, each with the file and line, and the sentences their schemas
-/// give at the same sha.
+/// The record dialogs' rules and bodies against the web's: rows from
+/// `src/lib/validations/*.test.ts` at `opendiving-web` `d5b2d545`, each with the file and line, and
+/// the sentences their schemas give at the same sha.
 struct RecordFormsTests {
   private func fields(_ issues: [FormIssue]) -> [String] {
     issues.map {

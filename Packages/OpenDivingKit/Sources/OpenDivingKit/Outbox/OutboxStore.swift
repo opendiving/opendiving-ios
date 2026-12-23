@@ -4,7 +4,8 @@ import Foundation
 /// queued write, `Outbox/files/` with the bytes of each card image waiting, named by its item,
 /// `Outbox/resolutions/` holding the `local → server` table a file per landed create, and
 /// `Outbox/notices/` for what the pending screen says once about a write that is done, and
-/// `Outbox/synced.json` for when a flush last reached the server. Sign-out leaves it; ``ServerStateStore/forget(_:)`` removes it with the server's.
+/// `Outbox/synced.json` for when a flush last reached the server. Sign-out leaves it;
+/// ``ServerStateStore/forget(_:)`` removes it with the server's.
 public struct OutboxStore: Sendable {
   /// How a create came back: named by the server, or never to be named.
   struct Resolution: Codable, Hashable, Sendable {

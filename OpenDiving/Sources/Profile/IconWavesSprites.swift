@@ -50,7 +50,8 @@ enum IconWavesSprites {
 
   private static let line = 2.25
 
-  /// `kind` `step` of the way through its motion, which starts and ends at rest, in its 24-unit box.
+  /// `kind` `step` of the way through its motion, which starts and ends at rest, in its 24-unit
+  /// box.
   private static func draw(_ kind: IconWaves.Kind, step f: Double, in cg: CGContext) {
     cg.setFillColor(UIColor.black.cgColor)
     cg.setStrokeColor(UIColor.black.cgColor)

@@ -9,10 +9,10 @@ import Foundation
 ///
 /// **A computer awaits its question on each account** whose progress holds neither a fingerprint
 /// nor an answer (``DiveComputerRecord/awaitsQuestion``): a watched walk asks *Which dives do you
-/// want to download?*, and a walk nobody watches is not started (``connected(_:record:handedOver:)``).
-/// Its connection asks instead (``asks(_:in:)``): the list's line, the page and the
-/// profile's button say the question stands until it is answered.
-/// *Choose dives to download* shows the list whatever the computer's progress.
+/// want to download?*, and a walk nobody watches is not started
+/// (``connected(_:record:handedOver:)``). Its connection asks instead (``asks(_:in:)``): the list's
+/// line, the page and the profile's button say the question stands until it is answered. *Choose
+/// dives to download* shows the list whatever the computer's progress.
 ///
 /// **What the diver did not choose is not taken again** until the fingerprint next moves or the
 /// computer is forgotten (``DownloadStore/choose(_:declined:of:)``), so a walk that breaks off

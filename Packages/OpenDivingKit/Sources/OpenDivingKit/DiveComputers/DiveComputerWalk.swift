@@ -3,8 +3,9 @@ import Observation
 
 /// One walk over a dive computer as it stands: connecting → the dives to download, only in a
 /// walk the diver started and only where it asks → downloading → the time-zone question, only in
-/// a walk the diver started and only where it is needed → finished, with an outcome. ``DiveComputerEngine`` runs it; the screen draws the walk it started, or the one a
-/// connection started while it runs.
+/// a walk the diver started and only where it is needed → finished, with an outcome.
+/// ``DiveComputerEngine`` runs it; the screen draws the walk it started, or the one a connection
+/// started while it runs.
 @MainActor
 @Observable
 public final class DiveComputerWalk: Identifiable {

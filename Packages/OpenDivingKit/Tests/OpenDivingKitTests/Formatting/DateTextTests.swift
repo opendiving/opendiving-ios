@@ -46,6 +46,18 @@ struct DateTextTests {
 
   // MARK: Date-only fields and server timestamps
 
+  /// A server timestamp reads in the reader's zone; one that names no offset is no instant, so it
+  /// keeps its own clock and day.
+  @Test func aServerTimestampReadsInTheReadersZoneOrOnItsOwnClock() throws {
+    let cairo = try #require(TimeZone(secondsFromGMT: 2 * 3600))
+    let aware = start("2021-04-04T23:30:00Z")
+    #expect(DateText.dateTime(aware, in: cairo, relativeTo: nil) == "Apr 5, 2021, 01:30")
+    #expect(DateText.date(aware, in: cairo, relativeTo: nil) == "Apr 5, 2021")
+    let naive = start("2021-04-04T23:30:00")
+    #expect(DateText.dateTime(naive, in: cairo, relativeTo: nil) == "Apr 4, 2021, 23:30")
+    #expect(DateText.date(naive, in: cairo, relativeTo: nil) == "Apr 4, 2021")
+  }
+
   /// `date-time.test.ts:42`, `:56`, `:57`.
   @Test(
     arguments: [

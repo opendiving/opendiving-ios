@@ -2,8 +2,8 @@ import OpenDivingKit
 import SwiftUI
 
 /// One species as a card, as a site's and a trip's: its photo framed on the card's band — the water
-/// and a fish where there is none — under its names, the diver's note and the figures on glass in its
-/// foot. The photo is decorative; the name says what it is.
+/// and a fish where there is none — under its names, the diver's note and the figures on glass in
+/// its foot. The photo is decorative; the name says what it is.
 struct SpeciesCardView: View {
   let content: SpeciesCardContent
 

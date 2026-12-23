@@ -1,12 +1,11 @@
 import Foundation
 
 /// Everything the phone keeps about one server, as one thing: the refresh token and each
-/// account's connect-link token in the ``SecretStore``, the remembered account, a directory under Application Support that other
-/// features write into — the map's tiles among them — its place on the saved list, and
-/// when it was last used, the build it last said it runs, whether it last said it edits the
-/// Commons and whether the diver's own sign-out stands there.
-/// ``forget(_:)`` is the only call that removes them all, so no feature needs a forget path of
-/// its own.
+/// account's connect-link token in the ``SecretStore``, the remembered account, a directory under
+/// Application Support that other features write into — the map's tiles among them — its place on
+/// the saved list, and when it was last used, the build it last said it runs, whether it last said
+/// it edits the Commons and whether the diver's own sign-out stands there. ``forget(_:)`` is the
+/// only call that removes them all, so no feature needs a forget path of its own.
 ///
 /// Inside the server's directory each account the phone has loaded there has one of its own,
 /// ``directory(for:account:)``, for what belongs to that account rather than to the server —
@@ -133,7 +132,8 @@ public struct ServerStateStore: Sendable {
   }
 
   /// A session ended, by sign-out or by the server refusing it: the tokens — the session's and
-  /// every account's connect link — and the account go; the directory, the last-account pointer and the active-origin pointer stay.
+  /// every account's connect link — and the account go; the directory, the last-account pointer and
+  /// the active-origin pointer stay.
   func endSession(for origin: ServerOrigin) throws {
     try secrets.removeSecret(for: origin.description)
     try removeIfPresent(userFile(for: origin))
@@ -193,8 +193,9 @@ public struct ServerStateStore: Sendable {
 
   /// Removes the tokens, the remembered account and the directory — every account's directory
   /// and the last-account pointer with it — takes the server off the saved list, drops when it
-  /// was last used, what it runs, whether it edits the Commons and the diver's sign-out, and clears the active-origin pointer when it names this
-  /// server. Needs no server, so a server that is gone can still be forgotten.
+  /// was last used, what it runs, whether it edits the Commons and the diver's sign-out, and clears
+  /// the active-origin pointer when it names this server. Needs no server, so a server that is gone
+  /// can still be forgotten.
   public func forget(_ origin: ServerOrigin) throws {
     try endSession(for: origin)
     try removeIfPresent(directory(for: origin))

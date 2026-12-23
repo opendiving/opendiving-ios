@@ -6,8 +6,8 @@ import Foundation
 ///
 /// Both are SBEM streams, read by ``SBEMRecords``. A descriptor is a record of id 0: a two-byte
 /// little-endian descriptor id, then lines `<PTH>path`, `<FRM>format`, `<MOD>x/1000` scaling the
-/// raw value, or `<GRP>a,b,c` listing the fields of a group. A summary record's id names a group, and its value is the group's
-/// fields in order.
+/// raw value, or `<GRP>a,b,c` listing the fields of a group. A summary record's id names a group,
+/// and its value is the group's fields in order.
 public struct NauticDescriptors: Sendable {
   public static func path(_ entry: UInt32) -> String { "/Logbook/byId/\(entry)/Descriptors" }
 

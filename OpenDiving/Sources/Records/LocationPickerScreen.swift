@@ -11,9 +11,9 @@ struct CommonsOffer {
 
 /// Where a place is found, full screen: a map to tap, and under it a search that also takes
 /// pasted coordinates and a button for the phone's own position. The search itself is a sheet, as
-/// in Maps, which is what drags and closes smoothly over a live map. Without a map the search and the button still place it. The form
-/// is touched only by the top bar's button: *Use location*, or *No location* once nothing is
-/// picked.
+/// in Maps, which is what drags and closes smoothly over a live map. Without a map the search and
+/// the button still place it. The form is touched only by the top bar's button: *Use location*, or
+/// *No location* once nothing is picked.
 struct LocationPickerScreen: View {
   let initial: PickedLocation
   let search: PlaceSearchModel

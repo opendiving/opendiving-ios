@@ -1,6 +1,7 @@
 import OpenDivingKit
 
-/// A stub session for the Authentication previews, answering the three lists, and the permissions a key can carry, as the API would.
+/// A stub session for the Authentication previews, answering the three lists, and the permissions a
+/// key can carry, as the API would.
 enum AuthenticationPreviewData {
   static var session: Session {
     Session.stub(

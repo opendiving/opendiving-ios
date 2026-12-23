@@ -4,7 +4,8 @@ import SwiftUI
 /// Everything about one dive site, as the sites map's panel shows it under the site's mark, name
 /// and location, in three tabs across the panel's width: *Info*, with what stands on it (a
 /// proposal, a Commons match, an edit waiting to land), every field it records, its notes and a
-/// Commons record's history; *Aquatic life*, the species seen on its dives; and *My dives*, every dive there.
+/// Commons record's history; *Aquatic life*, the species seen on its dives; and *My dives*, every
+/// dive there.
 struct SitePanelView: View {
   let siteUUID: UUID
   /// The site, each time it is read.
