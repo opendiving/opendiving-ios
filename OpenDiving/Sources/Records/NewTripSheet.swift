@@ -80,7 +80,7 @@ private struct TripSheetForm: View {
   var body: some View {
     RecordSheetForm(
       title: model.isEditing ? "Edit Trip" : "New Trip", isReopened: model.isReopened,
-      createLabel: "Create trip", isPushed: isPushed, note: model.note,
+      isChanged: model.isChanged, createLabel: "Create trip", isPushed: isPushed, note: model.note,
       saveError: model.saveError, deletion: deletion, save: save
     ) {
       Section {
@@ -212,7 +212,7 @@ private struct TripPartSection: View {
         name: part.location?.name, note: offTheMapNote, message: locationMessage,
         action: findLocation)
       RecordPicker(
-        label: "Accommodation", placeholder: "Select accommodation...",
+        picker: .contact, label: "Accommodation", placeholder: "Select accommodation...",
         searchPrompt: "Search accommodation...",
         addLabel: "Add accommodation...", rows: contacts, selection: $part.accommodation,
         listingRoles: ["accommodation"]

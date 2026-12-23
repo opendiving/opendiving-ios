@@ -23,6 +23,9 @@ public final class RecordSheetModel<Values: RecordSheetValues>: AccountStoresObs
   /// Set by the first save, after which the sentences follow the values as they change, as
   /// the web's resolver does once a form has been submitted.
   public private(set) var attempted = false
+  /// The boxes whose text is no number, by field: each says so under itself, and a save waits for
+  /// all of them.
+  public var unreadable: Set<String> = []
 
   /// How the form writes the record it opened on.
   struct Editing {
@@ -37,10 +40,13 @@ public final class RecordSheetModel<Values: RecordSheetValues>: AccountStoresObs
   @ObservationIgnored private let outbox: OutboxModel
   @ObservationIgnored private let failedItem: UUID?
   @ObservationIgnored private var editing: Editing?
+  /// What the form opened holding.
+  @ObservationIgnored private var opened: Values
 
   init(outbox: OutboxModel, values: Values, failed: OutboxItem?, editing: Editing?) {
     self.outbox = outbox
     self.values = values
+    opened = values
     self.editing = editing
     failedItem = failed?.id
     note = failed?.note
@@ -68,6 +74,9 @@ public final class RecordSheetModel<Values: RecordSheetValues>: AccountStoresObs
   /// Whether the form is editing a record the account has.
   public var isEditing: Bool { editing != nil }
 
+  /// Whether closing the form would lose something the diver put in it.
+  public var isChanged: Bool { values != opened || !unreadable.isEmpty }
+
   /// Whether ``delete()`` is offered: on a record, and not over a refused edit of it, which the
   /// pending screen discards.
   public var canDelete: Bool { editing != nil && failedItem == nil }
@@ -85,6 +94,7 @@ public final class RecordSheetModel<Values: RecordSheetValues>: AccountStoresObs
   public func save() -> RecordRef? {
     attempted = true
     saveError = nil
+    guard unreadable.isEmpty else { return nil }
     let operation: OutboxOperation?
     do {
       operation = try editing.map { try $0.write(values, $0.baseline) } ?? values.operation()
@@ -148,6 +158,7 @@ public final class RecordSheetModel<Values: RecordSheetValues>: AccountStoresObs
     var next = values
     next.rewriteRefs(rewrite)
     if next != values { values = next }
+    opened.rewriteRefs(rewrite)
     editing?.baseline.rewriteRefs(rewrite)
   }
 

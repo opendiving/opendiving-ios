@@ -103,7 +103,7 @@ struct CheckinSheetContentTests {
     #expect(
       content.rows == [
         Figure(label: "Certification number", value: "0000000"),
-        Figure(label: "Certified on", value: "Sep 25, 2025"),
+        Figure(label: "Certified", value: "Sep 25, 2025"),
         Figure(label: "Dive center", value: "Big Blue Tech"),
         Figure(label: "Instructor", value: "Ivy Instructor"),
         Figure(label: "Instructor number", value: "00000"),

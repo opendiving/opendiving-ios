@@ -82,7 +82,7 @@ private struct PersonDetailContent: View {
           PersonPageContent.disconnect, isPresented: $confirmsDisconnect,
           titleVisibility: .visible
         ) {
-          Button(PersonPageContent.disconnect) {
+          Button(PersonPageContent.disconnect, role: .destructive) {
             queueError = PeopleListModel.disconnect(person.uuid, in: outbox)
           }
         } message: {
@@ -114,11 +114,14 @@ private struct PersonDetailContent: View {
       NavigationLink {
         PersonFormView(mode: .edit(person)) { dismiss() }
       } label: {
-        Label("Edit", systemImage: "pencil")
+        Label("Edit person", systemImage: "pencil")
       }
       if PersonPageContent.isConnected(person) {
         Menu {
-          Button(PersonPageContent.disconnect, systemImage: "person.crop.circle.badge.xmark") {
+          Button(
+            PersonPageContent.disconnect, systemImage: "person.crop.circle.badge.xmark",
+            role: .destructive
+          ) {
             confirmsDisconnect = true
           }
         } label: {

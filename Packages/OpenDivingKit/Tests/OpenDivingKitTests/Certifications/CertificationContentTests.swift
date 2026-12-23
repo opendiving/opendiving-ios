@@ -118,8 +118,9 @@ struct CertificationContentTests {
     #expect(
       CertificationPageContent.downloadFailure(.http(status: 404, message: "No front image"))
         == "No front image")
+    #expect(CertificationPageContent.downloadFailure(.noRoute) == APIError.noRoute.message)
     #expect(
-      CertificationPageContent.downloadFailure(.noRoute)
+      CertificationPageContent.downloadFailure(.http(status: 500, message: nil))
         == "Failed to download the file. Please try again.")
   }
 

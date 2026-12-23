@@ -323,7 +323,7 @@ private struct TripDives: View {
       VStack(alignment: .leading, spacing: 12) {
         Text(
           error.isUnreachable
-            ? OfflineText.divesNotShown : "This trip's dives could not be loaded."
+            ? OfflineText.divesNotShown : RecordDivesContent.failed
         )
         .font(.subheadline)
         .foregroundStyle(.secondary)

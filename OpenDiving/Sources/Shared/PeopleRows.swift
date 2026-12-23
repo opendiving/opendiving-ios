@@ -45,12 +45,8 @@ struct PeopleRows<PickerSheetView: View>: View {
       })
   }
 
-  /// The roles in the web's order, and one a newer server stored kept on offer.
   private func roles(_ current: String?) -> [String] {
-    guard let current, !FormVocabulary.personRoles.contains(current) else {
-      return FormVocabulary.personRoles
-    }
-    return FormVocabulary.personRoles + [current]
+    FormVocabulary.offered(FormVocabulary.personRoles, including: current)
   }
 }
 

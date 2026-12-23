@@ -70,7 +70,7 @@ public struct CourseFormValues: Codable, Hashable, Sendable {
   }
 
   /// `POST /course`'s body: the agency's name only with `other`, the instructor first among the
-  /// people (`joinCourseInstructor`), a blank box left out.
+  /// people (`joinCourseInstructor`), text trimmed and a blank box left out.
   public func toCreate() throws(FormInvalid) -> CourseCreate {
     if !issues.isEmpty { throw FormInvalid(issues: issues) }
     return written
@@ -81,9 +81,9 @@ public struct CourseFormValues: Codable, Hashable, Sendable {
     let joined = instructor.map { [PersonReference(person: $0, role: "instructor")] } ?? []
     return CourseCreate(
       name: name.trimmedOfWhitespace, agency: agency,
-      agencyOther: agency == "other" && !agencyOther.isEmpty ? agencyOther : nil, status: status,
+      agencyOther: agency == "other" ? FormText.trimmedOrNil(agencyOther) : nil, status: status,
       startDate: startDate, endDate: endDate,
-      instructorNumber: instructorNumber.isEmpty ? nil : instructorNumber, notes: notes,
+      instructorNumber: FormText.trimmedOrNil(instructorNumber), notes: notes,
       links: WebLinkRow.sent(links), contact: contact, people: joined + others)
   }
 }
@@ -92,13 +92,11 @@ extension CourseFormValues {
   /// The form an edit opens on, the instructor taken out of the people into their own field
   /// (`splitCourseInstructor`).
   public init(editing course: CourseRead) {
-    var people = course.people
-    let index = people.firstIndex { $0.role == "instructor" }
-    let instructor = index.map { people.remove(at: $0).person }
+    let (instructor, people) = course.people.splittingInstructor()
     self.init(
       name: course.name, agency: course.agency, agencyOther: course.agencyOther ?? "",
       status: course.status, startDate: course.startDate, endDate: course.endDate,
-      instructor: instructor, instructorNumber: course.instructorNumber ?? "",
+      instructor: instructor?.person, instructorNumber: course.instructorNumber ?? "",
       contact: course.contactUuid.map(RecordRef.server), people: people,
       links: WebLinkRow.rows(course.links), notes: course.notes)
   }
@@ -130,13 +128,10 @@ extension CourseFormValues {
     if let status = update.status { next.status = status }
     if let notes = update.notes { next.notes = notes }
     if let links = update.links { next.links = WebLinkRow.rows(links) }
-    if var people = update.people {
-      next.instructor = nil
-      if let first = people.first, first.role == "instructor" {
-        next.instructor = first.person
-        people.removeFirst()
-      }
-      next.people = people
+    if let people = update.people {
+      let (instructor, others) = people.splittingInstructor()
+      next.instructor = instructor?.person
+      next.people = others
     }
     next.agency = update.agency.applied(to: agency)
     next.agencyOther = update.agencyOther.applied(to: agencyOther) ?? ""

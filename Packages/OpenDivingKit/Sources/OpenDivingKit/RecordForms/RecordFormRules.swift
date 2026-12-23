@@ -7,11 +7,13 @@ enum RecordFormRules {
     return nil
   }
 
+  static let invalidEmail = "Please enter a valid email address"
+
   /// An address that may be blank, checked as it is sent — trimmed (`optionalEmailField`).
   static func optionalEmail(_ value: String) -> String? {
     if let tooLong = FormText.length(value, "Email", max: 255) { return tooLong }
     let trimmed = value.trimmedOfWhitespace
-    return trimmed.isEmpty || isEmail(trimmed) ? nil : "Please enter a valid email address"
+    return trimmed.isEmpty || isEmail(trimmed) ? nil : invalidEmail
   }
 
   /// Zod's email pattern: a local part of letters, digits and `_'+-.` that neither starts with

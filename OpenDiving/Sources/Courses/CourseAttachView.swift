@@ -45,7 +45,7 @@ where Item.ID == UUID {
         )
         .disabled(selection.isEmpty)
       }
-      .task { await list.load() }
+      .task { await list.showFollowingRoute() }
   }
 
   @ViewBuilder private var content: some View {
@@ -56,7 +56,7 @@ where Item.ID == UUID {
       EmptyOrErrorView(
         status: .failed(message: error.isUnreachable ? words.offline : error.message)
       ) {
-        Task { await list.refresh() }
+        Task { await list.load() }
       }
     case .loaded:
       let items = offered(list.items)
@@ -65,6 +65,13 @@ where Item.ID == UUID {
         BubbleSpinner()
           .frame(maxWidth: .infinity, maxHeight: .infinity)
           .task(id: list.items.count) { await list.loadMore() }
+      } else if items.isEmpty, list.hasMore, let error = list.pageError {
+        // What the pages not read hold is unknown, so nothing says there is none to add.
+        EmptyOrErrorView(
+          status: .failed(message: error.isUnreachable ? words.offline : error.message)
+        ) {
+          Task { await list.loadMore() }
+        }
       } else if items.isEmpty {
         EmptyOrErrorView(status: .empty(icon: words.emptyIcon, title: words.empty, message: nil))
       } else {
@@ -87,6 +94,10 @@ where Item.ID == UUID {
             .onAppear {
               if item.id == items.last?.id { Task { await list.loadMore() } }
             }
+          }
+          if list.isLoadingMore || list.pageError != nil {
+            LoadMoreFooter(list: list)
+              .listRowBackground(Color.clear)
           }
         }
       }

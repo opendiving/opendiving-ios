@@ -52,17 +52,20 @@ public enum KeptText {
   /// to there. Nil when nothing would be lost.
   public static func forgetMessage(_ summary: OutboxSummary) -> String? {
     var parts: [String] = []
+    var total = 0
     func count(_ n: Int, _ one: String, _ many: String) {
+      total += n
       if n > 0 { parts.append(n == 1 ? "1 \(one)" : "\(n) \(many)") }
     }
     count(summary.dives, "dive", "dives")
     count(summary.others, "other change", "other changes")
     count(summary.editDrafts, "unfinished dive edit", "unfinished dive edits")
+    count(summary.downloads, "downloaded dive", "downloaded dives")
+    count(summary.files, "file to import", "files to import")
     count(
       summary.unreadable, "item saved by another version of the app",
       "items saved by another version of the app")
     guard !parts.isEmpty else { return nil }
-    let total = summary.dives + summary.others + summary.editDrafts + summary.unreadable
     let have = total == 1 ? "has" : "have"
     return PendingText.list(parts) + " \(have) not been saved to the server and will be lost."
   }

@@ -165,31 +165,6 @@ private struct PanelSpinner: View {
   }
 }
 
-/// What a part of the panel says in its place: why it is missing, with *Try again* where `retry`
-/// can mend it.
-private struct PanelMessage: View {
-  let text: String
-  var retry: (() -> Void)?
-
-  init(_ text: String, retry: (() -> Void)? = nil) {
-    self.text = text
-    self.retry = retry
-  }
-
-  var body: some View {
-    VStack(alignment: .leading, spacing: 8) {
-      Text(text)
-        .font(.subheadline)
-        .foregroundStyle(.secondary)
-      if let retry {
-        Button("Try again", action: retry)
-          .brandBorderedButton()
-      }
-    }
-    .frame(maxWidth: .infinity, alignment: .leading)
-  }
-}
-
 /// Where the diver's proposal on the site stands: waiting, with the way to take it back, or
 /// declined, with the reason until they propose again.
 private struct ProposalNotice: View {
@@ -302,7 +277,7 @@ private struct SiteDives: View {
       PanelSpinner()
     case .failed(let error):
       PanelMessage(
-        error.isUnreachable ? OfflineText.divesNotShown : "This site's dives could not be loaded."
+        error.isUnreachable ? OfflineText.divesNotShown : RecordDivesContent.failed
       ) {
         Task { await list.load() }
       }

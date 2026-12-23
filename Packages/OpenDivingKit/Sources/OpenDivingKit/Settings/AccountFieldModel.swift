@@ -26,13 +26,14 @@ public final class AccountFieldModel {
     }
 
     /// Why the API would refuse `text`, trimmed as it is sent, for this field; nil when it would
-    /// not. The bounds and characters are `PATCH /user`'s and `POST /auth/complete`'s alike.
+    /// not. The bounds, in code points, and characters are `PATCH /user`'s and
+    /// `POST /auth/complete`'s alike.
     public func problem(_ text: String) -> String? {
       let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
-      if text.count < bounds.lowerBound {
+      if text.unicodeScalars.count < bounds.lowerBound {
         return "\(label) must be at least \(bounds.lowerBound) characters"
       }
-      if text.count > bounds.upperBound {
+      if text.unicodeScalars.count > bounds.upperBound {
         return "\(label) cannot exceed \(bounds.upperBound) characters"
       }
       guard self == .username else { return nil }

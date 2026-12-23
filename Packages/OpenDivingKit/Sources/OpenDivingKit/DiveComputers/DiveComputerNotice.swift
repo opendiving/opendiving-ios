@@ -130,8 +130,8 @@ public struct DiveComputerNotice: Hashable, Sendable {
     DiveComputerNotice(
       id: "waiting-" + id.uuidString.lowercased(),
       title: dives == 1 ? "1 dive downloaded" : "\(dives) dives downloaded",
-      body:
-        "No internet. The dives from \(computer) will be imported when the phone is online again.",
+      body: "No internet. The " + (dives == 1 ? "dive" : "dives")
+        + " from \(computer) will be imported when the phone is online again.",
       target: .diveComputers)
   }
 
@@ -140,7 +140,8 @@ public struct DiveComputerNotice: Hashable, Sendable {
     DiveComputerNotice(
       id: "waiting-" + id.uuidString.lowercased(),
       title: dives == 1 ? "Sign in to import 1 dive" : "Sign in to import \(dives) dives",
-      body: "Downloaded from \(computer). The dives stay on this phone until you sign in.",
+      body: "Downloaded from \(computer). "
+        + (dives == 1 ? "The dive stays" : "The dives stay") + " on this phone until you sign in.",
       target: .diveComputers)
   }
 

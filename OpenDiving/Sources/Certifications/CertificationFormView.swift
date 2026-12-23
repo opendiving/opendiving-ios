@@ -95,8 +95,9 @@ private struct CertificationSheetForm: View {
     ) {
       Section {
         RecordPicker(
-          label: "Course", placeholder: "Select a course...", searchPrompt: "Search courses...",
-          addLabel: "Add course...", rows: lookups.courses, selection: course
+          picker: .course, label: "Course",
+          placeholder: FormPicker.course.placeholder(holdsSome: false),
+          addLabel: FormPicker.course.addLabel, rows: lookups.courses, selection: course
         ) { made in
           NewCourseSheet(onCreated: made)
         }

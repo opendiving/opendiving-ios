@@ -207,7 +207,7 @@ struct AccountFormTests {
     model.setNewEmail(text)
     await model.send()
     #expect(server.requests.count == before)
-    #expect(model.failure == EmailChangeModel.invalidAddress)
+    #expect(model.failure == "Please enter a valid email address")
   }
 
   @Test func anAddressOfflineSendsNothing() async throws {

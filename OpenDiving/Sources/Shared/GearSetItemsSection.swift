@@ -2,7 +2,7 @@ import OpenDivingKit
 import SwiftUI
 
 /// A gear set form's *Gear*: the set's items in order, dragged to reorder, and the picker that
-/// adds more, with *Add gear...* for an item the account does not have yet.
+/// adds more, with *New gear item...* for an item the account does not have yet.
 struct GearSetItemsSection: View {
   @Binding var items: [RecordRef]
   let lookups: LookupsModel
@@ -21,15 +21,18 @@ struct GearSetItemsSection: View {
             if items.count > 1 { DragHandle() }
           }
         })
-      Button(items.isEmpty ? "Select gear..." : "Add more gear...") {
+      Button(FormPicker.gear.placeholder(holdsSome: !items.isEmpty)) {
         picking = true
       }
       .accentRow()
       .sheet(isPresented: $picking) {
         PickerSheet(
-          title: "Select gear...", searchPrompt: FormPicker.gear.searchPrompt,
+          title: FormPicker.gear.sheetPrompt, searchPrompt: FormPicker.gear.searchPrompt,
           rows: { LookupsModel.matching(offered, $0).map(FormPickerRow.init) },
-          picksSeveral: true, addLabel: "Add gear...",
+          emptySentence: { _ in
+            FormPicker.gear.emptySentence(hasRecords: !lookups.gearItems.isEmpty)
+          },
+          picksSeveral: true, addLabel: FormPicker.gear.addLabel,
           addSheet: { NewGearItemSheet(onCreated: $0) },
           onPick: { ref in ref.map(add) })
       }
@@ -52,7 +55,7 @@ struct GearSetItemsSection: View {
       return FormPickerRow(
         ref: ref, title: DiveDetailText.gearItemLabel(name: item.name, brand: item.brand))
     }
-    return FormPickerRow(ref: ref, title: "New gear")
+    return FormPickerRow(ref: ref, title: FormPicker.gear.unnamed)
   }
 }
 

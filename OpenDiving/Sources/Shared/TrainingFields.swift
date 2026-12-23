@@ -41,7 +41,10 @@ struct TrainingFields<Leading: View, BesideAgency: View>: View {
         if !agencyRequired {
           Text("No agency").tag(String?.none)
         }
-        ForEach(FormVocabulary.certificationAgencies, id: \.self) { agency in
+        ForEach(
+          FormVocabulary.offered(FormVocabulary.certificationAgencies, including: agency),
+          id: \.self
+        ) { agency in
           Text(VocabularyLabels.certificationAgency(agency) ?? agency).tag(Optional(agency))
         }
       }
@@ -59,15 +62,15 @@ struct TrainingFields<Leading: View, BesideAgency: View>: View {
     }
     Section {
       RecordPicker(
-        label: "Dive center", placeholder: "Select a dive center...",
-        searchPrompt: FormPicker.contact.searchPrompt,
-        addLabel: "Add dive center...", rows: lookups.contacts, selection: $contact,
+        picker: .contact, label: "Dive center",
+        placeholder: FormPicker.contact.placeholder(holdsSome: false),
+        addLabel: FormPicker.contact.addLabel, rows: lookups.contacts, selection: $contact,
         listingRoles: ["school"]
       ) { made in
         NewContactSheet(roles: ["school"], onCreated: made)
       }
       RecordPicker(
-        label: "Instructor", placeholder: "Select an instructor...",
+        picker: .people, label: "Instructor", placeholder: "Select an instructor...",
         searchPrompt: "Search instructors...",
         addLabel: "Add instructor...", rows: lookups.people, selection: $instructor,
         isInline: isCompact

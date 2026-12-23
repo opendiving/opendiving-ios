@@ -466,9 +466,9 @@ struct SiteFinderView<Site: View, SiteAction: View, Bar: ToolbarContent>: View {
         BubbleSpinner().frame(maxWidth: .infinity).padding(.top, 24)
       case .failed(let error):
         if let offlineRows, error.isUnreachable {
-          offline(offlineRows(model.text), error: error)
+          offline(offlineRows(model.text), list: list, error: error)
         } else {
-          note(SiteFinderText.failure(error))
+          failure(error, of: list)
         }
       case .loaded where model.rows.isEmpty:
         EmptyOrErrorView(
@@ -551,8 +551,10 @@ struct SiteFinderView<Site: View, SiteAction: View, Bar: ToolbarContent>: View {
   }
 
   /// The dive form's picker with no route: the rows the phone holds, as the picker listed them.
-  @ViewBuilder private func offline(_ rows: [FormPickerRow], error: APIError) -> some View {
-    note(SiteFinderText.failure(error))
+  @ViewBuilder private func offline(
+    _ rows: [FormPickerRow], list: PagedList<DiveSiteSearchRow>, error: APIError
+  ) -> some View {
+    failure(error, of: list)
     ForEach(rows) { row in
       Button {
         onOfflineRow(row)
@@ -565,11 +567,8 @@ struct SiteFinderView<Site: View, SiteAction: View, Bar: ToolbarContent>: View {
     }
   }
 
-  private func note(_ text: String) -> some View {
-    Text(text)
-      .font(.footnote)
-      .foregroundStyle(.secondary)
-      .frame(maxWidth: .infinity, alignment: .leading)
+  private func failure(_ error: APIError, of list: PagedList<DiveSiteSearchRow>) -> some View {
+    PanelMessage(SiteFinderText.failure(error)) { Task { await list.load() } }
   }
 }
 
@@ -944,8 +943,7 @@ private struct SiteFinderPointSheet: View {
     VStack(alignment: .leading, spacing: 16) {
       PickerRowLabel(row: FormPickerRow(point.lookupItem), showsCredit: true)
       Button("Add to dive", action: onChoose)
-        .buttonStyle(.borderedProminent)
-        .tint(Color.brandTeal)
+        .brandProminentButton()
     }
     .frame(maxWidth: .infinity, alignment: .leading)
     .padding(24)

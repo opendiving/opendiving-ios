@@ -72,6 +72,7 @@ public final class PasskeysModel {
   public func saveRename() async {
     guard removing == nil, let uuid = rename.editing else { return }
     removeFailure = nil
+    addFailure = nil
     let name = rename.name
     let session = session
     let renamed = await rename.save { uuid, name in
@@ -89,6 +90,7 @@ public final class PasskeysModel {
     guard !isBusy else { return }
     confirmingRemove = nil
     removeFailure = nil
+    addFailure = nil
     removing = passkey.uuid
     defer { removing = nil }
     do {

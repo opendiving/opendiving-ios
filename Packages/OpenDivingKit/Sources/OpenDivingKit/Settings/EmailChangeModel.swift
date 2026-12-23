@@ -10,7 +10,6 @@ import Observation
 public final class EmailChangeModel {
   /// How long the link lasts, as the web says it.
   public static let linkLifetime = "30 minutes"
-  public static let invalidAddress = "Please enter a valid email address"
 
   public private(set) var newEmail = ""
   public private(set) var isSending = false
@@ -48,8 +47,8 @@ public final class EmailChangeModel {
   public func send() async {
     guard canSend else { return }
     let address = newEmail.trimmingCharacters(in: .whitespacesAndNewlines)
-    guard Self.isAddress(address) else {
-      failure = Self.invalidAddress
+    guard RecordFormRules.isEmail(address) else {
+      failure = RecordFormRules.invalidEmail
       return
     }
     failure = nil
@@ -62,16 +61,5 @@ public final class EmailChangeModel {
     } catch {
       failure = APIError(error).message
     }
-  }
-
-  /// One `@` with something on each side, a dot inside the domain, and no spaces: enough to
-  /// catch a typo before the server's own check.
-  static func isAddress(_ text: String) -> Bool {
-    let parts = text.split(separator: "@", omittingEmptySubsequences: false)
-    guard parts.count == 2, !parts[0].isEmpty, !text.contains(where: \.isWhitespace) else {
-      return false
-    }
-    let domain = parts[1].split(separator: ".", omittingEmptySubsequences: false)
-    return domain.count >= 2 && domain.allSatisfy { !$0.isEmpty }
   }
 }

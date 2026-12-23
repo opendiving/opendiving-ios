@@ -28,7 +28,9 @@ struct MeasuredField: View {
           .keyboardType(keyboard)
           .focused($focused)
           .onChange(of: text) { _, typed in
-            guard focused else { return }
+            // The text a unit flip puts in a focused box reads as the value already does, and is
+            // rounded for display: taking it for typing would store the rounding.
+            guard focused, typed != model.entryText(value, measure) else { return }
             onChange(model.metric(fromEntry: typed, measure))
           }
       } trailing: {

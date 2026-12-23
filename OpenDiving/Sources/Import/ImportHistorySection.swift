@@ -24,7 +24,7 @@ struct ImportHistorySection: View {
               Text(ImportText.counts(item.counts)).font(.caption).foregroundStyle(.secondary)
             }
           }
-          .task { await list.loadMore(after: item) }
+          .onAppear { Task { await list.loadMore(after: item) } }
         }
         if list.isLoadingMore || list.pageError != nil {
           LoadMoreFooter(list: list)

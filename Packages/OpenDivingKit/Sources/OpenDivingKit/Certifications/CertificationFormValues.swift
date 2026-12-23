@@ -129,8 +129,8 @@ public struct CertificationFormValues: Hashable, Sendable {
     return list.issues
   }
 
-  /// `POST /certification`'s body: the agency's name only with `other`, the name trimmed, a
-  /// blank box left out.
+  /// `POST /certification`'s body: the agency's name only with `other`, text trimmed and a blank
+  /// box left out.
   public func toCreate() throws(FormInvalid) -> CertificationCreate {
     if !issues.isEmpty { throw FormInvalid(issues: issues) }
     return written
@@ -138,11 +138,11 @@ public struct CertificationFormValues: Hashable, Sendable {
 
   private var written: CertificationCreate {
     CertificationCreate(
-      agency: agency, agencyOther: agency == "other" && !agencyOther.isEmpty ? agencyOther : nil,
+      agency: agency, agencyOther: agency == "other" ? FormText.trimmedOrNil(agencyOther) : nil,
       name: name.trimmedOfWhitespace,
-      certificationNumber: certificationNumber.isEmpty ? nil : certificationNumber,
+      certificationNumber: FormText.trimmedOrNil(certificationNumber),
       certifiedOn: certifiedOn, expiresOn: expiresOn,
-      instructorNumber: instructorNumber.isEmpty ? nil : instructorNumber, notes: notes,
+      instructorNumber: FormText.trimmedOrNil(instructorNumber), notes: notes,
       course: course, contact: contact, instructor: instructor)
   }
 }

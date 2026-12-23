@@ -67,11 +67,14 @@ struct ConnectPersonForm: View {
       }
     }
     .background(TapEndsTyping())
+    .disabled(model.isSaving)
+    .interactiveDismissDisabled(model.isSaving || model.isChanged)
     .navigationTitle("Add Person")
     .navigationBarTitleDisplayMode(.inline)
     .toolbar {
       ToolbarItem(placement: .cancellationAction) {
         Button("Cancel") { dismiss() }
+          .disabled(model.isSaving)
       }
       ToolbarItem(placement: .confirmationAction) {
         if model.isSaving {

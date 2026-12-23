@@ -143,7 +143,7 @@ private struct CourseDetailContent: View {
       NavigationLink {
         CourseFormView(mode: .edit(course)) { dismiss() }
       } label: {
-        Label("Edit", systemImage: "pencil")
+        Label("Edit course", systemImage: "pencil")
       }
     }
   }

@@ -120,7 +120,7 @@ struct PasskeySignInTests {
     #expect(ceremony.signIns.isEmpty)
   }
 
-  @Test func aRequestThatCouldNotBeSentSaysTheFallback() async {
+  @Test func aRequestThatCouldNotBeSentSaysWhy() async {
     let session = Session(
       transport: StubTransport { _ in throw URLError(.notConnectedToInternet) },
       secrets: InMemorySecretStore(), activeOrigin: InMemoryActiveOriginStore(origin),
@@ -128,7 +128,7 @@ struct PasskeySignInTests {
       userAgent: ClientHarness.userAgent, passkeyAssociation: ceremony.association())
     let flow = SignInFlow(session: session)
     await flow.signInWithPasskey()
-    #expect(flow.passkeyError == SignInFlow.passkeyFailed)
+    #expect(flow.passkeyError == APIError.noRoute.message)
   }
 
   @Test func whileACeremonyIsOutNeitherButtonStartsAnything() async throws {

@@ -12,33 +12,29 @@ struct ProposeChangeView: View {
 
   @Environment(Session.self) private var session
   @Environment(\.dismiss) private var dismiss
-  @State private var invalid: Set<String> = []
 
   var body: some View {
-    ChangeFields(
-      model: model, units: RecordEntryUnits(session: session), invalid: $invalid
-    )
-    .pinnedToBottom {
-      FormSaveBar(
-        label: model.isSending ? "Sending…" : "Send proposal", error: model.sendError
-      ) {
-        guard invalid.isEmpty else { return }
-        Task {
-          if await model.send() { dismiss() }
+    ChangeFields(model: model, units: RecordEntryUnits(session: session))
+      .pinnedToBottom {
+        FormSaveBar(
+          label: model.isSending ? "Sending…" : "Send proposal", error: model.sendError
+        ) {
+
+          Task {
+            if await model.send() { dismiss() }
+          }
         }
+        .disabled(!model.ticked || model.isSending)
       }
-      .disabled(!model.ticked || model.isSending)
-    }
-    .navigationTitle(Self.title)
-    .navigationBarTitleDisplayMode(.inline)
-    .navigationBarBackButtonHidden(model.isSending)
+      .navigationTitle(Self.title)
+      .navigationBarTitleDisplayMode(.inline)
+      .navigationBarBackButtonHidden(model.isSending)
   }
 }
 
 private struct ChangeFields: View {
   @Bindable var model: DiveSiteChangeModel
   @State var units: RecordEntryUnits
-  @Binding var invalid: Set<String>
 
   var body: some View {
     Form {
@@ -62,7 +58,7 @@ private struct ChangeFields: View {
       }
       RegistriesSection(entries: $model.values.externalIds)
       SiteDepthSection(
-        values: $model.values, units: units, invalid: $invalid,
+        values: $model.values, units: units, unreadable: $model.unreadable,
         message: { model.message($0) })
       SiteEntryTypesSection(values: $model.values)
       CommonsAttestationSection(

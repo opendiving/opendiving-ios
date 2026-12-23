@@ -103,7 +103,7 @@ struct InboxIntakeTests {
     #expect(
       none.receive([try shared.make("a.fit")], moving: true)
         == .notKept(InboxModel.noAccountSentence))
-    let signedOut = InboxModel(session: session(server, signedIn: false, failed: 0))
+    let signedOut = InboxModel(session: session(server, signedIn: false))
     #expect(
       signedOut.receive([try shared.make("a.fit")], moving: true)
         == .notKept(InboxModel.noAccountSentence))

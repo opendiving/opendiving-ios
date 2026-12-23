@@ -35,7 +35,8 @@ struct CourseSheetForm: View {
   var body: some View {
     RecordSheetForm(
       title: model.isEditing ? "Edit Course" : "New Course", isReopened: model.isReopened,
-      createLabel: "Create course", isPushed: isPushed, note: model.note,
+      isChanged: model.isChanged, createLabel: "Create course", isPushed: isPushed,
+      note: model.note,
       saveError: model.saveError, deletion: deletion, save: save
     ) {
       TrainingFields(
@@ -52,7 +53,11 @@ struct CourseSheetForm: View {
           text: $model.values.name, message: model.message("name"))
       } besideAgency: {
         Picker("Status *", selection: $model.values.status) {
-          ForEach(FormVocabulary.courseStatuses, id: \.self) { status in
+          ForEach(
+            FormVocabulary.offered(
+              FormVocabulary.courseStatuses, including: model.values.status),
+            id: \.self
+          ) { status in
             Text(RecordSheetText.courseStatus(status)).tag(status)
           }
         }

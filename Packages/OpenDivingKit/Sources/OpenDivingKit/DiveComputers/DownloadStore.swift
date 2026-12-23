@@ -85,6 +85,18 @@ public struct DownloadStore: Sendable {
     }
   }
 
+  /// How many dives wait here for the server to answer for them. One a walk holds and an archive
+  /// already carries counts once.
+  var waitingDives: Int {
+    let archived = archives().flatMap(\.dives)
+    let walked = walks().flatMap(\.dives).compactMap { dive in
+      Hex.data(dive.fingerprint).map {
+        DiveComputerArchive.diveUUID(dive.identity, fingerprint: $0)
+      }
+    }
+    return Set(archived + walked).count
+  }
+
   /// Where an archive's zip is.
   public func url(for archive: DownloadArchive) -> URL {
     root.appendingPathComponent("Archives", isDirectory: true)

@@ -140,7 +140,7 @@ private struct GearItemDetailContent: View {
       NavigationLink {
         GearItemFormView(mode: .edit(item)) { dismiss() }
       } label: {
-        Label("Edit", systemImage: "pencil")
+        Label("Edit gear", systemImage: "pencil")
       }
       Menu {
         if item.isArchived {

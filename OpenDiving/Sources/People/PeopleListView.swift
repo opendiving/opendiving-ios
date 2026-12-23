@@ -82,7 +82,7 @@ private struct PeopleListContent: View {
         .padding(.top, 32)
     case .failed(let error):
       EmptyOrErrorView(status: .failed(message: PeopleListView.failure(error))) {
-        Task { await list.refresh() }
+        Task { await list.load() }
       }
     case .loaded where list.items.isEmpty:
       ContentUnavailableView {

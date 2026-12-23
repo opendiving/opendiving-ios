@@ -55,8 +55,11 @@ public struct OutboxStore: Sendable {
       summary.editDrafts +=
         ((try? FileManager.default.contentsOfDirectory(atPath: drafts.path)) ?? [])
         .filter { $0.hasSuffix(".json") }.count
-      summary.unreadable +=
-        InboxStore(store: store, origin: origin, account: outbox.account).unreadableCount
+      let inbox = InboxStore(store: store, origin: origin, account: outbox.account)
+      summary.files += inbox.load().files.filter { $0.uploadedInto == nil }.count
+      summary.unreadable += inbox.unreadableCount
+      summary.downloads +=
+        DownloadStore(store: store, origin: origin, account: outbox.account).waitingDives
     }
     return summary
   }
@@ -296,6 +299,10 @@ public struct OutboxSummary: Hashable, Sendable {
   public var others = 0
   /// Edits of dives in progress, kept on the phone alone.
   public var editDrafts = 0
+  /// Dives downloaded from a dive computer, waiting to be imported.
+  public var downloads = 0
+  /// Files shared with the app, waiting to be imported.
+  public var files = 0
   /// Writes and files' records saved by another version of the app.
   public var unreadable = 0
 

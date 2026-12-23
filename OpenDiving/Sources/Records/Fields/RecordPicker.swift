@@ -4,9 +4,11 @@ import SwiftUI
 /// One record picked from what the phone holds — a dive centre, an instructor, a place to stay
 /// — as the web's comboboxes pick one, in the sheet every form's pickers share.
 struct RecordPicker<Row: LookupRow, NewSheet: View>: View {
+  /// Whose words it uses where the form has none of its own.
+  let picker: FormPicker
   let label: String
   let placeholder: String
-  let searchPrompt: String
+  var searchPrompt: String?
   let addLabel: String
   let rows: [Row]
   @Binding var selection: RecordRef?
@@ -34,7 +36,7 @@ struct RecordPicker<Row: LookupRow, NewSheet: View>: View {
     }
     .sheet(isPresented: $picking) {
       PickerSheet(
-        title: placeholder, searchPrompt: searchPrompt,
+        title: placeholder, searchPrompt: searchPrompt ?? picker.searchPrompt,
         rows: { LookupsModel.matching(rows, $0).map(FormPickerRow.init) },
         search: listingRoles.map { _ in
           { PickerFound(listings: await ContactListings.search($0, session: session)) }
@@ -42,6 +44,7 @@ struct RecordPicker<Row: LookupRow, NewSheet: View>: View {
         addListing: listingRoles.map { roles in
           { ContactListings.add($0, roles: roles, to: OutboxModel(session: session)) }
         },
+        emptySentence: { _ in picker.emptySentence(hasRecords: !rows.isEmpty) },
         current: selection, addLabel: addLabel, addSheet: newSheet, onPick: { selection = $0 })
     }
   }
@@ -49,7 +52,7 @@ struct RecordPicker<Row: LookupRow, NewSheet: View>: View {
   private var selected: FormPickerRow? {
     selection.map { ref in
       rows.first { $0.ref == ref }.map(FormPickerRow.init)
-        ?? FormPickerRow(ref: ref, title: "New record")
+        ?? FormPickerRow(ref: ref, title: picker.unnamed)
     }
   }
 }
@@ -59,8 +62,8 @@ struct RecordPicker<Row: LookupRow, NewSheet: View>: View {
   NavigationStack {
     Form {
       RecordPicker(
-        label: "Dive center", placeholder: "Select a dive center...",
-        searchPrompt: "Search dive centers...", addLabel: "Add dive center...",
+        picker: .contact, label: "Dive center", placeholder: "Select a dive center...",
+        addLabel: "Add dive center...",
         rows: [PersonLookupItem](), selection: $selection
       ) { _ in Text("New") }
     }

@@ -25,7 +25,9 @@ public final class APIKeysModel {
 
   /// The create form is open.
   public private(set) var isCreating = false
-  public var name = ""
+  public var name = "" {
+    didSet { if name != oldValue { nameError = nil } }
+  }
   /// Dive reads alone by default, so anything more is a choice somebody made.
   public private(set) var scopes = defaultScopes
   /// A year by default, so *Never* is a choice somebody made.

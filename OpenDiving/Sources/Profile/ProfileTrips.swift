@@ -51,7 +51,7 @@ extension ProfileTrips {
 
   /// What a failed first page says: offline, that the trips show once they can be read.
   static func failure(_ error: APIError) -> String {
-    error.isUnreachable ? OfflineText.tripsNotShown : error.message
+    error.isUnreachable ? OfflineText.tripsNotShown : "Failed to load trips. Please try again."
   }
 }
 

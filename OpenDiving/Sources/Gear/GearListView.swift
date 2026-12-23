@@ -89,7 +89,7 @@ private struct GearListContent: View {
         .padding(.top, 32)
     case .failed(let error):
       EmptyOrErrorView(status: .failed(message: GearListView.gearFailure(error))) {
-        Task { await list.refresh() }
+        Task { await list.load() }
       }
     case .loaded where list.items.isEmpty:
       empty(
@@ -133,7 +133,7 @@ private struct GearListContent: View {
       EmptyOrErrorView(status: .loading)
     case .failed(let error):
       EmptyOrErrorView(status: .failed(message: GearListView.setsFailure(error))) {
-        Task { await list.refresh() }
+        Task { await list.load() }
       }
     case .loaded where list.items.isEmpty:
       empty(
@@ -156,7 +156,7 @@ private struct GearListContent: View {
           PlainCardView(content: .gearSet(set, units: session.units))
         }
         .buttonStyle(.plain)
-        .task { await list.loadMore(after: set) }
+        .onAppear { Task { await list.loadMore(after: set) } }
       }
       LoadMoreFooter(list: list)
     }

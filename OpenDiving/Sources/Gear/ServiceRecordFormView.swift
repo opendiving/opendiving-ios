@@ -86,9 +86,9 @@ private struct ServiceRecordForm: View {
       Section {
         // The shop is a contact picked again next year; the person, a name typed once.
         RecordPicker(
-          label: "Serviced at", placeholder: "Select a shop...",
-          searchPrompt: FormPicker.contact.searchPrompt, addLabel: "Add shop...",
-          rows: lookups.contacts, selection: $model.values.contact, listingRoles: ["shop"]
+          picker: .contact, label: "Serviced at", placeholder: "Select a shop...",
+          addLabel: "Add shop...", rows: lookups.contacts, selection: $model.values.contact,
+          listingRoles: ["shop"]
         ) { made in
           NewContactSheet(roles: ["shop"], onCreated: made)
         }

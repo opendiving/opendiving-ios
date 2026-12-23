@@ -299,9 +299,9 @@ public enum DiveComputerText {
     waitingToUpload(dives) + "."
   }
 
-  /// *1 dive couldn't be downloaded.*: entries whose download failed the same way each time.
+  /// *1 dive could not be downloaded.*: entries whose download failed the same way each time.
   public static func couldNotDownload(_ dives: Int) -> String {
-    "\(count(dives)) couldn't be downloaded."
+    "\(count(dives)) could not be downloaded."
   }
 
   /// A found or remembered computer's line beneath its name:

@@ -1486,12 +1486,12 @@ struct DiveComputerModelTests {
     ]
     let model = model(session, link)
     try await download(model)
-    #expect(model.outcome?.sentence == "2 dives downloaded. 1 dive couldn't be downloaded.")
+    #expect(model.outcome?.sentence == "2 dives downloaded. 1 dive could not be downloaded.")
     #expect(model.outcome?.offersChoosing == false)
     try await download(model)
     #expect(
       model.outcome?.sentence
-        == "The download stopped: DC_STATUS_TIMEOUT. 2 dives couldn't be downloaded.")
+        == "The download stopped: DC_STATUS_TIMEOUT. 2 dives could not be downloaded.")
   }
 
   /// A completed walk that delivered nothing and left entries out says neither that there are no
@@ -1515,14 +1515,14 @@ struct DiveComputerModelTests {
     try await download(model)
     #expect(model.outcome?.kind == .notDownloaded)
     #expect(
-      model.outcome?.sentence == "1 dive couldn't be downloaded. 3 dives on this computer.")
+      model.outcome?.sentence == "1 dive could not be downloaded. 3 dives on this computer.")
     #expect(model.outcome?.offersChoosing == true)
     #expect(DiveComputerButtonContent(model).state == .failed)
 
     model.chooseDives()
     await model.settled()
     #expect(
-      model.outcome?.sentence == "1 dive couldn't be downloaded. 3 dives on this computer.")
+      model.outcome?.sentence == "1 dive could not be downloaded. 3 dives on this computer.")
     let set: [Data?] = [nil, nil]
     #expect(link.fingerprintsSet == set)
   }

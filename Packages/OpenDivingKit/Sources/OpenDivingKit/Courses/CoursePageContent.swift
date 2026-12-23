@@ -50,9 +50,7 @@ public enum CoursePageContent {
     _ course: CourseRead, people: [UUID: PersonRead], personLookups: [PersonLookupItem],
     contactLookups: [ContactLookupItem]
   ) -> Information {
-    var others = course.people
-    let index = others.firstIndex { $0.role == "instructor" }
-    let instructorRef = index.map { others.remove(at: $0) }
+    let (instructorRef, others) = course.people.splittingInstructor()
     let instructorUUID = instructorRef?.person.serverUUID
     // The lookups can name an instructor the table does not hold, so they settle whether there
     // is a row; the table adds the connected account where it holds the person. The row's own

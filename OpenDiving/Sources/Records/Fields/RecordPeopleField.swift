@@ -18,7 +18,7 @@ struct RecordPeopleField: View {
           title: FormPicker.people.placeholder(holdsSome: false),
           searchPrompt: FormPicker.people.searchPrompt,
           rows: { LookupsModel.matching(offered, $0).map(FormPickerRow.init) },
-          emptySentence: { $0.isEmpty ? "No people yet." : "No people found." },
+          emptySentence: { _ in FormPicker.people.emptySentence(hasRecords: !rows.isEmpty) },
           picksSeveral: true, addLabel: FormPicker.people.addLabel,
           addSheet: { NewPersonSheet(onCreated: $0) },
           onPick: { ref in
@@ -41,7 +41,7 @@ struct RecordPeopleField: View {
 
   private func row(_ ref: RecordRef) -> FormPickerRow {
     rows.first { $0.ref == ref }.map(FormPickerRow.init)
-      ?? FormPickerRow(ref: ref, title: "New person")
+      ?? FormPickerRow(ref: ref, title: FormPicker.people.unnamed)
   }
 }
 

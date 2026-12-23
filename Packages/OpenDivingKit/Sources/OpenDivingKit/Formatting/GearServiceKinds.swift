@@ -22,6 +22,6 @@ public enum GearServiceKinds {
   /// The picker's keys: the vocabulary, and `current` after it where the API sent one this
   /// build does not know, so the form still shows what the record holds.
   public static func options(including current: String) -> [String] {
-    all.contains(current) ? all : all + [current]
+    FormVocabulary.offered(all, including: current)
   }
 }

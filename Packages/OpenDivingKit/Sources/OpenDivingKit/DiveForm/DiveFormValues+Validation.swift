@@ -14,6 +14,9 @@ public enum DiveFormBounds {
   /// Bar, for every cylinder pressure: above any real fill, so what it catches is a unit slip.
   public static let maxPressureBar = 350.0
   public static let altitudeRange = -450...6500
+  /// Celsius. The API takes any figure; these are the web form's own.
+  public static let bottomTemperatureRange = -50.0...50.0
+  public static let airTemperatureRange = -60.0...60.0
   public static let ratingRange = 1...5
   public static let po2LimitRange = 0.4...2.0
   public static let boatNameMax = 255
@@ -73,6 +76,17 @@ extension DiveFormValues {
     if let altitude, !DiveFormBounds.altitudeRange.contains(altitude) {
       list.add("altitude", Self.altitudeRangeMessage)
     }
+    if let bottomTemperature, !DiveFormBounds.bottomTemperatureRange.contains(bottomTemperature) {
+      list.add(
+        "bottom_temperature",
+        Self.rangeMessage(
+          "Bottom temperature", DiveFormBounds.bottomTemperatureRange, .temperature))
+    }
+    if let airTemperature, !DiveFormBounds.airTemperatureRange.contains(airTemperature) {
+      list.add(
+        "air_temperature",
+        Self.rangeMessage("Air temperature", DiveFormBounds.airTemperatureRange, .temperature))
+    }
     if let rating, !DiveFormBounds.ratingRange.contains(rating) {
       list.add("rating", "Rating must be between 1 and 5")
     }
@@ -102,17 +116,24 @@ extension DiveFormValues {
     if !found.isEmpty { throw FormInvalid(issues: found) }
   }
 
-  /// The altitude band in both systems, since form state is metric whichever way the diver
-  /// typed: `Altitude must be between -450 and 6500 m (-1,476 and 21,325 ft)`.
-  static let altitudeRangeMessage: String = {
-    let low = Measure.altitude.displayBound(
-      Double(DiveFormBounds.altitudeRange.lowerBound), .imperial, isMinimum: true)
-    let high = Measure.altitude.displayBound(
-      Double(DiveFormBounds.altitudeRange.upperBound), .imperial, isMinimum: false)
-    return "Altitude must be between \(DiveFormBounds.altitudeRange.lowerBound) and "
-      + "\(DiveFormBounds.altitudeRange.upperBound) m (\(NumberText.grouped(Int(low))) and "
-      + "\(NumberText.grouped(Int(high))) ft)"
-  }()
+  static let altitudeRangeMessage = rangeMessage(
+    "Altitude",
+    Double(
+      DiveFormBounds.altitudeRange.lowerBound)...Double(
+        DiveFormBounds.altitudeRange.upperBound), .altitude)
+
+  /// A metric range in both systems, since form state is metric whichever way the diver typed:
+  /// `Altitude must be between -450 and 6500 m (-1,476 and 21,325 ft)`.
+  private static func rangeMessage(
+    _ label: String, _ range: ClosedRange<Double>, _ measure: Measure
+  ) -> String {
+    let low = measure.displayBound(range.lowerBound, .imperial, isMinimum: true)
+    let high = measure.displayBound(range.upperBound, .imperial, isMinimum: false)
+    return "\(label) must be between \(NumberText.plain(range.lowerBound)) and "
+      + "\(NumberText.plain(range.upperBound)) \(measure.label(.metric)) "
+      + "(\(NumberText.grouped(Int(low))) and \(NumberText.grouped(Int(high))) "
+      + "\(measure.label(.imperial)))"
+  }
 
   /// The pressure ceiling in both systems: `must be at most 350 bar (5,076 psi) — check the
   /// units on that reading.`

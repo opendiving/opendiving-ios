@@ -157,7 +157,7 @@ private struct DiveSiteSheetForm: View {
   @State private var ending: ProposeSiteFlowView.Ending?
   /// The save did not land, under this ref: the sentence, and then the form goes.
   @State private var kept: RecordRef?
-  @State private var invalid: Set<String> = []
+
   @State private var searching = false
   /// A Commons record went on the list from the search: the form leaves once it has closed.
   @State private var savedFromSearch = false
@@ -167,7 +167,8 @@ private struct DiveSiteSheetForm: View {
     ScrollViewReader { proxy in
       RecordSheetForm(
         title: model.isEditing ? "Edit Dive Site" : "New Dive Site",
-        isReopened: model.isReopened, createLabel: "Create dive site", isPushed: isPushed,
+        isReopened: model.isReopened, isChanged: model.isChanged || isLanding,
+        createLabel: "Create dive site", isPushed: isPushed,
         note: model.note, saveError: model.saveError, deletion: deletion, save: save
       ) {
         Section {
@@ -202,7 +203,7 @@ private struct DiveSiteSheetForm: View {
         }
         RegistriesSection(entries: $model.values.externalIds)
         SiteDepthSection(
-          values: $model.values, units: units, invalid: $invalid,
+          values: $model.values, units: units, unreadable: $model.unreadable,
           message: { model.message($0) })
         SiteEntryTypesSection(values: $model.values)
         SiteNotesSection(model: model)
@@ -216,7 +217,6 @@ private struct DiveSiteSheetForm: View {
       if isLanding { BubbleSpinner() }
     }
     .navigationBarBackButtonHidden(isLanding)
-    .interactiveDismissDisabled(isLanding)
     .showsMapStyle(map)
     .task { await session.loadServerInfo() }
     .task(id: isLanding) {
@@ -362,7 +362,7 @@ private struct DiveSiteSheetForm: View {
   /// Queues the write. Public chosen, or a form the flow opened, stays for it to land: the
   /// proposal is sent over the server's record, and the intent is not queued.
   private func save() -> Bool {
-    guard invalid.isEmpty, let ref = model.save() else { return false }
+    guard let ref = model.save() else { return false }
     if onLanded == nil {
       guard choice == .open, visibility == .public else {
         onCreated(ref)

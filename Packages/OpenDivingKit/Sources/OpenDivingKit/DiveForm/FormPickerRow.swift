@@ -12,8 +12,22 @@ public enum FormPicker: Hashable, Sendable {
   /// A tank's cylinder, among the gear.
   case cylinder
 
+  /// What a picker says when it offers nothing, the web's sentences: the diver has no record of
+  /// the kind, or has some and none of them is on offer.
+  public func emptySentence(hasRecords: Bool) -> String {
+    switch self {
+    case .course: hasRecords ? "No courses match." : "No courses yet."
+    case .trip: hasRecords ? "No trips match." : "No trips yet."
+    case .contact: hasRecords ? "No contacts match." : "No contacts yet."
+    case .diveSites: hasRecords ? "No dive sites match." : "No dive sites yet."
+    case .people: hasRecords ? "Nobody matches." : "No people yet."
+    case .gear: hasRecords ? "No gear matches." : "No gear yet."
+    case .cylinder: hasRecords ? "No cylinders match." : "No cylinders in your gear yet."
+    }
+  }
+
   /// What a picked record is called while the phone has no name for it, the web's own.
-  var unnamed: String {
+  public var unnamed: String {
     switch self {
     case .course: "Course..."
     case .trip: "Trip..."

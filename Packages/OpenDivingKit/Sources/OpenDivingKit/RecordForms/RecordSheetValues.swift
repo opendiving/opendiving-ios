@@ -171,19 +171,14 @@ extension TripFormValues: RecordSheetValues {
 extension CourseFormValues: RecordSheetValues {
   public func operation() throws(FormInvalid) -> OutboxOperation { .createCourse(try toCreate()) }
 
-  /// The instructor the body put first among the people goes back in its own field.
+  /// The instructor the body put among the people goes back in their own field.
   public init?(reopening operation: OutboxOperation) {
     guard case .createCourse(let body) = operation else { return nil }
-    var people = body.people
-    var instructor: RecordRef?
-    if let first = people.first, first.role == "instructor" {
-      instructor = first.person
-      people.removeFirst()
-    }
+    let (instructor, people) = body.people.splittingInstructor()
     self.init(
       name: body.name, agency: body.agency, agencyOther: body.agencyOther ?? "",
       status: body.status ?? FormVocabulary.defaultCourseStatus, startDate: body.startDate,
-      endDate: body.endDate, instructor: instructor,
+      endDate: body.endDate, instructor: instructor?.person,
       instructorNumber: body.instructorNumber ?? "", contact: body.contact, people: people,
       links: WebLinkRow.rows(body.links ?? []), notes: body.notes)
   }

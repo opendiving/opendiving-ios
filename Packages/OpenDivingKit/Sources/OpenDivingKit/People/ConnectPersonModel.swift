@@ -32,7 +32,10 @@ public final class ConnectPersonModel {
   public private(set) var isSaving = false
   /// Why the last save did not land.
   public private(set) var failure: String?
+  /// Whether closing the form would lose something the diver put in it.
+  public var isChanged: Bool { values != opened }
 
+  @ObservationIgnored private let opened: PersonFormValues
   @ObservationIgnored private let session: Session
   /// Kept across tries, so a create retried after a lost reply is the same request.
   @ObservationIgnored private let idempotencyKey = UUID()
@@ -45,7 +48,8 @@ public final class ConnectPersonModel {
     self.session = session
     self.connection = connection
     candidates = Self.candidates(Array(session.people.values))
-    values = PersonFormValues(name: connection.name)
+    opened = PersonFormValues(name: connection.name)
+    values = opened
     choice = Self.opening(named: connection.name, among: candidates)
   }
 

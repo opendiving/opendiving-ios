@@ -137,18 +137,16 @@ struct DiveFormInputsTests {
       let expected = try #require(rating(name), "\(name) has no rating rule")
       #expect(preset.material == expected.material, "\(name)")
       #expect(FormVocabulary.cylinderMaterials.contains(expected.material))
-      let typed = try RecordEntryUnits.value(
-        NumberText.plain(expected.psi), .pressure, .imperial
-      ).get()
+      let typed = try Measure.pressure.entered(NumberText.plain(expected.psi), .imperial).get()
       #expect(preset.workingPressure == typed, "\(name)")
       #expect(
-        RecordEntryUnits.filledText(preset.workingPressure, .pressure, .imperial)
+        Measure.pressure.entryText(preset.workingPressure, .imperial)
           == NumberText.plain(expected.psi), "\(name)")
     }
     let al80 = try #require(presets.first { $0.imperialName == "AL80" })
     #expect(al80.workingPressure == 206.84)
-    #expect(RecordEntryUnits.filledText(al80.workingPressure, .pressure, .metric) == "206.84")
-    #expect(RecordEntryUnits.filledText(nil, .pressure, .imperial) == "")
+    #expect(Measure.pressure.entryText(al80.workingPressure, .metric) == "206.84")
+    #expect(Measure.pressure.entryText(nil, .imperial) == "")
   }
 
   /// The rating and material a US cylinder's name says.

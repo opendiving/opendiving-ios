@@ -47,9 +47,8 @@ public struct CertificationCourseFill: Hashable, Sendable {
       instructorNumber: row.instructorNumber ?? "")
   }
 
-  /// The course's first instructor (`splitCourseInstructor`).
   static func instructor(_ people: [PersonReference]) -> RecordRef? {
-    people.first { $0.role == "instructor" }?.person
+    people.splittingInstructor().instructor?.person
   }
 
   /// The course `ref` as a pick fills the form from it, asking the server nothing: a course
