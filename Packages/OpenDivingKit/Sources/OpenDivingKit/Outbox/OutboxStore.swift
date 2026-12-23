@@ -33,12 +33,7 @@ public struct OutboxStore: Sendable {
 
   /// The outbox of every account this server has a directory for.
   public static func all(store: ServerStateStore, origin: ServerOrigin) -> [OutboxStore] {
-    let accounts = store.directory(for: origin).appendingPathComponent(
-      "Accounts", isDirectory: true)
-    let names = (try? FileManager.default.contentsOfDirectory(atPath: accounts.path)) ?? []
-    return names.compactMap(UUID.init(uuidString:)).map {
-      OutboxStore(store: store, origin: origin, account: $0)
-    }
+    store.accounts(on: origin).map { OutboxStore(store: store, origin: origin, account: $0) }
   }
 
   /// What every account's stores on this server hold that has not reached it, which

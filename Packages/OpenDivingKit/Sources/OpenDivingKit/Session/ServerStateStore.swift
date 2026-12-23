@@ -183,7 +183,7 @@ public struct ServerStateStore: Sendable {
   }
 
   /// The accounts with a directory on `origin`.
-  private func accounts(on origin: ServerOrigin) -> [UUID] {
+  func accounts(on origin: ServerOrigin) -> [UUID] {
     let accounts = directory(for: origin).appendingPathComponent("Accounts", isDirectory: true)
     let names =
       (try? FileManager.default.contentsOfDirectory(

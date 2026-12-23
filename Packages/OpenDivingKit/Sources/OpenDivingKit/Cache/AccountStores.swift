@@ -41,6 +41,10 @@ struct AccountStores: Sendable {
   var checkinSheet: CheckinSheetStore {
     CheckinSheetStore(store: store, origin: origin, account: account)
   }
+  var downloads: DownloadStore { DownloadStore(store: store, origin: origin, account: account) }
+  var computers: DiveComputerStore {
+    DiveComputerStore(store: store, origin: origin, account: account)
+  }
   /// The cache, when it may be written.
   var writableCache: AccountCache? { loaded ? cache : nil }
 

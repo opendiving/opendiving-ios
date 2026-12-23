@@ -763,10 +763,5 @@ public final class DiveComputerModel {
     return refusal == nil
   }
 
-  private func computers() -> DiveComputerStore? {
-    guard let origin = session.state.origin, let account = engine.keeping()?.account else {
-      return nil
-    }
-    return DiveComputerStore(store: session.store, origin: origin, account: account)
-  }
+  private func computers() -> DiveComputerStore? { engine.keeping()?.computers }
 }

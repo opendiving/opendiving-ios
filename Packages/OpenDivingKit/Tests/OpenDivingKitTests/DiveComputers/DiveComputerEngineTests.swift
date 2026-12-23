@@ -2155,7 +2155,7 @@ struct DiveComputerEngineTests {
     #expect(walk.choice == nil)
     let record = try #require(perdixRecord(session))
     #expect(record.answeredQuestion)
-    #expect(!engine.awaitsQuestion(record, account: ImportServer.accountA))
+    #expect(!engine.awaitsQuestion(record, in: try #require(engine.keeping())))
   }
 
   @Test func aWalkBrokenAfterAChoiceResumesWithWhatWasChosenAndAsksNothing() async throws {

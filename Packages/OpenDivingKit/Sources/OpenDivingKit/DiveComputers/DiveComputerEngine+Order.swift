@@ -39,8 +39,7 @@ extension DiveComputerEngine {
   @discardableResult
   public func answerOrder(_ serials: [String]?, for record: DiveComputerRecord) async -> Bool {
     if let serials, !(await setOrder(serials)) { return false }
-    guard let origin = session.state.origin, let (account, _) = keeping() else { return false }
-    let store = DiveComputerStore(store: session.store, origin: origin, account: account)
+    guard let store = keeping()?.computers else { return false }
     if var answered = store.record(family: record.family, serial: record.serial),
       answered.awaitsOrder
     {

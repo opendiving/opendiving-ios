@@ -294,13 +294,11 @@ public final class DiveComputerEngine {
     {
       return false
     }
-    guard let (account, marked) = keeping() else { return false }
+    guard let kept = keeping() else { return false }
     if runningPeripheral == peripheral || queue.contains(where: { $0.peripheral == peripheral }) {
       return true
     }
-    if awaitsQuestion(record, account: account) {
-      return asks(record, account: account, marked: marked)
-    }
+    if awaitsQuestion(record, in: kept) { return asks(record, in: kept) }
     let walk = DiveComputerWalk(
       computer: link.computer(for: record, at: peripheral), watched: false, choosing: false,
       record: record.id, zone: phoneZone)
@@ -365,10 +363,9 @@ public final class DiveComputerEngine {
   /// They leave ``held`` at once, so the question is not answered twice; the walk holding them,
   /// their only copy, goes only once the archive is kept, and comes back to ``held`` otherwise.
   public func answerHeld(_ zone: TimeZone) {
-    guard let (account, _) = keeping(), let origin = session.state.origin,
-      let first = held.first, !answering.contains(first.id)
+    guard let downloads = keeping()?.downloads, let first = held.first,
+      !answering.contains(first.id)
     else { return }
-    let downloads = DownloadStore(store: session.store, origin: origin, account: account)
     guard let kept = downloads.walk(first.id), kept.heldForZone else { return }
     let dives = downloads.dives(of: kept)
     answering.insert(kept.id)
@@ -444,12 +441,12 @@ public final class DiveComputerEngine {
   private func walkComputer(
     _ walk: DiveComputerWalk, linkEnd: inout DiveComputerDownloadEnd.Kind?
   ) async {
-    guard let (account, marked) = keeping(), let origin = session.state.origin else {
+    guard let stores = keeping() else {
       finish(walk, .init(kind: .notKept, sentence: DiveComputerText.accountLoading))
       return
     }
-    let store = DiveComputerStore(store: session.store, origin: origin, account: account)
-    let downloads = DownloadStore(store: session.store, origin: origin, account: account)
+    let (account, marked) = (stores.account, stores.marked)
+    let (store, downloads) = (stores.computers, stores.downloads)
     let choosing = walk.choosing
     // The record reaches the walk whatever its fingerprint, for the entries' sports it
     // remembers; with the fingerprint set aside, from *Choose dives to download* or a walk that
@@ -571,7 +568,7 @@ public final class DiveComputerEngine {
         // still leaves the pace of what it timed.
         if let identity = walk.identity, let pace = walk.estimate.measured {
           try? store.remember(
-            pace, over: walk.estimate.kept, for: DiveComputerRecord(identity: identity).id)
+            pace, over: walk.estimate.kept, for: identity.recordID)
         }
         if let listing = walk.listing, !reportsProgress, listing.newDives > 0 {
           walk.walkProgress = min(1, Double(dives.count) / Double(listing.newDives))
@@ -673,7 +670,7 @@ public final class DiveComputerEngine {
       going = left.filter { !apart.contains($0.fingerprint) }
     }
 
-    let recordID = record?.id ?? DiveComputerRecord(identity: identity).id
+    let recordID = record?.id ?? identity.recordID
     let failure =
       going.isEmpty
       ? nil
@@ -990,12 +987,9 @@ public final class DiveComputerEngine {
 
   // MARK: - Accounts
 
-  /// The account dives are kept for now — the one whose stores the session names
-  /// (``AccountStores``) — and whether they are marked as kept before it loaded. Nil with no
+  /// The stores of the account dives are kept for now, the one the session names. Nil with no
   /// server, or with no account known there.
-  func keeping() -> (account: UUID, marked: Bool)? {
-    AccountStores.current(session).map { ($0.account, $0.marked) }
-  }
+  func keeping() -> AccountStores? { AccountStores.current(session) }
 
   /// What was kept before the account was known stays with the account the load names: a
   /// download's dives move to it, and a computer's progress written for another is removed. A
@@ -1035,13 +1029,12 @@ public final class DiveComputerEngine {
   /// ``archives`` and ``held`` over what the keeping account's store holds now.
   func reload() {
     refreshAwaiting()
-    guard let (account, _) = keeping(), let origin = session.state.origin else {
+    guard let downloads = keeping()?.downloads else {
       archives = []
       held = []
       divesOnPhone = []
       return
     }
-    let downloads = DownloadStore(store: session.store, origin: origin, account: account)
     archives = downloads.archives()
     let waiting = Set(archives.map(\.id))
     lastTries = lastTries.filter { waiting.contains($0.key) }
@@ -1060,9 +1053,8 @@ public final class DiveComputerEngine {
   /// pairing.
   func refreshAwaiting() {
     var awaiting: Set<String> = []
-    if let (account, _) = keeping(), let origin = session.state.origin {
-      let store = DiveComputerStore(store: session.store, origin: origin, account: account)
-      awaiting = Set(store.records().filter(\.automaticAwaitsQuestion).map(\.id))
+    if let computers = keeping()?.computers {
+      awaiting = Set(computers.records().filter(\.automaticAwaitsQuestion).map(\.id))
     }
     if awaiting != awaitingQuestion { awaitingQuestion = awaiting }
   }
@@ -1070,12 +1062,12 @@ public final class DiveComputerEngine {
   /// ``divesOnPhone`` over what the keeping account's store holds now and the walk in flight
   /// keeps.
   func refreshDivesOnPhone() {
-    guard let (account, _) = keeping(), let origin = session.state.origin else {
+    guard let kept = keeping() else {
       divesOnPhone = []
       return
     }
-    let downloads = DownloadStore(store: session.store, origin: origin, account: account)
-    let awaiting = awaitingOrder(origin: origin, account: account)
+    let downloads = kept.downloads
+    let awaiting = awaitingOrder(origin: kept.origin, account: kept.account)
     let signedIn = if case .signedIn = session.state { true } else { false }
     // As `sendable`, `send` and, for the walk in flight, `canCut` hold a dive back.
     func wait(_ record: String?) -> DiveOnPhone.Wait {
@@ -1110,11 +1102,11 @@ public final class DiveComputerEngine {
             wait: .timeZone, archive: nil))
       }
     }
-    if let flight = inFlight, flight.downloads.account == account {
+    if let flight = inFlight, flight.downloads.account == kept.account {
       let record = flight.identity.map { DiveComputerRecord(identity: $0).id }
       var held = wait(record)
       if held == .nothing,
-        flight.marked || !session.accountLoaded || session.user?.uuid != account
+        flight.marked || !session.accountLoaded || session.user?.uuid != kept.account
       {
         held = .walkEnd
       }

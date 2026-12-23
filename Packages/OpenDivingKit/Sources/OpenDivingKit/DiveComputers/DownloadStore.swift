@@ -40,12 +40,7 @@ public struct DownloadStore: Sendable {
 
   /// The store of every account this server has a directory for.
   static func all(store: ServerStateStore, origin: ServerOrigin) -> [DownloadStore] {
-    let accounts = store.directory(for: origin).appendingPathComponent(
-      "Accounts", isDirectory: true)
-    let names = (try? FileManager.default.contentsOfDirectory(atPath: accounts.path)) ?? []
-    return names.compactMap(UUID.init(uuidString:)).map {
-      DownloadStore(store: store, origin: origin, account: $0)
-    }
+    store.accounts(on: origin).map { DownloadStore(store: store, origin: origin, account: $0) }
   }
 
   // MARK: - Walks

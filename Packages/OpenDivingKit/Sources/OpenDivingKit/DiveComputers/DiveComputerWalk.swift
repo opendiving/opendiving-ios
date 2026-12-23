@@ -190,7 +190,7 @@ public final class DiveComputerWalk: Identifiable {
   /// Whether this walk is of `record`'s computer: by its identity once it gave one, else by the
   /// record a connection started it for or the Core Bluetooth identifier it opens.
   public func isOf(_ record: DiveComputerRecord) -> Bool {
-    if let identity { return DiveComputerRecord(identity: identity).id == record.id }
+    if let identity { return identity.recordID == record.id }
     if let started = self.record { return started == record.id }
     return computer.id == record.peripheral
   }
