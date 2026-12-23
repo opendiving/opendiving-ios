@@ -89,7 +89,9 @@ private struct CertificationSheetForm: View {
   var body: some View {
     RecordSheetForm(
       title: model.isEditing ? "Edit Certification" : "New Certification",
-      isReopened: model.isReopened, createLabel: "Create certification", isPushed: true,
+      isReopened: model.isReopened,
+      isChanged: model.isChanged || edits != CertificationCardEdits(reopening: reopenedCard),
+      createLabel: "Create certification", isPushed: true,
       note: model.note ?? reopenedCard?.note, saveError: model.saveError,
       deletion: deletion, save: save
     ) {

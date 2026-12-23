@@ -56,7 +56,7 @@ private struct GearSetForm: View {
   var body: some View {
     RecordSheetForm(
       title: model.isEditing ? "Edit Gear Set" : "New Gear Set", isReopened: model.isReopened,
-      createLabel: "Create set", isPushed: true, note: model.note,
+      isChanged: model.isChanged, createLabel: "Create set", isPushed: true, note: model.note,
       saveError: model.saveError, deletion: deletion, save: save
     ) {
       Section {

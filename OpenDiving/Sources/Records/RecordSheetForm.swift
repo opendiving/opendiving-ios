@@ -11,7 +11,7 @@ struct RecordSheetForm<Content: View>: View {
   var isReopened = false
   /// The form holds something the diver put in it, which a sheet swiped down would lose without a
   /// word: it closes by *Cancel* then.
-  var isChanged = false
+  let isChanged: Bool
   /// The name a pushed form's button creates under, the web's.
   var createLabel = "Create"
   var isPushed = false
@@ -110,6 +110,6 @@ struct RecordDeletion {
 
 #Preview {
   RecordSheetForm(
-    title: "New Person", note: .warning("Name is required."),
+    title: "New Person", isChanged: false, note: .warning("Name is required."),
     save: { false }, content: { Text("Fields") })
 }

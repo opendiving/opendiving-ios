@@ -47,7 +47,7 @@ public final class CheckinDetailsModel {
       details = answer
       draft = CheckinDetailsDraft(answer)
     } catch is CancellationError {
-      // The screen left mid-read; the next load asks again.
+      // The app left this server.
     } catch {
       loadFailure = APIError(error).message
     }

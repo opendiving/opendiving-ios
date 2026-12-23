@@ -54,7 +54,8 @@ private struct ServiceScheduleForm: View {
   var body: some View {
     RecordSheetForm(
       title: model.isEditing ? "Edit Service Schedule" : "New Service Schedule",
-      isReopened: model.isReopened, createLabel: "Create schedule", isPushed: true,
+      isReopened: model.isReopened, isChanged: model.isChanged, createLabel: "Create schedule",
+      isPushed: true,
       note: model.note, saveError: model.saveError, deletion: deletion, save: save
     ) {
       Section {

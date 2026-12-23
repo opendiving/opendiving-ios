@@ -483,6 +483,41 @@ struct OfflinePagesTests {
     #expect(model.contacts.count == 1)
   }
 
+  /// The species of a page fail, and the page is left while a return asks for them again: the next
+  /// return reads them, rather than finding them loading for good.
+  @Test(arguments: [true, false])
+  func speciesLeftBeforeTheirRetryAnsweredAreReadOnReturn(onTheTrip: Bool) async throws {
+    let gate = Gate()
+    let route =
+      onTheTrip ? "GET trip/\(tripUUID.uuidString.lowercased())/species" : "GET user/species"
+    let world = try world { request, index in
+      guard request.route == route, index < 2 else { return nil }
+      if index == 0 { throw URLError(.timedOut) }
+      await gate.pass()
+      throw URLError(.cancelled)
+    }
+    try await world.load()
+    let trip = TripDetailModel(session: world.session, tripUUID: tripUUID)
+    let site = DiveSiteDetailModel(session: world.session, siteUUID: siteUUID)
+    let load = { @MainActor in if onTheTrip { await trip.load() } else { await site.load() } }
+    let species = { @MainActor in onTheTrip ? trip.species : site.species }
+    await load()
+    #expect(species().isFailed)
+
+    let visit = Task { await load() }
+    await gate.untilArrived()
+    visit.cancel()
+    await gate.open()
+    await visit.value
+    #expect(!species().isFailed)
+
+    await load()
+    guard case .loaded = species() else {
+      Issue.record("The species were not read again: \(species())")
+      return
+    }
+  }
+
   @Test func aDeleteThatLandsLeavesNoKeptCopyOfTheRecord() async throws {
     let world = try world()
     try await world.load()

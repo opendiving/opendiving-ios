@@ -239,7 +239,11 @@ public final class DiveSiteDetailModel: AccountStoresObserver, ReloadingListObse
       }
     } catch {
       if case .loaded = species { return }
-      guard !Task.isCancelled else { return }
+      // Still loading, so the next return has to ask again.
+      guard !Task.isCancelled else {
+        cutShort = true
+        return
+      }
       species = .failed(APIError(error))
     }
   }
