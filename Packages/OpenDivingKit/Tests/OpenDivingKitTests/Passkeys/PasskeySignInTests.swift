@@ -128,7 +128,7 @@ struct PasskeySignInTests {
       userAgent: ClientHarness.userAgent, passkeyAssociation: ceremony.association())
     let flow = SignInFlow(session: session)
     await flow.signInWithPasskey()
-    #expect(flow.passkeyError == APIError.noRoute.message)
+    #expect(flow.passkeyError == URLError(.notConnectedToInternet).localizedDescription)
   }
 
   @Test func whileACeremonyIsOutNeitherButtonStartsAnything() async throws {

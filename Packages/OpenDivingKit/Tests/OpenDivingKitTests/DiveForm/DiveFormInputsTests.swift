@@ -149,6 +149,31 @@ struct DiveFormInputsTests {
     #expect(Measure.pressure.entryText(nil, .imperial) == "")
   }
 
+  @Test func aWholeMetreBoxDropsWhatWasTypedAfterThePointInEitherSystem() throws {
+    #expect(try Measure.altitude.entered("372.9", .metric).get() == 372)
+    #expect(
+      try Measure.altitude.entered("1220.9", .imperial).get()
+        == Measure.altitude.entered("1220", .imperial).get())
+    #expect(try Measure.pressure.entered("  ", .metric).get() == nil)
+    #expect(throws: EntryText.self) { try Measure.pressure.entered("ab", .metric).get() }
+  }
+
+  @Test func aPickerKeepsAValueThisBuildDoesNotKnow() {
+    let known = FormVocabulary.waterTypes
+    #expect(FormVocabulary.offered(known, including: nil) == known)
+    #expect(FormVocabulary.offered(known, including: "salt") == known)
+    #expect(FormVocabulary.offered(known, including: "alkaline") == known + ["alkaline"])
+    #expect(FormVocabulary.gearTypeGroups(including: "fins") == FormVocabulary.gearTypeGroups)
+    #expect(FormVocabulary.gearTypeGroups(including: "jetpack").last?.types == ["jetpack"])
+  }
+
+  @Test func anEmptyPickerSaysWhetherTheDiverHasAny() {
+    #expect(FormPicker.people.emptySentence(hasRecords: true) == "Nobody matches.")
+    #expect(FormPicker.people.emptySentence(hasRecords: false) == "No people yet.")
+    #expect(
+      FormPicker.cylinder.emptySentence(hasRecords: false) == "No cylinders in your gear yet.")
+  }
+
   /// The rating and material a US cylinder's name says.
   private func rating(_ name: String) -> (material: String, psi: Double)? {
     if name == "AL100" { return ("aluminium", 3300) }

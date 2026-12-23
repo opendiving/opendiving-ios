@@ -186,6 +186,10 @@ struct PasskeysModelTests {
     #expect(model.addFailure == "This phone already has a passkey for your account.")
     #expect(!harness.server.credentialRoutes.contains("POST user/passkey/verify"))
     #expect(model.list.value?.count == 2)
+
+    let first = try #require(model.list.value?.first)
+    await model.confirmRemove(first)
+    #expect(model.addFailure == nil)
   }
 
   @Test func aDismissalSaysNothingAndTheSystemsRefusalTheFallback() async throws {

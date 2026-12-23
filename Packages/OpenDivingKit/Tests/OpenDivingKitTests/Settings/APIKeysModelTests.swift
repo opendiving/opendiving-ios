@@ -101,6 +101,8 @@ struct APIKeysModelTests {
     model.name = String(repeating: "k", count: 51)
     await model.create()
     #expect(model.nameError == "At most 50 characters.")
+    model.name = "tide sync"
+    #expect(model.nameError == nil)
     #expect(!harness.server.credentialRoutes.contains("POST user/api-keys"))
   }
 

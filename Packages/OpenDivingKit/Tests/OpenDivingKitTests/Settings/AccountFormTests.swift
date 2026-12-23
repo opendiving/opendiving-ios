@@ -65,6 +65,14 @@ struct AccountFormTests {
     #expect(!model.canSave)
   }
 
+  /// The API counts code points, so a flag is two.
+  @Test func aNamesLengthIsCountedAsTheServerCountsIt() {
+    let name = AccountFieldModel.Field.name
+    #expect(name.problem("🇪🇬") == nil)
+    #expect(name.problem(String(repeating: "🇪🇬", count: 15)) == nil)
+    #expect(name.problem(String(repeating: "🇪🇬", count: 16)) == "Name cannot exceed 30 characters")
+  }
+
   @Test func theUsernameSendsOnlyItself() async throws {
     let server = try SettingsServer()
     let session = try await loaded(server)

@@ -85,18 +85,6 @@ public struct DownloadStore: Sendable {
     }
   }
 
-  /// How many dives wait here for the server to answer for them. One a walk holds and an archive
-  /// already carries counts once.
-  var waitingDives: Int {
-    let archived = archives().flatMap(\.dives)
-    let walked = walks().flatMap(\.dives).compactMap { dive in
-      Hex.data(dive.fingerprint).map {
-        DiveComputerArchive.diveUUID(dive.identity, fingerprint: $0)
-      }
-    }
-    return Set(archived + walked).count
-  }
-
   /// Where an archive's zip is.
   public func url(for archive: DownloadArchive) -> URL {
     root.appendingPathComponent("Archives", isDirectory: true)
@@ -202,12 +190,13 @@ public struct DownloadStore: Sendable {
     }
   }
 
-  /// The dives the phone holds unimported under one mark: in an archive, or kept by a walk.
-  /// Those kept under the other may yet move to another account.
-  func waitingDives(marked: Bool) -> Set<UUID> {
+  /// The dives the phone holds unimported, in an archive or kept by a walk: all of them, or those
+  /// under one mark, since those kept under the other may yet move to another account.
+  func waitingDives(marked: Bool? = nil) -> Set<UUID> {
+    func counts(_ mark: Bool) -> Bool { marked.map { $0 == mark } ?? true }
     var dives = Set(
-      archives().filter { $0.receivedBeforeAccountKnown == marked }.flatMap(\.dives))
-    for walk in walks() where walk.receivedBeforeAccountKnown == marked {
+      archives().filter { counts($0.receivedBeforeAccountKnown) }.flatMap(\.dives))
+    for walk in walks() where counts(walk.receivedBeforeAccountKnown) {
       for dive in walk.dives {
         if let fingerprint = Hex.data(dive.fingerprint) {
           dives.insert(DiveComputerArchive.diveUUID(dive.identity, fingerprint: fingerprint))

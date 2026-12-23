@@ -59,7 +59,7 @@ public struct OutboxStore: Sendable {
       summary.files += inbox.load().files.filter { $0.uploadedInto == nil }.count
       summary.unreadable += inbox.unreadableCount
       summary.downloads +=
-        DownloadStore(store: store, origin: origin, account: outbox.account).waitingDives
+        DownloadStore(store: store, origin: origin, account: outbox.account).waitingDives().count
     }
     return summary
   }

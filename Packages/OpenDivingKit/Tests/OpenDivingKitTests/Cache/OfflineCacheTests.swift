@@ -363,6 +363,45 @@ struct OfflineCacheTests {
     #expect(lookups.diveSites.last?.name == "Fresh Reef")
   }
 
+  @Test func aPickerLeavesOutARecordWhoseDeleteWaits() async throws {
+    let world = try OutboxWorld()
+    let model = world.outbox()
+    try await world.load(model)
+    let sites = try KitFixture.text("lookup-dive-sites")
+    world.server.override { request, _ in
+      if request.route == "GET dive-sites/lookup" { return .json(sites) }
+      if request.route.hasPrefix("DELETE ") { throw URLError(.notConnectedToInternet) }
+      return nil
+    }
+    let lookups = LookupsModel(session: world.session)
+    await lookups.refresh()
+    let site = try #require(lookups.diveSites.first).ref
+    let item = try model.queue(.deleteDiveSite(site))
+    await model.settled()
+    #expect(!lookups.diveSites.contains { $0.ref == site })
+
+    model.discard(item.id)
+    await model.settled()
+    #expect(lookups.diveSites.contains { $0.ref == site })
+  }
+
+  @Test func aPickerLeavesOutAGoneRecordUntilATableReadSinceNamesIt() async throws {
+    let world = try OutboxWorld()
+    try await world.load()
+    let sites = try KitFixture.text("lookup-dive-sites")
+    world.server.override { request, _ in
+      request.route == "GET dive-sites/lookup" ? .json(sites) : nil
+    }
+    let lookups = LookupsModel(session: world.session)
+    await lookups.refresh()
+    let site = try #require(lookups.diveSites.first).ref
+    AccountStores.current(world.session)?.forgetSite(try #require(site.serverUUID))
+    #expect(!lookups.diveSites.contains { $0.ref == site })
+
+    await lookups.refresh()
+    #expect(lookups.diveSites.contains { $0.ref == site })
+  }
+
   @Test func aGearSetSavedOfflineIsListedWithItsItems() async throws {
     let world = try OutboxWorld()
     let model = world.outbox()

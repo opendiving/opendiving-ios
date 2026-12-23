@@ -128,4 +128,16 @@ struct CourseContentTests {
     #expect(info.instructorNumber == nil)
     #expect(info.notes == nil)
   }
+
+  @Test func theFirstInstructorIsSplitOffWhereverTheyStand() {
+    let people = [
+      PersonReference(person: .server(UUID()), role: "student"),
+      PersonReference(person: .server(UUID()), role: "instructor"),
+      PersonReference(person: .server(UUID()), role: "instructor"),
+    ]
+    let split = people.splittingInstructor()
+    #expect(split.instructor == people[1])
+    #expect(split.others == [people[0], people[2]])
+    #expect([people[0]].splittingInstructor().instructor == nil)
+  }
 }

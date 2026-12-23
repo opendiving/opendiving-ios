@@ -36,6 +36,58 @@ struct RecordSheetModelTests {
     #expect(sheet.issues.isEmpty)
   }
 
+  @Test func aBoxThatHoldsNoNumberHoldsTheSaveWhileTheOtherFieldsSayWhy() async throws {
+    let world = try OutboxWorld()
+    try await world.load()
+    world.offline()
+    let outbox = world.outbox()
+    let sheet = RecordSheetModel(outbox: outbox, values: GearItemFormValues())
+    #expect(!sheet.isChanged)
+    sheet.unreadable = ["weight"]
+    #expect(sheet.isChanged)
+
+    #expect(sheet.save() == nil)
+    #expect(sheet.message("name") == "Gear name is required")
+    sheet.values.name = "MK25 EVO"
+    #expect(sheet.save() == nil)
+    #expect(outbox.items.isEmpty)
+
+    sheet.unreadable = []
+    #expect(sheet.save() != nil)
+    await outbox.settled()
+  }
+
+  @Test func whatChangedIsJudgedAgainstWhatTheFormOpenedOn() async throws {
+    let world = try OutboxWorld()
+    try await world.load()
+    world.offline()
+    let outbox = world.outbox()
+    let sheet = RecordSheetModel(outbox: outbox, values: PersonFormValues(name: "Alex M."))
+    #expect(!sheet.isChanged)
+    sheet.values.name = "Alex"
+    #expect(sheet.isChanged)
+    sheet.values.name = "Alex M."
+    #expect(!sheet.isChanged)
+  }
+
+  @Test func aPersonNamedByTheServerSinceTheFormOpenedIsNoChange() async throws {
+    let world = try OutboxWorld()
+    try await world.load()
+    world.offline()
+    let outbox = world.outbox()
+    let student = try #require(
+      RecordSheetModel(outbox: outbox, values: PersonFormValues(name: "Sam")).save())
+    let course = RecordSheetModel(
+      outbox: outbox,
+      values: CourseFormValues(name: "Nitrox", people: [PersonReference(person: student)]))
+
+    world.online()
+    outbox.syncNow()
+    await outbox.settled()
+    #expect(course.values.people.map(\.person) == [.server(world.server.created[0])])
+    #expect(!course.isChanged)
+  }
+
   @Test func aRefusedCreateReopensWithTheServersSentenceAndIsQueuedAgain() async throws {
     let world = try OutboxWorld()
     try await world.load()

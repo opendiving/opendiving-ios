@@ -135,4 +135,60 @@ struct InboxIntakeTests {
 
     #expect(inbox(after, ImportServer.accountA).files.map(\.receivedBeforeAccountKnown) == [false])
   }
+
+  @Test func aMoveCutShortFinishesOnTheNextLoad() async throws {
+    let server = try ImportServer()
+    try await session(server).loadAccount()
+    let session = session(server)
+    let model = InboxModel(session: session)
+    model.receive([try shared.make("early.fit", bytes: "whole")], moving: true)
+    let file = try #require(inbox(session, ImportServer.accountA).files.first)
+
+    // The app was ended with part of the bytes in the next account's inbox.
+    let next = InboxStore(store: session.store, origin: origin, account: ImportServer.accountB)
+    try FileManager.default.createDirectory(
+      at: next.url(for: file).deletingLastPathComponent(), withIntermediateDirectories: true)
+    try Data("wh".utf8).write(to: next.url(for: file))
+
+    server.signIn(as: ImportServer.accountB)
+    try await session.loadAccount()
+    model.sessionChanged()
+    await model.settled()
+
+    #expect(inbox(session, ImportServer.accountA).files.isEmpty)
+    let moved = inbox(session, ImportServer.accountB).files
+    #expect(moved.map(\.id) == [file.id])
+    #expect(try Data(contentsOf: next.url(for: file)) == Data("whole".utf8))
+  }
+
+  @Test func aFileThePhoneCouldNotKeepIsCounted() async throws {
+    let server = try ImportServer()
+    let session = session(server)
+    try await session.loadAccount()
+    let model = InboxModel(session: session)
+    let gone = root.appendingPathComponent("gone.fit")
+
+    let intake = model.receive([try shared.make("dive.fit"), gone], moving: true)
+    #expect(intake == .kept(account: ImportServer.accountA, signedIn: true, failed: 1))
+    #expect(ImportText.someNotKept(1, of: 2) == "1 of 2 files could not be kept on this phone.")
+    guard case .notKept(let sentence) = model.receive([gone], moving: true) else {
+      Issue.record("A file that is not there was kept")
+      return
+    }
+    #expect(sentence.hasPrefix("The file could not be kept on this phone. "))
+    await model.settled()
+  }
+
+  @Test func whatWaitsToBeImportedIsWhatForgettingTheServerLoses() async throws {
+    let server = try ImportServer()
+    try await session(server).loadAccount()
+    let session = session(server, signedIn: false)
+    InboxModel(session: session).receive(
+      [try shared.make("a.fit"), try shared.make("b.fit")], moving: true)
+    let summary = OutboxStore.summary(store: session.store, origin: origin)
+    #expect(summary.files == 2)
+    #expect(
+      KeptText.forgetMessage(summary)
+        == "2 files to import have not been saved to the server and will be lost.")
+  }
 }

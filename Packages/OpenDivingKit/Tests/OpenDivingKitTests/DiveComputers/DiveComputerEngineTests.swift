@@ -643,6 +643,9 @@ struct DiveComputerEngineTests {
     #expect(archive.record == DiveComputerRecord(identity: F.perdix).id)
     // Its dives are ones the next walk does not take again.
     #expect(downloads(session).waitingDives(marked: false).count == 2)
+    #expect(downloads(session).waitingDives().count == 2)
+    #expect(
+      OutboxStore.summary(store: session.store, origin: ImportServer.origin).downloads == 2)
     link.release()
     await engine.settled()
   }

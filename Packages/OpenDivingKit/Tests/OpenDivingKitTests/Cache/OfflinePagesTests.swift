@@ -54,8 +54,10 @@ struct OfflinePagesTests {
   private let contactUUID = "01a0d9e9-bdd0-793a-829f-5dc90613f84f"
 
   /// A phone signed in to a server that answers the site, with two species, and the trip,
-  /// naming one contact.
-  private func world() throws -> OutboxWorld {
+  /// naming one contact, where `answer` does not answer first.
+  private func world(answer: @escaping OutboxServer.Override = { _, _ in nil }) throws
+    -> OutboxWorld
+  {
     let world = try OutboxWorld()
     let site = try KitFixture.text("dive-site").replacingOccurrences(
       of: #""species_count": 0"#, with: #""species_count": 2"#)
@@ -70,8 +72,9 @@ struct OfflinePagesTests {
       "GET dive-site/\(siteUUID.uuidString.lowercased())",
       "GET trip/\(tripUUID.uuidString.lowercased())"
     )
-    world.server.override { request, _ in
-      switch request.route {
+    world.server.override { request, index in
+      if let answered = try await answer(request, index) { return answered }
+      return switch request.route {
       case siteRoute: .json(site)
       case tripRoute: .json(trip)
       case tripRoute + "/species", "GET user/species": .json(species)
@@ -395,6 +398,89 @@ struct OfflinePagesTests {
     #expect(
       world.cacheA.pages(
         PageCacheKey<DiveListItem>.tripDives(tripUUID).name, of: DiveListItem.self) == nil)
+  }
+
+  @Test func aTripTheServerNoLongerHasLeavesTheTripList() async throws {
+    let gone = Mutex(false)
+    let row = try KitFixture.text("trip")
+    let route = "GET trip/\(tripUUID.uuidString.lowercased())"
+    let world = try world { request, _ in
+      let gone = gone.withLock { $0 }
+      return switch request.route {
+      case "GET trips":
+        gone
+          ? .emptyPage
+          : .json(
+            #"{"data":[\#(row)],"total_count":1,"has_more":false,"page":1,"items_per_page":20}"#)
+      case route where gone: .status(404, "Not Found")
+      default: nil
+      }
+    }
+    try await world.load()
+    let list = PagedList(session: world.session, cache: .trips) { client, page, itemsPerPage in
+      try await client.trips(page: page, itemsPerPage: itemsPerPage)
+    }
+    await list.load()
+    #expect(list.items.map(\.uuid) == [tripUUID])
+    let model = TripDetailModel(session: world.session, tripUUID: tripUUID)
+    await model.load()
+    #expect(model.phase.isLoaded)
+
+    gone.withLock { $0 = true }
+    await model.refresh()
+    #expect(model.phase == .notFound)
+    #expect(list.items.isEmpty)
+    #expect(model.reloading == nil)
+    await list.reloading?.value
+    let kept = world.cacheA.pages(PageCacheKey<TripRead>.trips.name, of: TripRead.self)
+    #expect(kept?.value.items.isEmpty == true)
+    #expect(kept?.value.totalCount == 0)
+  }
+
+  @Test func aSiteTheServerNoLongerHasLeavesEveryKeptListOfSites() async throws {
+    let world = try world()
+    try await world.load()
+    let rows = try KitFixture.decode(DiveSiteSearchPage.self, "dive-site-search").rows
+    let keys = [
+      PageCacheKey<DiveSiteSearchRow>.siteFinder(yours: true), .siteFinder(yours: false),
+      .speciesDiveSites(UUID()),
+    ]
+    let record = try #require(keys[0].record)
+    let site = try #require(rows.compactMap { record($0) }.first)
+    for key in keys {
+      await PagedList(session: world.session, cache: key) { _, page, perPage in
+        PaginatedListResponse(
+          data: rows, totalCount: rows.count, hasMore: false, page: page, itemsPerPage: perPage)
+      }.load()
+    }
+    AccountStores.current(world.session)?.forgetSite(site)
+    for key in keys {
+      let kept = try #require(world.cacheA.pages(key.name, of: DiveSiteSearchRow.self)).value
+      #expect(!kept.items.contains { record($0) == site })
+      #expect(kept.totalCount == rows.count - 1)
+    }
+  }
+
+  @Test func aTripLeftBeforeItsContactsWereReadReadsThemOnReturn() async throws {
+    let gate = Gate()
+    let contact = "GET contact/\(contactUUID)"
+    let world = try world { request, index in
+      guard request.route == contact, index == 0 else { return nil }
+      await gate.pass()
+      throw URLError(.cancelled)
+    }
+    try await world.load()
+    let model = TripDetailModel(session: world.session, tripUUID: tripUUID)
+    let visit = Task { await model.load() }
+    await gate.untilArrived()
+    visit.cancel()
+    await gate.open()
+    await visit.value
+    #expect(model.phase.isLoaded)
+    #expect(model.contacts.isEmpty)
+
+    await model.load()
+    #expect(model.contacts.count == 1)
   }
 
   @Test func aDeleteThatLandsLeavesNoKeptCopyOfTheRecord() async throws {

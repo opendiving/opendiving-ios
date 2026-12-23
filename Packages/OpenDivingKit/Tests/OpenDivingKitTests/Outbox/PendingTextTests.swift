@@ -132,6 +132,12 @@ struct PendingTextTests {
     #expect(
       KeptText.forgetMessage(summary)
         == "1 other change has not been saved to the server and will be lost.")
+    summary.downloads = 3
+    summary.files = 1
+    #expect(
+      KeptText.forgetMessage(summary)
+        == "1 other change, 3 downloaded dives and 1 file to import have not been saved to the"
+        + " server and will be lost.")
   }
 
   @Test func theMoreTabsWritesAreNamedInThePendingWords() {
