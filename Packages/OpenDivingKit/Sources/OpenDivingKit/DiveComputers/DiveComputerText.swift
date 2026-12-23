@@ -342,7 +342,7 @@ public enum DiveComputerText {
 
   /// The archive could not be written on this phone.
   public static func notWritten(_ error: any Error) -> String {
-    "The dives could not be kept on this phone: \(error)."
+    "The dives could not be kept on this phone. \(error.localizedDescription)"
   }
 
   // MARK: - Pieces

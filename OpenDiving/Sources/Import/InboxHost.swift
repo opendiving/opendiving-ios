@@ -75,9 +75,9 @@ private struct InboxHost: ViewModifier {
       return
     }
     switch inbox.receive([staged], moving: true) {
-    case .kept(_, signedIn: true):
+    case .kept(_, signedIn: true, _):
       showingImport = true
-    case .kept(_, signedIn: false):
+    case .kept(_, signedIn: false, _):
       notice = Notice(
         title: "The file is waiting", message: "It is uploaded once you sign in.")
     case .notKept(let reason):

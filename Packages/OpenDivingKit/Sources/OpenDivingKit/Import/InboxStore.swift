@@ -132,7 +132,10 @@ public struct InboxStore: Sendable {
     for file in marked {
       var moved = file
       moved.receivedBeforeAccountKnown = false
+      // An interrupted move left this one here already, whole or in part.
+      try? FileManager.default.removeItem(at: url(for: moved))
       try FileManager.default.copyItem(at: other.url(for: file), to: url(for: moved))
+      mine.files.removeAll { $0.id == moved.id }
       mine.files.append(moved)
     }
     try save(mine)

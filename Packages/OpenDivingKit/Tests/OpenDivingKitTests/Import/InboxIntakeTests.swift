@@ -36,7 +36,7 @@ struct InboxIntakeTests {
       moving: true)
     await model.settled()
 
-    #expect(intake == .kept(account: ImportServer.accountA, signedIn: true))
+    #expect(intake == .kept(account: ImportServer.accountA, signedIn: true, failed: 0))
     let files = inbox(session, ImportServer.accountA).files
     #expect(files.map(\.filename) == ["dive.fit", "dive.fit"])
     #expect(Set(files.map(\.id)).count == 2)
@@ -57,7 +57,7 @@ struct InboxIntakeTests {
     let intake = model.receive([try shared.make("early.fit")], moving: true)
     await model.settled()
 
-    #expect(intake == .kept(account: ImportServer.accountA, signedIn: true))
+    #expect(intake == .kept(account: ImportServer.accountA, signedIn: true, failed: 0))
     #expect(inbox(session, ImportServer.accountA).files.map(\.receivedBeforeAccountKnown) == [true])
 
     server.signIn(as: ImportServer.accountB)
@@ -103,7 +103,7 @@ struct InboxIntakeTests {
     #expect(
       none.receive([try shared.make("a.fit")], moving: true)
         == .notKept(InboxModel.noAccountSentence))
-    let signedOut = InboxModel(session: session(server, signedIn: false))
+    let signedOut = InboxModel(session: session(server, signedIn: false, failed: 0))
     #expect(
       signedOut.receive([try shared.make("a.fit")], moving: true)
         == .notKept(InboxModel.noAccountSentence))
@@ -119,7 +119,7 @@ struct InboxIntakeTests {
     model.sessionChanged()
     await model.settled()
 
-    #expect(intake == .kept(account: ImportServer.accountA, signedIn: false))
+    #expect(intake == .kept(account: ImportServer.accountA, signedIn: false, failed: 0))
     #expect(
       inbox(session, ImportServer.accountA).files.map(\.receivedBeforeAccountKnown) == [false])
   }

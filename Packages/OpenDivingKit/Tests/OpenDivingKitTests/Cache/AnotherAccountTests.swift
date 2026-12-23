@@ -127,7 +127,7 @@ struct AnotherAccountTests {
     let shared = SharedFiles()
     #expect(
       model.receive([try shared.make("a.fit")], moving: true)
-        == .kept(account: OutboxServer.accountA, signedIn: false))
+        == .kept(account: OutboxServer.accountA, signedIn: false, failed: 0))
     #expect(model.files.map(\.filename) == ["a.fit"])
 
     try await signIn(world, as: OutboxServer.accountB)
