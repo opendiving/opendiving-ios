@@ -4,8 +4,6 @@ import Foundation
   import FoundationNetworking
 #endif
 
-// The writes a screen waits on. Every other write goes through the outbox, which builds its own
-// requests.
 extension APIClient {
   // MARK: - People
 
