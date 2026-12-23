@@ -120,8 +120,7 @@ public struct CertificationPageContent: Hashable, Sendable {
     let name =
       lookups.courses.first { $0.ref.serverUUID == uuid }?.name
       ?? AccountStores.current(session)?.cache.record(.course, uuid)?.value.name
-    guard let name = name?.trimmedOfWhitespace, !name.isEmpty else { return nil }
-    return name
+    return name?.nonBlank
   }
 
   /// What a failed download says, as the web's toast.

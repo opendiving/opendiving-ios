@@ -61,6 +61,24 @@ public enum DateText {
     date(localClock(instant, in: timeZone).date, relativeTo: today(now, in: timeZone))
   }
 
+  /// ``dateTime(_:in:relativeTo:)`` of a server timestamp as the API sends it; one that names no
+  /// offset is no instant, and prints its own clock.
+  public static func dateTime(
+    _ timestamp: DiveTimestamp, in timeZone: TimeZone = .current, relativeTo now: Date? = Date()
+  ) -> String {
+    timestamp.instant.map { dateTime($0, in: timeZone, relativeTo: now) }
+      ?? diveDateTime(timestamp, relativeTo: today(now, in: timeZone))
+  }
+
+  /// ``date(_:in:relativeTo:)`` of a server timestamp as the API sends it; one that names no
+  /// offset prints its own day.
+  public static func date(
+    _ timestamp: DiveTimestamp, in timeZone: TimeZone = .current, relativeTo now: Date? = Date()
+  ) -> String {
+    timestamp.instant.map { date($0, in: timeZone, relativeTo: now) }
+      ?? diveDate(timestamp, relativeTo: today(now, in: timeZone))
+  }
+
   /// A span of days, `Jun 1 - Jun 8, 2024`, with the start's year dropped when both fall
   /// in one year, and the one date alone when only one is set; nil when neither is.
   public static func dateRange(
@@ -136,7 +154,7 @@ public enum DateText {
     let hours = total % 1_440 / 60
     let minutes = total % 60
     var parts: [String] = []
-    if days > 0 { parts.append(days == 1 ? "1 day" : "\(days) days") }
+    if days > 0 { parts.append(NumberText.count(days, "day")) }
     if hours > 0 { parts.append("\(hours)h") }
     if minutes > 0 { parts.append("\(minutes)min") }
     return parts.joined(separator: " ") + (seconds > 0 ? " ahead" : " behind")

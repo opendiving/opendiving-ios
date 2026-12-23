@@ -38,7 +38,7 @@ public enum RecordDeletionText {
   /// What archiving a piece of gear says before it happens.
   public static func archiveGearItem(_ item: GearItemRead) -> String {
     let label = DiveDetailText.gearItemLabel(name: item.name, brand: item.brand)
-    let dives = DiveDetailText.countNoun(item.diveCount, "dive")
+    let dives = NumberText.count(item.diveCount, "dive")
     return "\"\(label)\" will stay on the \(dives) it's already logged on, but won't be offered "
       + "when logging new ones."
   }

@@ -37,7 +37,7 @@ public struct WebLinkRow: Codable, Hashable, Sendable, Identifiable {
     var links: [WebLink] = []
     for row in rows {
       guard let url = row.sentURL, seen.insert(url).inserted else { continue }
-      links.append(WebLink(url: url, label: FormText.trimmedOrNil(row.label)))
+      links.append(WebLink(url: url, label: row.label.nonBlank))
     }
     return links
   }
@@ -70,7 +70,7 @@ public struct WebLinkRow: Codable, Hashable, Sendable, Identifiable {
 
   /// The address as sent (`normalizeWebsite`); nil for a blank box.
   var sentURL: String? {
-    guard let trimmed = FormText.trimmedOrNil(url) else { return nil }
+    guard let trimmed = url.nonBlank else { return nil }
     return Self.hasScheme(trimmed) ? trimmed : "https://" + trimmed
   }
 

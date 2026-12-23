@@ -35,4 +35,7 @@ public struct DiveComputerIdentity: Codable, Hashable, Sendable {
 
   /// *Shearwater Perdix 3*: what the screens call the computer.
   public var title: String { DiveComputerText.title(vendor: vendor, product: product) }
+
+  /// The ``DiveComputerRecord/id`` its record goes by.
+  var recordID: String { DiveComputerRecord.name(family: family, serial: serial) }
 }

@@ -83,7 +83,7 @@ private struct PersonDetailContent: View {
           titleVisibility: .visible
         ) {
           Button(PersonPageContent.disconnect, role: .destructive) {
-            queueError = PeopleListModel.disconnect(person.uuid, in: outbox)
+            queueError = outbox.queueOrReason([.disconnectPerson(.server(person.uuid))])
           }
         } message: {
           Text(PersonPageContent.disconnectMessage(person))
@@ -95,14 +95,7 @@ private struct PersonDetailContent: View {
     .navigationBarTitleDisplayMode(.inline)
     // The title names the page in the back button's history; the head says it on screen.
     .toolbar(removing: .title)
-    .alert(
-      "Not saved",
-      isPresented: Binding(get: { queueError != nil }, set: { if !$0 { queueError = nil } })
-    ) {
-      Button("OK") {}
-    } message: {
-      Text(queueError ?? "")
-    }
+    .failureAlert("Not saved", $queueError)
     .task {
       await model.load()
       await model.followRoute()

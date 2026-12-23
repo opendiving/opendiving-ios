@@ -121,14 +121,7 @@ private struct GearItemDetailContent: View {
     .navigationBarTitleDisplayMode(.inline)
     // The title names the page in the back button's history; the head says it on screen.
     .toolbar(removing: .title)
-    .alert(
-      "Not saved",
-      isPresented: Binding(get: { queueError != nil }, set: { if !$0 { queueError = nil } })
-    ) {
-      Button("OK") {}
-    } message: {
-      Text(queueError ?? "")
-    }
+    .failureAlert("Not saved", $queueError)
     .task {
       await model.load()
       await model.followRoute()
@@ -161,7 +154,7 @@ private struct GearItemDetailContent: View {
 
   /// Queues the write; where it was not, the reason is on screen.
   private func queue(_ operation: OutboxOperation) {
-    queueError = GearItemDetailModel.queue(operation, in: outbox)
+    queueError = outbox.queueOrReason([operation])
   }
 
   private func tabTitle(_ section: GearItemSection) -> String {

@@ -58,8 +58,8 @@ public struct NauticSelection: Hashable, Sendable {
   /// `ids` are the logbook's, newest first; the new entries are those before the one whose four
   /// little-endian bytes equal `fingerprint`, or every one where none does, as libdivecomputer's
   /// walk compares. `learned` holds what this walk read of the summaries, which stands over what
-  /// `remembered` names where the summary was read; an entry in neither counts as unread. `waiting` says whether an entry's dive is one
-  /// the phone need not take again.
+  /// `remembered` names where the summary was read; an entry in neither counts as unread. `waiting`
+  /// says whether an entry's dive is one the phone need not take again.
   public init(
     ids: [UInt32], fingerprint: Data?, remembered: [NauticEntrySport]?,
     learned: [UInt32: Summary], waiting: (UInt32) -> Bool = { _ in false }

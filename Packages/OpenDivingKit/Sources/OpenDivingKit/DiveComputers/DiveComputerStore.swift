@@ -28,12 +28,7 @@ public struct DiveComputerStore: Sendable {
 
   /// The store of every account this server has a directory for.
   static func all(store: ServerStateStore, origin: ServerOrigin) -> [DiveComputerStore] {
-    let accounts = store.directory(for: origin).appendingPathComponent(
-      "Accounts", isDirectory: true)
-    let names = (try? FileManager.default.contentsOfDirectory(atPath: accounts.path)) ?? []
-    return names.compactMap(UUID.init(uuidString:)).map {
-      DiveComputerStore(store: store, origin: origin, account: $0)
-    }
+    store.accounts(on: origin).map { DiveComputerStore(store: store, origin: origin, account: $0) }
   }
 
   /// Pairs what an account's folder still holds as a whole record, the shape every computer was

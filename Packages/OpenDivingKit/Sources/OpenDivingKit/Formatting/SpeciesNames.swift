@@ -8,9 +8,8 @@ public enum SpeciesNames {
   /// A taxon's rank to print, or nil for a blank one and for the API's `unknown`
   /// placeholder, which says how much is known rather than anything about the animal.
   public static func rankLabel(_ rank: String?) -> String? {
-    let trimmed = rank?.trimmedOfWhitespace ?? ""
-    if trimmed.isEmpty || trimmed.lowercased() == "unknown" { return nil }
-    return trimmed
+    guard let rank = rank?.nonBlank, rank.lowercased() != "unknown" else { return nil }
+    return rank
   }
 
   /// The scientific name, with the rank named when the row is broader than a species —

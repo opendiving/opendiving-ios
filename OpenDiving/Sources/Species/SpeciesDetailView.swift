@@ -129,11 +129,9 @@ private struct SpeciesDiveSites: View {
       }
     case .failed(let error):
       SectionCard(title: Self.title, icon: .diveSite) {
-        Text(error.isUnreachable ? OfflineText.speciesDiveSitesNotShown : error.message)
-          .font(.subheadline)
-          .foregroundStyle(.secondary)
-        Button("Try again") { Task { await list.load() } }
-          .brandBorderedButton()
+        PartMessage(error.isUnreachable ? OfflineText.speciesDiveSitesNotShown : error.message) {
+          Task { await list.load() }
+        }
       }
     case .loaded where list.items.isEmpty:
       EmptyOrErrorView(

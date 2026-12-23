@@ -272,6 +272,6 @@ public final class APIKeysModel {
   nonisolated private static func day(
     _ timestamp: DiveTimestamp, now: Date, in timeZone: TimeZone
   ) -> String {
-    DateText.inSentence(PasskeysModel.day(timestamp, timeZone, relativeTo: now))
+    DateText.inSentence(DateText.date(timestamp, in: timeZone, relativeTo: now))
   }
 }

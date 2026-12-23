@@ -24,7 +24,8 @@ public struct DiveComputerDownloadEnd: Hashable, Sendable {
   /// it — yielded as ``DiveComputerDownloadEvent/skipped(fingerprint:)``.
   public let waiting: Int
   /// Entries left out because their download failed the same way on every attempt, yielded as
-  /// ``DiveComputerDownloadEvent/skipped(fingerprint:)``; *Choose dives to download* lists them again.
+  /// ``DiveComputerDownloadEvent/skipped(fingerprint:)``; *Choose dives to download* lists them
+  /// again.
   public let notDownloaded: Int
 
   public init(

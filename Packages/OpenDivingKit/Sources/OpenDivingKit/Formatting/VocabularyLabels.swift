@@ -90,8 +90,7 @@ public enum VocabularyLabels {
   public static func certificationAgency(_ value: String?, other: String? = nil) -> String? {
     guard let value, !value.isEmpty else { return nil }
     if value == "other" {
-      let own = other?.trimmedOfWhitespace ?? ""
-      return own.isEmpty ? "Other" : own
+      return other?.nonBlank ?? "Other"
     }
     return labelOrFallback(certificationAgencies, value)
   }

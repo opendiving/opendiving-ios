@@ -13,11 +13,6 @@ public enum DiveDetailText {
     return NumberText.fixed(mb / 1024, decimals: 1) + " GB"
   }
 
-  /// `1 marker`, `3 markers` (`countNoun`).
-  public static func countNoun(_ count: Int, _ singular: String, plural: String? = nil) -> String {
-    "\(count) " + (count == 1 ? singular : plural ?? singular + "s")
-  }
-
   /// A linked gear item as its brand then its name, or the name alone (`gearItemLabel`).
   public static func gearItemLabel(name: String, brand: String?) -> String {
     guard let brand, !brand.isEmpty else { return name }
@@ -47,7 +42,7 @@ public enum DiveDetailText {
   /// A contact's address on one line, its empty parts left out; nil when none is left
   /// (`formatContactAddress`).
   public static func contactAddress(_ parts: [String?]) -> String? {
-    let kept = parts.compactMap { $0?.trimmedOfWhitespace }.filter { !$0.isEmpty }
+    let kept = parts.compactMap { $0?.nonBlank }
     return kept.isEmpty ? nil : kept.joined(separator: ", ")
   }
 

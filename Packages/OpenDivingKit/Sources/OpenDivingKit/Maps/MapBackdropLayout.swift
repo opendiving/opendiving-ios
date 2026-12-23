@@ -5,10 +5,10 @@ import Foundation
 /// rather than their fixes and to the pixel.
 ///
 /// The places' extents are fitted over the frame and their pins into the band between the
-/// bar over its top and the details over its bottom, the lesser zoom, floored to one the renderer draws tiles at and capped at
-/// ``maxZoom``. The web draws its hero on a canvas 1024 points wide with fading sides; no
-/// iPhone is that wide, so the frame here is the middle of that canvas and the fades never
-/// show.
+/// bar over its top and the details over its bottom, the lesser zoom, floored to one the renderer
+/// draws tiles at and capped at ``maxZoom``. The web draws its hero on a canvas 1024 points wide
+/// with fading sides; no iPhone is that wide, so the frame here is the middle of that canvas and
+/// the fades never show.
 public struct MapBackdropLayout: Hashable, Sendable {
   /// One tile, its top-left corner in the frame. A tile past the antimeridian is the one it
   /// wraps to, so an address can appear twice.

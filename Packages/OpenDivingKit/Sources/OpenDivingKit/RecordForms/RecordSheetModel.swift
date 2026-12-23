@@ -120,7 +120,7 @@ public final class RecordSheetModel<Values: RecordSheetValues>: AccountStoresObs
       let item = try outbox.queue(operation)
       return item.creates ?? operation.target
     } catch {
-      saveError = Self.sentence(error)
+      saveError = OutboxModel.refusal(error)
       return nil
     }
   }
@@ -134,7 +134,7 @@ public final class RecordSheetModel<Values: RecordSheetValues>: AccountStoresObs
       try outbox.queue(editing.delete)
       return true
     } catch {
-      saveError = Self.sentence(error)
+      saveError = OutboxModel.refusal(error)
       return false
     }
   }
@@ -147,7 +147,7 @@ public final class RecordSheetModel<Values: RecordSheetValues>: AccountStoresObs
       try outbox.queue(operation)
       return true
     } catch {
-      saveError = Self.sentence(error)
+      saveError = OutboxModel.refusal(error)
       return false
     }
   }
@@ -160,17 +160,6 @@ public final class RecordSheetModel<Values: RecordSheetValues>: AccountStoresObs
     if next != values { values = next }
     opened.rewriteRefs(rewrite)
     editing?.baseline.rewriteRefs(rewrite)
-  }
-
-  static func sentence(_ error: any Error) -> String {
-    switch error as? OutboxModel.OutboxError {
-    case .noAccount:
-      "Your account has not loaded yet, so this cannot be kept. Try again in a moment."
-    case .notEditable:
-      "This is being sent, or may already have reached the server, so it can no longer be changed."
-    default:
-      "This could not be saved on the phone. Try again."
-    }
   }
 }
 
@@ -188,7 +177,7 @@ extension RecordSheetModel where Values == DiveSiteFormValues {
       try outbox.queue(.saveDiveSite(site))
       return true
     } catch {
-      saveError = Self.sentence(error)
+      saveError = OutboxModel.refusal(error)
       return false
     }
   }

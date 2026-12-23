@@ -41,9 +41,4 @@ struct FormIssueList {
     else { return }
     issues.append(FormIssue(field: field, index: index, member: member, message: message))
   }
-
-  /// Throws the collected issues, if any.
-  func check() throws(FormInvalid) {
-    if !issues.isEmpty { throw FormInvalid(issues: issues) }
-  }
 }

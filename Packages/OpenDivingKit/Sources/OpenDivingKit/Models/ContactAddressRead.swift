@@ -21,7 +21,7 @@ public struct ContactAddressRead: Codable, Hashable, Sendable {
 extension ContactAddressRead {
   /// The city and the country, the parts that tell two dive centres of one name apart.
   public var townAndCountry: String? {
-    let parts = [city, country].compactMap { $0?.trimmedOfWhitespace }.filter { !$0.isEmpty }
+    let parts = [city, country].compactMap { $0?.nonBlank }
     return parts.isEmpty ? nil : parts.joined(separator: ", ")
   }
 }

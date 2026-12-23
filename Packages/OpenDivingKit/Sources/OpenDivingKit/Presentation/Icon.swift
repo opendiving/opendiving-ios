@@ -81,7 +81,6 @@ public enum Icon: String, CaseIterable, Hashable, Sendable {
   case waves
   case wavesArrowDown = "waves-arrow-down"
   case weight
-  case wrench
   case x
   case zoomOut = "zoom-out"
 }

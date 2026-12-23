@@ -73,21 +73,13 @@ private struct ProposalsContent: View {
     }
     .task { await any.showFollowingRoute() }
     .proposalWithdrawalAlert(model.withdrawal)
-    .alert(
-      DiveSiteProposalSummary.showProposerRefused,
-      isPresented: Binding(
-        get: { model.choiceFailure != nil }, set: { if !$0 { model.choiceFailure = nil } })
-    ) {
-      Button("OK", role: .cancel) {}
-    } message: {
-      Text(model.choiceFailure ?? "")
-    }
+    .failureAlert(DiveSiteProposalSummary.showProposerRefused, Bindable(model).choiceFailure)
   }
 }
 
-/// The logo over the tabs, then the chosen tab's proposals. Scrolled up, the logo's second line, its
-/// filled bubble, C and *ommons*, flies into the navigation bar as its title while *OpenDiving* fades
-/// on the way, and the tabs stay pinned under the bar.
+/// The logo over the tabs, then the chosen tab's proposals. Scrolled up, the logo's second line,
+/// its filled bubble, C and *ommons*, flies into the navigation bar as its title while *OpenDiving*
+/// fades on the way, and the tabs stay pinned under the bar.
 private struct ProposalTabs: View {
   let model: DiveSiteProposalsModel
   @Binding var tab: DiveSiteProposalTab

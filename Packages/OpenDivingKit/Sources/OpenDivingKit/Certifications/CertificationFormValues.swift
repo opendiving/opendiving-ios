@@ -138,11 +138,11 @@ public struct CertificationFormValues: Hashable, Sendable {
 
   private var written: CertificationCreate {
     CertificationCreate(
-      agency: agency, agencyOther: agency == "other" ? FormText.trimmedOrNil(agencyOther) : nil,
+      agency: agency, agencyOther: agency == "other" ? agencyOther.nonBlank : nil,
       name: name.trimmedOfWhitespace,
-      certificationNumber: FormText.trimmedOrNil(certificationNumber),
+      certificationNumber: certificationNumber.nonBlank,
       certifiedOn: certifiedOn, expiresOn: expiresOn,
-      instructorNumber: FormText.trimmedOrNil(instructorNumber), notes: notes,
+      instructorNumber: instructorNumber.nonBlank, notes: notes,
       course: course, contact: contact, instructor: instructor)
   }
 }

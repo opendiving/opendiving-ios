@@ -6,8 +6,8 @@ import SwiftUI
 /// The site finder's map: every Commons record and the diver's own sites as one clustered shape
 /// source, which MapLibre draws as a few circles where an annotation per site would be thousands
 /// of views, each site a pin in its mark's colour. The selected site's pin stands larger over the
-/// rest, which fade back. A group takes the colour of its highest mark. A cluster's tap fits its sites and a point's tap names it;
-/// a long press is where a site is added.
+/// rest, which fade back. A group takes the colour of its highest mark. A cluster's tap fits its
+/// sites and a point's tap names it; a long press is where a site is added.
 struct SiteFinderMap: UIViewRepresentable {
   let styleJSON: String
   /// Where the map looks, at the middle of what `covered` leaves showing. A change jumps it there;

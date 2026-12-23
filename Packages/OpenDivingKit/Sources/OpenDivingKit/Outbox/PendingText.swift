@@ -48,10 +48,10 @@ public enum PendingText {
     -> String?
   {
     let dives = items.filter { $0.operation.diveCreate != nil }.count
-    if dives > 0 { return dives == 1 ? "1 dive waiting to sync" : "\(dives) dives waiting to sync" }
+    if dives > 0 { return NumberText.count(dives, "dive") + " waiting to sync" }
     let others = items.count + unreadable + files
     if others == 0 { return nil }
-    return others == 1 ? "1 item waiting to sync" : "\(others) items waiting to sync"
+    return NumberText.count(others, "item") + " waiting to sync"
   }
 
   /// *1 could not be saved*.
@@ -66,7 +66,7 @@ public enum PendingText {
 
   /// *2 files waiting*, to be imported.
   public static func filesWaiting(_ count: Int) -> String {
-    count == 1 ? "1 file waiting" : "\(count) files waiting"
+    NumberText.count(count, "file") + " waiting"
   }
 
   public static let filesHeader = "Files to Import"
@@ -279,8 +279,7 @@ public enum PendingText {
   }
 
   private static func named(_ kind: String, _ name: String) -> String {
-    let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
-    return name.isEmpty ? kind : "\(kind): \(name)"
+    name.nonBlank.map { "\(kind): \($0)" } ?? kind
   }
 
   /// `a`, `a and b`, `a, b and c`.

@@ -155,7 +155,7 @@ extension DiveComputerEngine {
 
   private func record(of identity: DiveComputerIdentity, in store: DiveComputerStore) -> String {
     store.record(family: identity.family, serial: identity.serial)?.id
-      ?? DiveComputerRecord(identity: identity).id
+      ?? identity.recordID
   }
 
   /// Something the next turn could send: an archive waiting, or settled dives to cut.
@@ -191,7 +191,8 @@ extension DiveComputerEngine {
     defer { tellImported() }
     // What a walk kept before a load it outlasted moves to the account the load named.
     if session.accountLoaded { settleMarks() }
-    guard let origin = session.state.origin, let (kept, _) = keeping() else { return }
+    guard let kept = keeping() else { return }
+    let origin = kept.origin
     guard case .signedIn = session.state else {
       announceSignedOut()
       return
@@ -199,7 +200,7 @@ extension DiveComputerEngine {
     // Before the account's load, which with no route would wait for one and fail: what waits is
     // said and iOS asked to wake the app, whatever this process has loaded.
     guard session.connectivity.isRouteAvailable else {
-      waitForRoute(DownloadStore(store: session.store, origin: origin, account: kept), origin)
+      waitForRoute(kept.downloads, origin)
       return
     }
     // One assertion for the whole pass, the load included: a process iOS woke for this has no
@@ -294,9 +295,8 @@ extension DiveComputerEngine {
   /// with an archive still to send waits for it, and one refused or awaiting the order is left
   /// aside.
   private func tellImported() {
-    guard !imported.isEmpty, let origin = session.state.origin, let downloads = keptDownloads()
-    else { return }
-    let unsent = Set(sendable(downloads, origin).map(\.group))
+    guard !imported.isEmpty, let kept = keeping() else { return }
+    let unsent = Set(sendable(kept.downloads, kept.origin).map(\.group))
     for (download, told) in imported where download != inFlight?.id && !unsent.contains(download) {
       imported[download] = nil
       if let notice = DiveComputerNotice.imported(
@@ -350,9 +350,8 @@ extension DiveComputerEngine {
   /// Nobody signed in: the archives of the account dives are kept for say they wait for a
   /// sign-in.
   private func announceSignedOut() {
-    guard let (account, _) = keeping(), let origin = session.state.origin else { return }
-    let downloads = DownloadStore(store: session.store, origin: origin, account: account)
-    announce(downloads, origin) { dives, computer, download in
+    guard let kept = keeping() else { return }
+    announce(kept.downloads, kept.origin) { dives, computer, download in
       .signedOut(dives: dives, from: computer, id: download)
     }
   }
@@ -390,7 +389,7 @@ extension DiveComputerEngine {
   /// *Upload* on *Sync*: a refused archive is sent again, and goes with the next
   /// occasion from now on.
   public func sendAgain(_ archive: DownloadArchive) {
-    guard let downloads = keptDownloads(),
+    guard let downloads = keeping()?.downloads,
       var again = downloads.archives().first(where: {
         $0.id == archive.id
       })
@@ -404,13 +403,8 @@ extension DiveComputerEngine {
   /// Removes a download that waits from the phone, after the diver confirmed
   /// ``DiveComputerText/removeDownloadWarning(record:)``.
   public func remove(_ archive: DownloadArchive) {
-    guard let downloads = keptDownloads() else { return }
+    guard let downloads = keeping()?.downloads else { return }
     downloads.remove(archive)
     reload()
-  }
-
-  private func keptDownloads() -> DownloadStore? {
-    guard let origin = session.state.origin, let (account, _) = keeping() else { return nil }
-    return DownloadStore(store: session.store, origin: origin, account: account)
   }
 }

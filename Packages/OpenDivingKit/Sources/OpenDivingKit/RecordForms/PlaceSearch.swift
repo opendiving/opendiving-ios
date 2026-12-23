@@ -85,7 +85,7 @@ public enum PlaceSearch {
   ) -> String? {
     var parts: [String] = []
     if let name = otherName(of: site, query: query) { parts.append(name) }
-    if let place = site.location?.name.trimmedOfWhitespace, !place.isEmpty { parts.append(place) }
+    if let place = site.location?.name.nonBlank { parts.append(place) }
     if let position, let latitude = site.latitude, let longitude = site.longitude {
       let meters = GeoDistance.haversineMeters(
         fromLatitude: position.latitude, longitude: position.longitude,
@@ -96,9 +96,8 @@ public enum PlaceSearch {
   }
 
   private static func otherName(of site: DiveSiteLookupItem, query: String) -> String? {
-    let names = site.otherNames.map(\.trimmedOfWhitespace).filter {
-      !$0.isEmpty && $0 != site.name.trimmedOfWhitespace
-    }
+    let names = site.otherNames.compactMap(\.nonBlank)
+      .filter { $0 != site.name.trimmedOfWhitespace }
     let options: String.CompareOptions = [.caseInsensitive, .diacriticInsensitive]
     let needle = query.trimmedOfWhitespace
     guard !needle.isEmpty, site.name.range(of: needle, options: options) == nil else {
@@ -124,7 +123,7 @@ public enum PlaceSearch {
   }
 
   static func unrepeated(_ part: String?, _ labels: [String?]) -> String? {
-    guard let trimmed = part?.trimmedOfWhitespace, !trimmed.isEmpty else { return nil }
+    guard let trimmed = part?.nonBlank else { return nil }
     let said = labels.flatMap { label in
       (label ?? "").split(separator: ",").map { $0.trimmedOfWhitespace.lowercased() }
     }

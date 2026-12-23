@@ -13,3 +13,9 @@ struct BarGlass<S: Shape>: View {
     }
   }
 }
+
+#Preview {
+  BarGlass(shape: .capsule)
+    .frame(width: 200, height: 48)
+    .padding()
+}

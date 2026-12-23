@@ -11,10 +11,10 @@ import Observation
 /// with or without a route.
 ///
 /// **The phone keeps what it sent until the import is seen applied**, since a pending import can
-/// be discarded on any device or expire. A pending read that does not name the import a file recorded says nothing about it, since
-/// another device's apply and a discard or an expiry answer alike, so that import is read itself:
-/// `applied` removes its files, a 404 returns them to waiting. A server's answer that is neither
-/// leaves everything as it was.
+/// be discarded on any device or expire. A pending read that does not name the import a file
+/// recorded says nothing about it, since another device's apply and a discard or an expiry answer
+/// alike, so that import is read itself: `applied` removes its files, a 404 returns them to
+/// waiting. A server's answer that is neither leaves everything as it was.
 ///
 /// One upload, apply or discard runs at a time, and a pending read in flight gives way to it.
 @MainActor

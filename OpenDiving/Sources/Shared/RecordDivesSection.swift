@@ -20,11 +20,9 @@ struct RecordDivesSection<EmptyAction: View>: View {
       }
     case .failed(let error):
       titled {
-        Text(error.isUnreachable ? OfflineText.divesNotShown : RecordDivesContent.failed)
-          .font(.subheadline)
-          .foregroundStyle(.secondary)
-        Button("Try again") { Task { await list.load() } }
-          .brandBorderedButton()
+        PartMessage(error.isUnreachable ? OfflineText.divesNotShown : RecordDivesContent.failed) {
+          Task { await list.load() }
+        }
       }
     case .loaded where list.items.isEmpty:
       ContentUnavailableView {

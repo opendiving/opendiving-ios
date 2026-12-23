@@ -76,15 +76,4 @@ public final class GearItemDetailModel {
   nonisolated public static func offersArchiveInstead(_ item: GearItemRead) -> Bool {
     !item.isArchived
   }
-
-  /// Queues `operation`, an archive or a service write from the page; the reason it could not,
-  /// where the outbox refused it.
-  public static func queue(_ operation: OutboxOperation, in outbox: OutboxModel) -> String? {
-    do {
-      try outbox.queue(operation)
-      return nil
-    } catch {
-      return RecordSheetModel<GearItemFormValues>.sentence(error)
-    }
-  }
 }

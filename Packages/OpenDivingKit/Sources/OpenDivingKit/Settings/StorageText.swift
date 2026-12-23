@@ -55,7 +55,7 @@ public enum StorageText {
   /// `12 files on 9 dives`, or nothing when there are no files.
   private static func attached(_ files: Int, _ owners: Int, _ owner: String) -> String? {
     guard files > 0 else { return nil }
-    return DiveDetailText.countNoun(files, "file") + " on "
-      + DiveDetailText.countNoun(owners, owner)
+    return NumberText.count(files, "file") + " on "
+      + NumberText.count(owners, owner)
   }
 }

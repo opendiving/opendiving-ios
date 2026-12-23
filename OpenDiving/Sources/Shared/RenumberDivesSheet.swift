@@ -3,8 +3,8 @@ import SwiftUI
 
 /// The web's *Renumber Dives* dialog: the number to start at and the first day, every dive the
 /// renumber moves, and *Renumber*, which writes only the renumber listed. The one thing in the app
-/// that rewrites numbers a diver typed, so nothing opens it but the diver. `onRenumbered` hears once
-/// the numbers are written, as the sheet closes.
+/// that rewrites numbers a diver typed, so nothing opens it but the diver. `onRenumbered` hears
+/// once the numbers are written, as the sheet closes.
 struct RenumberDivesSheet: View {
   var defaults = RenumberDefaults.wholeLog
   var onRenumbered: () -> Void = {}

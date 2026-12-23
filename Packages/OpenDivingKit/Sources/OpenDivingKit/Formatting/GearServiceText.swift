@@ -73,9 +73,9 @@ public enum GearServiceText {
   /// never reads as clock hours (`countOf`).
   static func countOf(_ count: Int, _ unit: Unit) -> String {
     switch unit {
-    case .day: DiveDetailText.countNoun(count, "day")
-    case .dive: DiveDetailText.countNoun(count, "dive")
-    case .hour: DiveDetailText.countNoun(count, "hour") + " of diving"
+    case .day: NumberText.count(count, "day")
+    case .dive: NumberText.count(count, "dive")
+    case .hour: NumberText.count(count, "hour") + " of diving"
     }
   }
 

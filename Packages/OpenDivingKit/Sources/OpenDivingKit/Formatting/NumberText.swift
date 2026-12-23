@@ -4,6 +4,12 @@
 /// difference is a figure that disagrees with the web while looking right. Nothing here
 /// reads a `Locale`, so a phone set to another region prints the same digits.
 public enum NumberText {
+  /// `1 marker`, `3 markers`, `2 entries` where the plural is not the noun with an *s* (the web's
+  /// `countNoun`).
+  public static func count(_ count: Int, _ singular: String, plural: String? = nil) -> String {
+    "\(count) " + (count == 1 ? singular : plural ?? singular + "s")
+  }
+
   /// `String(value)`: the shortest digits that read back as the same double, with no
   /// trailing zeros — `"28"`, `"30.52"`, `"0.000001"` — and exponent notation below a
   /// millionth (`"5e-7"`).

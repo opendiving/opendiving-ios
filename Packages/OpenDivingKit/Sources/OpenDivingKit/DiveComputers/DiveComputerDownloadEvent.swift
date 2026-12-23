@@ -11,8 +11,8 @@ public enum DiveComputerDownloadEvent: Hashable, Sendable {
   /// point of the walk, from a family that can tell.
   case busy(DiveComputerBusy)
   /// The computer dropped the link during a walk that waits for it to come back
-  /// (``DiveComputerLink/download(_:pairedOnly:waitsForLink:lookup:waiting:decide:keep:)``), and again
-  /// after each reopen that did not open it.
+  /// (``DiveComputerLink/download(_:pairedOnly:waitsForLink:lookup:waiting:decide:keep:)``), and
+  /// again after each reopen that did not open it.
   case linkLost
   /// A reopen after ``linkLost`` opened the computer, and the walk carries on.
   case linkBack

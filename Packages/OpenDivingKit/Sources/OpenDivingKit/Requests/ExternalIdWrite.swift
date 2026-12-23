@@ -1,4 +1,5 @@
-/// A site's or a contact's entry in a registry outside the logbook: `openstreetmap` and `node/313862678`.
+/// A site's or a contact's entry in a registry outside the logbook: `openstreetmap` and
+/// `node/313862678`.
 public struct ExternalIdWrite: Codable, Hashable, Sendable {
   public var registry: String
   public var identifier: String

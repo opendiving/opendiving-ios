@@ -20,7 +20,7 @@ struct ImportHistorySection: View {
             ImportDetailView(uuid: item.uuid)
           } label: {
             VStack(alignment: .leading, spacing: 2) {
-              Text(ImportText.when(item.appliedAt)).font(.subheadline.weight(.medium))
+              Text(DateText.dateTime(item.appliedAt)).font(.subheadline.weight(.medium))
               Text(ImportText.counts(item.counts)).font(.caption).foregroundStyle(.secondary)
             }
           }

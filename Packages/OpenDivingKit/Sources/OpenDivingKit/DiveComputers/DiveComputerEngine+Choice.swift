@@ -9,10 +9,10 @@ import Foundation
 ///
 /// **A computer awaits its question on each account** whose progress holds neither a fingerprint
 /// nor an answer (``DiveComputerRecord/awaitsQuestion``): a watched walk asks *Which dives do you
-/// want to download?*, and a walk nobody watches is not started (``connected(_:record:handedOver:)``).
-/// Its connection asks instead (``asks(_:account:marked:)``): the list's line, the page and the
-/// profile's button say the question stands until it is answered.
-/// *Choose dives to download* shows the list whatever the computer's progress.
+/// want to download?*, and a walk nobody watches is not started
+/// (``connected(_:record:handedOver:)``). Its connection asks instead (``asks(_:in:)``): the list's
+/// line, the page and the profile's button say the question stands until it is answered. *Choose
+/// dives to download* shows the list whatever the computer's progress.
 ///
 /// **What the diver did not choose is not taken again** until the fingerprint next moves or the
 /// computer is forgotten (``DownloadStore/choose(_:declined:of:)``), so a walk that breaks off
@@ -69,7 +69,7 @@ extension DiveComputerEngine {
     // choice rather than asking again.
     try? downloads.choose(
       uuids(chosen), declined: uuids(declined.map(\.fingerprint)),
-      of: DiveComputerRecord(identity: identity).id)
+      of: identity.recordID)
     if let saved = store.record(family: identity.family, serial: identity.serial) {
       answered(saved, settingAside: walk.choosing, in: store)
     }
@@ -162,16 +162,15 @@ extension DiveComputerEngine {
   /// connection is closed: said at each one, a watch in range would say it every revisit delay.
   /// With the app behind nobody is looking, whatever screen it was left on. A hand-over's
   /// connection to a computer whose switch is off asks nothing: no automatic download waits.
-  func asks(_ record: DiveComputerRecord, account: UUID, marked: Bool) -> Bool {
+  func asks(_ record: DiveComputerRecord, in kept: AccountStores) -> Bool {
     guard record.downloadsAutomatically else { return false }
     if foreground, questionAwaited?(record) == true { return true }
-    guard let origin = session.state.origin else { return false }
-    let store = DiveComputerStore(store: session.store, origin: origin, account: account)
+    let store = kept.computers
     guard var saved = store.record(family: record.family, serial: record.serial),
       !saved.questionAnnounced
     else { return false }
     saved.questionAnnounced = true
-    saved.receivedBeforeAccountKnown = saved.receivedBeforeAccountKnown || marked
+    saved.receivedBeforeAccountKnown = saved.receivedBeforeAccountKnown || kept.marked
     guard (try? store.save(saved)) != nil else { return false }
     notifier?.post(.question(from: saved.title, record: saved.id))
     return false
@@ -179,9 +178,7 @@ extension DiveComputerEngine {
 
   /// A walk nobody watches is not started for a computer that awaits its question on the account
   /// dives are kept for: it would take every dive unasked.
-  func awaitsQuestion(_ record: DiveComputerRecord, account: UUID) -> Bool {
-    guard let origin = session.state.origin else { return false }
-    let store = DiveComputerStore(store: session.store, origin: origin, account: account)
-    return store.record(family: record.family, serial: record.serial)?.awaitsQuestion ?? true
+  func awaitsQuestion(_ record: DiveComputerRecord, in kept: AccountStores) -> Bool {
+    kept.computers.record(family: record.family, serial: record.serial)?.awaitsQuestion ?? true
   }
 }

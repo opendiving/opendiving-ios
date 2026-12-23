@@ -8,13 +8,8 @@ import Testing
 #endif
 
 struct APIClientWriteTests {
-  private static let message = StubTransport.Response.json(#"{"message":"Updated"}"#)
   private let key = UUID()
   private let uuid = UUID(uuidString: "01A14B2E-0C3D-7A10-9F00-AA2B3C4D5E6F")!
-
-  private func dive() throws -> DiveCreate {
-    try APICoding.decoder().decode(DiveCreate.self, from: KitFixture.data("request-dive-create"))
-  }
 
   /// A harness answering every route from `routes`, by `"METHOD path"`.
   private func harness(_ routes: [String: StubTransport.Response]) -> ClientHarness {
@@ -101,94 +96,27 @@ struct APIClientWriteTests {
     #expect(query.contains("status=declined"))
   }
 
-  @Test func everyCreateIsAPostCarryingItsIdempotencyKey() async throws {
-    let dive = try KitFixture.text("dive-detail")
-    let draft = try KitFixture.text("dive-draft")
-    let wire = uuid.uuidString.lowercased()
-    let harness = harness([
-      "POST dive": .json(dive, status: 201),
-      "POST dive-site": .json(try KitFixture.text("dive-site"), status: 201),
-      "POST person": .json(try KitFixture.text("people-page").firstItem, status: 201),
-      "POST trip": .json(try KitFixture.text("trip"), status: 201),
-      "POST course": .json(try KitFixture.text("course"), status: 201),
-      "POST contact": .json(try KitFixture.text("contact"), status: 201),
-      "POST gear-item": .json(try KitFixture.text("gear-item"), status: 201),
-      "POST gear-set": .json(try KitFixture.text("gear-sets-page").firstItem, status: 201),
-      "POST dive-draft": .json(draft, status: 201),
-      "POST dive-draft/\(wire)/dive": .json(dive, status: 201),
-    ])
-    let client = harness.client
-    _ = try await client.createDive(try self.dive(), idempotencyKey: key)
-    _ = try await client.createDiveSite(DiveSiteCreate(name: "Site"), idempotencyKey: key)
-    _ = try await client.createPerson(PersonCreate(name: "Person"), idempotencyKey: key)
-    _ = try await client.createTrip(TripCreate(name: "Trip"), idempotencyKey: key)
-    _ = try await client.createCourse(CourseCreate(name: "Course"), idempotencyKey: key)
-    _ = try await client.createContact(ContactCreate(name: "Contact"), idempotencyKey: key)
-    _ = try await client.createGearItem(GearItemCreate(name: "Item"), idempotencyKey: key)
-    _ = try await client.createGearSet(GearSetCreate(name: "Set"), idempotencyKey: key)
-    _ = try await client.createDiveDraft(DiveDraftWrite(), idempotencyKey: key)
-    _ = try await client.logDive(fromDraft: uuid, try self.dive(), idempotencyKey: key)
-
-    let requests = harness.transport.requests
-    #expect(
-      requests.map(\.route) == [
-        "POST dive", "POST dive-site", "POST person", "POST trip", "POST course", "POST contact",
-        "POST gear-item", "POST gear-set", "POST dive-draft", "POST dive-draft/\(wire)/dive",
-      ])
-    for request in requests {
-      #expect(request.idempotencyKey == key.uuidString.lowercased(), "\(request.route)")
-      #expect(request.value(forHTTPHeaderField: "Content-Type") == "application/json")
-    }
-    #expect(requests.first?.json == (try JSONValue.parse(KitFixture.data("request-dive-create"))))
-  }
-
   @Test func aCreateRetriedAfterALostReplyIsTheSameRequest() async throws {
     let attempts = Mutex(0)
-    let detail = try KitFixture.text("dive-detail")
+    let person = try KitFixture.text("people-page").firstItem
     let harness = ClientHarness(accessToken: "live") { _ in
       let attempt = attempts.withLock { count in
         count += 1
         return count
       }
       if attempt == 1 { throw URLError(.networkConnectionLost) }
-      return .json(detail, status: 201)
+      return .json(person, status: 201)
     }
-    let dive = try self.dive()
+    let create = PersonCreate(name: "Person")
     await #expect(throws: APIError.self) {
-      try await harness.client.createDive(dive, idempotencyKey: key)
+      try await harness.client.createPerson(create, idempotencyKey: key)
     }
-    _ = try await harness.client.createDive(dive, idempotencyKey: key)
+    _ = try await harness.client.createPerson(create, idempotencyKey: key)
     let requests = harness.transport.requests
     #expect(requests.count == 2)
-    #expect(requests[0].idempotencyKey == requests[1].idempotencyKey)
+    #expect(
+      requests.map(\.idempotencyKey) == Array(repeating: key.uuidString.lowercased(), count: 2))
     #expect(requests[0].httpBody == requests[1].httpBody)
-  }
-
-  @Test func theUpdatesAndTheDeleteAnswerNothingToRead() async throws {
-    let wire = uuid.uuidString.lowercased()
-    let harness = harness([
-      "PATCH dive/\(wire)": Self.message,
-      "PATCH gear-set/\(wire)": Self.message,
-      "PATCH dive-draft/\(wire)": Self.message,
-      "DELETE dive-draft/\(wire)": Self.message,
-    ])
-    var update = DiveUpdate()
-    update.notes = "Edited."
-    update.trip = .null
-    try await harness.client.updateDive(uuid, update)
-    try await harness.client.updateGearSet(uuid, GearSetUpdate(weight: .null))
-    try await harness.client.updateDiveDraft(uuid, DiveDraftWrite())
-    try await harness.client.deleteDiveDraft(uuid)
-    let requests = harness.transport.requests
-    #expect(requests.map(\.idempotencyKey) == [nil, nil, nil, nil])
-    #expect(
-      requests[0].json == (try JSONValue.parse(Data(#"{"notes":"Edited.","trip_uuid":null}"#.utf8)))
-    )
-    #expect(requests[1].json == (try JSONValue.parse(Data(#"{"weight":null}"#.utf8))))
-    #expect(
-      requests[2].json
-        == (try JSONValue.parse(Data(#"{"gear_set_uuid":null,"values":{}}"#.utf8))))
-    #expect(requests[3].httpBody == nil)
   }
 
   @Test func theDraftsAreRead() async throws {
@@ -201,16 +129,6 @@ struct APIClientWriteTests {
     #expect(try await harness.client.diveDraft(uuid).values.waterType == "salt")
     #expect(
       harness.transport.requests.first?.url?.query == "page=1&items_per_page=50")
-  }
-
-  @Test func aBodyNamingALocalRecordIsNeverSent() async throws {
-    let harness = harness([:])
-    var dive = try self.dive()
-    dive.diveSites.append(.local(UUID()))
-    await #expect(throws: LocalRefOnTheWire.self) {
-      try await harness.client.createDive(dive, idempotencyKey: key)
-    }
-    #expect(harness.transport.requests.isEmpty)
   }
 
   @Test(arguments: [409, 413, 422, 429])

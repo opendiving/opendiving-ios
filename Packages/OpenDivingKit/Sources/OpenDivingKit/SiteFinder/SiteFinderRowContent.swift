@@ -39,9 +39,9 @@ public struct SiteFinderRowContent: Hashable, Sendable, Identifiable {
       credit = item.attribution
       nearby = nil
     case .place(let item):
-      let name = item.place.name?.trimmedOfWhitespace ?? ""
-      title = name.isEmpty ? item.place.location : name
-      subtitle = name.isEmpty || item.place.location == name ? nil : item.place.location
+      let name = item.place.name?.nonBlank
+      title = name ?? item.place.location
+      subtitle = name == nil || item.place.location == name ? nil : item.place.location
       isPlace = true
       mark = nil
       credit = nil

@@ -76,15 +76,15 @@ public struct CheckinDetailsDraft: Hashable, Sendable {
     if groups.contains(.insurance) {
       body.insurancePolicies = insurancePolicies.map {
         InsurancePolicyWrite(
-          provider: Self.trimmed($0.provider), number: Self.orNil($0.number),
+          provider: $0.provider.trimmedOfWhitespace, number: $0.number.nonBlank,
           expiresOn: $0.expiresOn)
       }
     }
     if groups.contains(.emergency) {
       body.emergencyContacts = emergencyContacts.map {
         EmergencyContactWrite(
-          name: Self.trimmed($0.name), phone: Self.orNil($0.phone),
-          relationship: Self.orNil($0.relationship))
+          name: $0.name.trimmedOfWhitespace, phone: $0.phone.nonBlank,
+          relationship: $0.relationship.nonBlank)
       }
     }
     return body
@@ -101,7 +101,7 @@ public struct CheckinDetailsDraft: Hashable, Sendable {
   public func problems(for group: CheckinGroup, today: CalendarDate) -> [CheckinField: String] {
     var found: [CheckinField: String] = [:]
     func tooLong(_ text: String, _ max: Int, _ label: String, _ field: CheckinField) {
-      if Self.trimmed(text).unicodeScalars.count > max {
+      if text.trimmedOfWhitespace.unicodeScalars.count > max {
         found[field] = "\(label) cannot exceed \(max) characters"
       }
     }
@@ -115,7 +115,7 @@ public struct CheckinDetailsDraft: Hashable, Sendable {
       }
     case .insurance:
       for policy in insurancePolicies {
-        if Self.trimmed(policy.provider).isEmpty {
+        if policy.provider.trimmedOfWhitespace.isEmpty {
           found[.policyProvider(policy.id)] = "Enter the provider"
         }
         tooLong(policy.provider, Self.nameMax, "Provider", .policyProvider(policy.id))
@@ -123,7 +123,7 @@ public struct CheckinDetailsDraft: Hashable, Sendable {
       }
     case .emergency:
       for contact in emergencyContacts {
-        if Self.trimmed(contact.name).isEmpty {
+        if contact.name.trimmedOfWhitespace.isEmpty {
           found[.contactName(contact.id)] = "Enter who to call"
         }
         tooLong(contact.name, Self.nameMax, "Name", .contactName(contact.id))
@@ -138,20 +138,10 @@ public struct CheckinDetailsDraft: Hashable, Sendable {
 
   /// Whether `text`, as typed, is `address`, as the web compares them.
   public static func email(_ text: String, is address: String) -> Bool {
-    trimmed(text).lowercased() == address.lowercased()
-  }
-
-  private static func trimmed(_ text: String) -> String {
-    text.trimmingCharacters(in: .whitespacesAndNewlines)
-  }
-
-  /// `text` as a save sends it: trimmed, and nil where that leaves nothing.
-  static func orNil(_ text: String) -> String? {
-    let text = trimmed(text)
-    return text.isEmpty ? nil : text
+    text.trimmedOfWhitespace.lowercased() == address.lowercased()
   }
 
   private static func patch(_ text: String) -> Patch<String> {
-    orNil(text).map(Patch.value) ?? .null
+    text.nonBlank.map(Patch.value) ?? .null
   }
 }

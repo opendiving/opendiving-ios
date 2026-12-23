@@ -5,8 +5,8 @@ import UIKit
 
 @testable import OpenDiving
 
-/// The profile, its connect link's pane and the dive page, hosted under a session over a stub transport:
-/// each asks the API for what it draws.
+/// The profile, its connect link's pane and the dive page, hosted under a session over a stub
+/// transport: each asks the API for what it draws.
 @MainActor
 struct DiveScreensTests {
   private let diveID = "01a20000-0000-7000-8000-000000000001"

@@ -9,7 +9,8 @@ public struct WaitingDownload: Hashable, Sendable, Identifiable {
   public let stage: String
   /// The stage is the server's reason, or the app's, for not sending the archive by itself.
   public let refused: Bool
-  /// What the last upload of an archive that still waits met, from ``DiveComputerEngine/lastTries``.
+  /// What the last upload of an archive that still waits met, from
+  /// ``DiveComputerEngine/lastTries``.
   public let lastTry: String?
   /// The archive the row is, which *Upload* sends again and *Remove* removes; nil for dives
   /// held for a zone, which the Dive Computers screen asks about.

@@ -241,7 +241,7 @@ private struct Format {
       }
       return named.count == items.count
         ? named.joined(separator: ", ")
-        : DiveDetailText.countNoun(items.count, "entry", plural: "entries")
+        : NumberText.count(items.count, "entry", plural: "entries")
     case .object(let members):
       if let name = name(members) { return name }
       if case .number(let latitude) = members["latitude"],

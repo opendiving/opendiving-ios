@@ -3,8 +3,9 @@ import Observation
 
 /// One walk over a dive computer as it stands: connecting → the dives to download, only in a
 /// walk the diver started and only where it asks → downloading → the time-zone question, only in
-/// a walk the diver started and only where it is needed → finished, with an outcome. ``DiveComputerEngine`` runs it; the screen draws the walk it started, or the one a
-/// connection started while it runs.
+/// a walk the diver started and only where it is needed → finished, with an outcome.
+/// ``DiveComputerEngine`` runs it; the screen draws the walk it started, or the one a connection
+/// started while it runs.
 @MainActor
 @Observable
 public final class DiveComputerWalk: Identifiable {
@@ -190,7 +191,7 @@ public final class DiveComputerWalk: Identifiable {
   /// Whether this walk is of `record`'s computer: by its identity once it gave one, else by the
   /// record a connection started it for or the Core Bluetooth identifier it opens.
   public func isOf(_ record: DiveComputerRecord) -> Bool {
-    if let identity { return DiveComputerRecord(identity: identity).id == record.id }
+    if let identity { return identity.recordID == record.id }
     if let started = self.record { return started == record.id }
     return computer.id == record.peripheral
   }

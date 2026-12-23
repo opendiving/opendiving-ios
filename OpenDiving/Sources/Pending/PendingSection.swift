@@ -4,8 +4,9 @@ import SwiftUI
 /// What the phone holds that the server does not have yet, above the Dives list: the writes
 /// waiting, what could not be saved, what is done but said once, the files waiting to import and
 /// the downloaded dives waiting to upload — each row omitted when it counts nothing, and the
-/// whole section when they all do. A dive draft is the dive form's alone, so none is counted. Tapping it opens the pending screen. Where the downloaded dives stand as rows of
-/// their own, as on the Dives tab, the card does not count them too.
+/// whole section when they all do. A dive draft is the dive form's alone, so none is counted.
+/// Tapping it opens the pending screen. Where the downloaded dives stand as rows of their own, as
+/// on the Dives tab, the card does not count them too.
 struct PendingSection: View {
   var countsDownloads = true
   @Environment(OutboxModel.self) private var outbox

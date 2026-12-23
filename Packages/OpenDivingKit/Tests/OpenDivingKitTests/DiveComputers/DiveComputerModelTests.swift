@@ -1495,7 +1495,8 @@ struct DiveComputerModelTests {
   }
 
   /// A completed walk that delivered nothing and left entries out says neither that there are no
-  /// dives nor that there are none new, and offers *Choose dives to download*, which lists them again.
+  /// dives nor that there are none new, and offers *Choose dives to download*, which lists them
+  /// again.
   @Test func aWalkThatOnlyLeftEntriesOutSaysSoAndOffersChoosing() async throws {
     let session = try await session(try ImportServer())
     let link = FakeDiveComputerLink()

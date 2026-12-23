@@ -108,3 +108,10 @@ public final class OptionalList<Value: Sendable> {
     }
   }
 }
+
+extension OptionalList where Value == StorageUsageRead {
+  /// *Data*'s storage: what the account's uploads take up.
+  public static func storage(session: Session) -> OptionalList {
+    OptionalList(session: session, kept: .storage) { try await $0.storage() }
+  }
+}

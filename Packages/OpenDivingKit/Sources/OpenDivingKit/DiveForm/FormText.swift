@@ -17,10 +17,4 @@ enum FormText {
     if trimmed.isEmpty { return "\(label) is required" }
     return trimmed.utf16.count > max ? tooLong(label, max) : nil
   }
-
-  /// Trimmed, and nil when nothing is left.
-  static func trimmedOrNil(_ value: String) -> String? {
-    let trimmed = value.trimmedOfWhitespace
-    return trimmed.isEmpty ? nil : trimmed
-  }
 }

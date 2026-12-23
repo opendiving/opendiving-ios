@@ -43,7 +43,7 @@ public enum CheckinAboutField: CaseIterable, Hashable, Sendable {
   /// What the row shows of `draft`: the detail as it will be saved, or nil while it is blank.
   public func shown(in draft: CheckinDetailsDraft) -> String? {
     guard let text else { return draft.dateOfBirth.map(Self.birthday) }
-    return CheckinDetailsDraft.orNil(draft[keyPath: text])
+    return draft[keyPath: text].nonBlank
   }
 
   /// A date of birth as the form and the sheet show it: a birthday is never *Yesterday*.

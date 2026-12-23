@@ -36,8 +36,8 @@ public struct PersonFormValues: Codable, Hashable, Sendable {
 
   private var written: PersonCreate {
     PersonCreate(
-      name: name.trimmedOfWhitespace, email: FormText.trimmedOrNil(email),
-      phone: FormText.trimmedOrNil(phone), links: WebLinkRow.sent(links),
+      name: name.trimmedOfWhitespace, email: email.nonBlank,
+      phone: phone.nonBlank, links: WebLinkRow.sent(links),
       notes: notes)
   }
 }

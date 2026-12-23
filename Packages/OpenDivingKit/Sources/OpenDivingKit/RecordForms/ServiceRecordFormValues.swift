@@ -59,8 +59,8 @@ public struct ServiceRecordFormValues: Hashable, Sendable {
     guard issues.isEmpty, let servicedOn else { throw FormInvalid(issues: issues) }
     return GearServiceRecordCreate(
       gearItem: gearItem, schedule: schedule, contact: contact, kind: kind,
-      servicedOn: servicedOn, label: FormText.trimmedOrNil(label),
-      performedBy: FormText.trimmedOrNil(performedBy), notes: notes)
+      servicedOn: servicedOn, label: label.nonBlank,
+      performedBy: performedBy.nonBlank, notes: notes)
   }
 
   /// `PATCH /gear-service-record/{uuid}`'s body: what differs from the values the form opened on.
@@ -72,9 +72,9 @@ public struct ServiceRecordFormValues: Hashable, Sendable {
     if now.kind != baseline.kind { update.kind = now.kind }
     if now.servicedOn != baseline.servicedOn { update.servicedOn = now.servicedOn }
     if now.notes != baseline.notes { update.notes = now.notes }
-    update.label = .change(from: FormText.trimmedOrNil(baseline.label), to: now.label)
+    update.label = .change(from: baseline.label.nonBlank, to: now.label)
     update.performedBy = .change(
-      from: FormText.trimmedOrNil(baseline.performedBy), to: now.performedBy)
+      from: baseline.performedBy.nonBlank, to: now.performedBy)
     update.contact = .change(from: baseline.contact, to: now.contact)
     return update
   }

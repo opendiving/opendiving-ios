@@ -81,9 +81,9 @@ public struct CourseFormValues: Codable, Hashable, Sendable {
     let joined = instructor.map { [PersonReference(person: $0, role: "instructor")] } ?? []
     return CourseCreate(
       name: name.trimmedOfWhitespace, agency: agency,
-      agencyOther: agency == "other" ? FormText.trimmedOrNil(agencyOther) : nil, status: status,
+      agencyOther: agency == "other" ? agencyOther.nonBlank : nil, status: status,
       startDate: startDate, endDate: endDate,
-      instructorNumber: FormText.trimmedOrNil(instructorNumber), notes: notes,
+      instructorNumber: instructorNumber.nonBlank, notes: notes,
       links: WebLinkRow.sent(links), contact: contact, people: joined + others)
   }
 }

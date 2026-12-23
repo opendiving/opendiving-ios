@@ -112,7 +112,7 @@ extension DiveFormModel {
   /// The web's confirmation: `Loading "Reef kit" replaces the 2 items currently on this dive.`
   public func replaceSentence(_ set: GearSetRow) -> String {
     "Loading \"\(set.name)\" replaces the "
-      + DiveDetailText.countNoun(values.gearItems.count, "item") + " currently on this dive."
+      + NumberText.count(values.gearItems.count, "item") + " currently on this dive."
   }
 
   /// Loads a set as a checklist, once confirmed where it replaces gear: the set's weight is the

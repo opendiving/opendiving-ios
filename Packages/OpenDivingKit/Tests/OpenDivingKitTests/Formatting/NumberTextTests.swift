@@ -4,6 +4,12 @@ import Testing
 /// JavaScript's own number spellings, each expected value what Node prints for the same
 /// expression: these are the primitives every web string is built from.
 struct NumberTextTests {
+  @Test func aCountIsWrittenWithItsNoun() {
+    #expect(NumberText.count(1, "marker") == "1 marker")
+    #expect(NumberText.count(0, "marker") == "0 markers")
+    #expect(NumberText.count(3, "address", plural: "addresses") == "3 addresses")
+  }
+
   @Test(
     arguments: [
       (28.0, "28"), (5e-7, "5e-7"), (0.000001, "0.000001"), (1e21, "1e+21"), (-0.0, "0"),

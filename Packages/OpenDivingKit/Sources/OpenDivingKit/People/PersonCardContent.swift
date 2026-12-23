@@ -5,7 +5,7 @@ extension PlainCardContent {
     PlainCardContent(
       title: person.name,
       facts: (PersonPageContent.username(person).map { [Fact(text: $0)] } ?? [])
-        + [Fact(text: DiveDetailText.countNoun(person.diveCount, "dive"))])
+        + [Fact(text: NumberText.count(person.diveCount, "dive"))])
   }
 
 }

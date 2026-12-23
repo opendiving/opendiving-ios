@@ -11,7 +11,7 @@ struct StorageModelTests {
     _ server: SettingsServer, connectivity: SettingsConnectivity = SettingsConnectivity(),
     in directory: URL = FileManager.default.temporaryDirectory
       .appendingPathComponent("StorageModelTests-\(UUID().uuidString)", isDirectory: true)
-  ) async throws -> StorageModel {
+  ) async throws -> OptionalList<StorageUsageRead> {
     let session = Session(
       transport: server, secrets: InMemorySecretStore([origin.description: "refresh-0"]),
       activeOrigin: InMemoryActiveOriginStore(origin), background: NoBackgroundExecution(),
@@ -19,7 +19,7 @@ struct StorageModelTests {
       applicationSupport: directory,
       userAgent: ClientHarness.userAgent)
     try await session.loadAccount()
-    return StorageModel(session: session)
+    return .storage(session: session)
   }
 
   private func usage(limit: Int?, used: Int = 137_512_960, files: Int = 12) throws
@@ -37,8 +37,8 @@ struct StorageModelTests {
   @Test func theUsageIsRead() async throws {
     let model = try await model(try SettingsServer())
     await model.load()
-    #expect(model.usage?.divesWithFilesCount == 9)
-    #expect(model.loadFailure == nil)
+    #expect(model.value?.divesWithFilesCount == 9)
+    #expect(model.failure == nil)
   }
 
   @Test func withNoRouteNothingIsAskedForAndARouteReadsAgain() async throws {
@@ -47,17 +47,17 @@ struct StorageModelTests {
     let model = try await model(server, connectivity: connectivity)
     connectivity.isRouteAvailable = false
     await model.load()
-    #expect(model.usage == nil)
-    #expect(model.loadFailure == APIError.noRoute.message)
+    #expect(model.value == nil)
+    #expect(model.failure == APIError.noRoute.message)
     #expect(!server.requests.contains { $0.route == "GET user/storage" })
 
     let following = Task { await model.followRoute() }
     while !connectivity.isFollowed { await Task.yield() }
     connectivity.appear()
-    while model.usage == nil { await Task.yield() }
+    while model.value == nil { await Task.yield() }
     following.cancel()
     await following.value
-    #expect(model.loadFailure == nil)
+    #expect(model.failure == nil)
   }
 
   @Test func theUsageIsKeptAndShownAtTheNextVisitUnderWhenItWasRead() async throws {
@@ -70,11 +70,11 @@ struct StorageModelTests {
     let server = try SettingsServer()
     let connectivity = SettingsConnectivity()
     let model = try await model(server, connectivity: connectivity, in: directory)
-    #expect(model.usage?.divesWithFilesCount == 9)
+    #expect(model.value?.divesWithFilesCount == 9)
     #expect(model.lastUpdated == nil)
     connectivity.isRouteAvailable = false
     await model.load()
-    #expect(model.usage?.divesWithFilesCount == 9)
+    #expect(model.value?.divesWithFilesCount == 9)
     #expect(model.lastUpdated != nil)
 
     connectivity.isRouteAvailable = true
@@ -87,7 +87,7 @@ struct StorageModelTests {
     server.fail("GET user/storage", with: .json(#"{"detail":"Not today"}"#, status: 503))
     let model = try await model(server)
     await model.load()
-    #expect(model.loadFailure == "Not today")
+    #expect(model.failure == "Not today")
   }
 
   @Test func usedAgainstTheLimitAndTheKinds() throws {

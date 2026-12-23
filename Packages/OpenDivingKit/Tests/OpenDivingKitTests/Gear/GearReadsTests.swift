@@ -190,7 +190,7 @@ struct GearReadsTests {
     }
     #expect(!page.page.hasPendingEdit)
     #expect(
-      GearItemDetailModel.queue(GearItemDetailModel.archiveToggle(item), in: world.outbox()) == nil)
+      world.outbox().queueOrReason([GearItemDetailModel.archiveToggle(item)]) == nil)
     #expect(page.page.hasPendingEdit)
   }
 }

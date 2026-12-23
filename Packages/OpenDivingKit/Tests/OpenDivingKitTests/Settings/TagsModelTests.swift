@@ -33,10 +33,10 @@ struct TagsModelTests {
 
   @Test func theTagsAreListedWithTheirCounts() async throws {
     let model = try await model(try SettingsServer())
-    #expect(model.tags == nil)
-    await model.load()
-    #expect(model.tags?.map(\.name) == ["night", "wall"])
-    #expect(model.tags.map { $0.map(TagsModel.usage) } == ["12 dives", "1 dive, 2 sites"])
+    #expect(model.list.value == nil)
+    await model.list.load()
+    #expect(model.list.value?.map(\.name) == ["night", "wall"])
+    #expect(model.list.value.map { $0.map(TagsModel.usage) } == ["12 dives", "1 dive, 2 sites"])
   }
 
   @Test func withNoRouteTheListSaysSoAndReadsOnceOneAppears() async throws {
@@ -44,42 +44,42 @@ struct TagsModelTests {
     let connectivity = SettingsConnectivity()
     let model = try await model(server, connectivity: connectivity)
     connectivity.isRouteAvailable = false
-    await model.load()
-    #expect(model.tags == nil)
-    #expect(model.loadFailure == APIError.noRoute.message)
+    await model.list.load()
+    #expect(model.list.value == nil)
+    #expect(model.list.failure == APIError.noRoute.message)
     #expect(!server.requests.contains { $0.route == "GET tags" })
 
-    let following = Task { await model.followRoute() }
+    let following = Task { await model.list.followRoute() }
     while !connectivity.isFollowed { await Task.yield() }
     connectivity.appear()
-    while model.tags == nil { await Task.yield() }
+    while model.list.value == nil { await Task.yield() }
     following.cancel()
     await following.value
-    #expect(model.loadFailure == nil)
+    #expect(model.list.failure == nil)
   }
 
   @Test func theTagsAreKeptAndShownAtTheNextVisitWhenTheReadFails() async throws {
     let directory = FileManager.default.temporaryDirectory
       .appendingPathComponent("TagsModelTests-\(UUID().uuidString)", isDirectory: true)
     let first = try await model(try SettingsServer(), in: directory)
-    await first.load()
-    #expect(first.lastUpdated == nil)
+    await first.list.load()
+    #expect(first.list.lastUpdated == nil)
 
     let server = try SettingsServer()
     server.fail("GET tags", with: .json(#"{"detail":"Not today"}"#, status: 503))
     let model = try await model(server, in: directory)
-    #expect(model.tags?.map(\.name) == ["night", "wall"])
-    await model.load()
-    #expect(model.tags?.map(\.name) == ["night", "wall"])
-    #expect(model.loadFailure == "Not today")
-    #expect(model.lastUpdated != nil)
+    #expect(model.list.value?.map(\.name) == ["night", "wall"])
+    await model.list.load()
+    #expect(model.list.value?.map(\.name) == ["night", "wall"])
+    #expect(model.list.failure == "Not today")
+    #expect(model.list.lastUpdated != nil)
   }
 
   @Test func aRenameSendsTheTrimmedNameAndTheListReadsAgain() async throws {
     let server = try SettingsServer()
     let model = try await model(server)
-    await model.load()
-    let tag = try #require(model.tags?.first)
+    await model.list.load()
+    let tag = try #require(model.list.value?.first)
 
     model.rename.begin(tag.uuid, name: tag.name)
     model.rename.draft = "  night dive "
@@ -89,14 +89,14 @@ struct TagsModelTests {
     let rename = server.requests.first { $0.route == "PATCH tag/\(night)" }
     #expect(rename?.json == (try JSONValue.parse(Data(#"{"name":"night dive"}"#.utf8))))
     #expect(model.rename.editing == nil)
-    #expect(model.tags?.first?.name == "night dive")
+    #expect(model.list.value?.first?.name == "night dive")
   }
 
   @Test func anEmptyNameCannotBeSavedAndAnUnchangedOneSendsNothing() async throws {
     let server = try SettingsServer()
     let model = try await model(server)
-    await model.load()
-    let tag = try #require(model.tags?.first)
+    await model.list.load()
+    let tag = try #require(model.list.value?.first)
 
     model.rename.begin(tag.uuid, name: tag.name)
     model.rename.draft = "   "
@@ -116,8 +116,8 @@ struct TagsModelTests {
   @Test func aRefusedRenameKeepsTheRowOpenWithTheAPIsSentence() async throws {
     let server = try SettingsServer()
     let model = try await model(server)
-    await model.load()
-    let tag = try #require(model.tags?.first)
+    await model.list.load()
+    let tag = try #require(model.list.value?.first)
     server.fail(
       "PATCH tag/\(night)",
       with: .json(#"{"detail":"A tag with this name already exists"}"#, status: 422))
@@ -134,8 +134,8 @@ struct TagsModelTests {
   @Test func aDeleteWaitsForItsConfirmationAndTheListReadsAgain() async throws {
     let server = try SettingsServer()
     let model = try await model(server)
-    await model.load()
-    let tag = try #require(model.tags?.first)
+    await model.list.load()
+    let tag = try #require(model.list.value?.first)
 
     // Dismissed without confirming.
     model.confirmingDelete = tag
@@ -151,7 +151,7 @@ struct TagsModelTests {
     model.confirmingDelete = nil
     await model.confirmDelete(tag)
     #expect(tagWrites(server) == ["DELETE tag/\(night)"])
-    #expect(model.tags?.map(\.name) == ["wall"])
+    #expect(model.list.value?.map(\.name) == ["wall"])
     #expect(model.deleteFailure == nil)
   }
 
@@ -159,8 +159,8 @@ struct TagsModelTests {
     let server = try SettingsServer()
     let connectivity = SettingsConnectivity()
     let model = try await model(server, connectivity: connectivity)
-    await model.load()
-    let tag = try #require(model.tags?.first)
+    await model.list.load()
+    let tag = try #require(model.list.value?.first)
     connectivity.isRouteAvailable = false
 
     model.rename.begin(tag.uuid, name: tag.name)

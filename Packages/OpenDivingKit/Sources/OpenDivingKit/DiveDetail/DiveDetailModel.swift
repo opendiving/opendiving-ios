@@ -53,8 +53,6 @@ public final class DiveDetailModel: AccountStoresObserver {
   private var copyOutlivedRead = false
   /// When the dive shown was fetched, while it is the cache's rather than this visit's.
   public private(set) var fetchedAt: Date?
-  /// Why the fetch behind a cached dive failed; the cached dive stays on screen.
-  public private(set) var refreshError: APIError?
   /// The queue holds an edit of this dive, which the dive shown already carries.
   public private(set) var hasPendingEdit = false
 
@@ -175,7 +173,6 @@ public final class DiveDetailModel: AccountStoresObserver {
     if uuid != diveUUID { copyOutlivedRead = false }
     diveUUID = uuid
     if !refreshing { (neighbors, mergeCandidates) = (nil, nil) }
-    refreshError = nil
     keepSeparateError = nil
     self.notice = notice
     let onScreen = refreshing || showCached(uuid)
@@ -202,9 +199,7 @@ public final class DiveDetailModel: AccountStoresObserver {
       if case .http(status: 404, _) = APIError(error) {
         gone(APIError(error))
         storesForAnswer(fetchedUnder: stores, session: session)?.forgetDive(uuid)
-      } else if onScreen {
-        refreshError = APIError(error)
-      } else {
+      } else if !onScreen {
         phase = .failed(APIError(error))
       }
       return
@@ -314,7 +309,6 @@ public final class DiveDetailModel: AccountStoresObserver {
   private func gone(_ error: APIError) {
     hasPendingEdit = false
     fetchedAt = nil
-    refreshError = nil
     phase = .failed(error)
   }
 

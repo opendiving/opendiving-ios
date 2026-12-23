@@ -118,8 +118,8 @@ final class ConnectLinkMorph {
   }
 
   /// The open pane carried by a finger that came down on it at `start` and has moved `translation`
-  /// since, at `time`, in the scene's space, which is `height` tall. Taken up on its way back, it is
-  /// carried on from where it is drawn.
+  /// since, at `time`, in the scene's space, which is `height` tall. Taken up on its way back, it
+  /// is carried on from where it is drawn.
   func carry(from start: CGPoint, by translation: CGSize, height: CGFloat, at time: Date) {
     guard isOpen else { return }
     let moved = SIMD2(Double(translation.width), Double(translation.height))

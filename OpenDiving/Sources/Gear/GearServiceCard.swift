@@ -48,14 +48,7 @@ struct GearServiceCard: View {
       }
     }
     .task { if lookups == nil { lookups = LookupsModel(session: session) } }
-    .alert(
-      "Not saved",
-      isPresented: Binding(get: { queueError != nil }, set: { if !$0 { queueError = nil } })
-    ) {
-      Button("OK") {}
-    } message: {
-      Text(queueError ?? "")
-    }
+    .failureAlert("Not saved", $queueError)
   }
 
   private func header(_ title: String, icon: Icon, @ViewBuilder action: () -> some View)
@@ -218,14 +211,8 @@ struct GearServiceCard: View {
   }
 
   private func failed(_ error: APIError, retry: @escaping () async -> Void) -> some View {
-    VStack(alignment: .leading, spacing: 8) {
-      Text(Self.failure(error))
-        .font(.subheadline)
-        .foregroundStyle(.secondary)
-      Button("Try again") { Task { await retry() } }
-        .brandBorderedButton()
-    }
-    .rowPadding()
+    PartMessage(Self.failure(error)) { Task { await retry() } }
+      .rowPadding()
   }
 
   private var ref: RecordRef { .server(gearItem.uuid) }
@@ -240,7 +227,7 @@ struct GearServiceCard: View {
   }
 
   private func queue(_ operation: OutboxOperation) {
-    queueError = GearItemDetailModel.queue(operation, in: outbox)
+    queueError = outbox.queueOrReason([operation])
   }
 }
 

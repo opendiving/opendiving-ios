@@ -10,11 +10,12 @@ public enum DiveNumberingText {
     else { return nil }
     var notes: [String] = []
     if summary.missingCount > 0 {
-      notes.append(countNoun(summary.missingCount, "number") + " unused")
+      notes.append(NumberText.count(summary.missingCount, "number") + " unused")
     }
     if summary.duplicateCount > 0 {
       notes.append(
-        countNoun(summary.duplicateCount, "dive shares", plural: "dives share") + " a number")
+        NumberText.count(summary.duplicateCount, "dive shares", plural: "dives share") + " a number"
+      )
     }
     if summary.outOfDateOrderCount > 0 {
       notes.append("\(summary.outOfDateOrderCount) out of date order")
@@ -53,17 +54,11 @@ public enum DiveNumberingText {
   /// `3 of 40 dives would be renumbered.`
   static func changeCount(_ result: DiveRenumberResult) -> String {
     "\(result.changes.count) of "
-      + countNoun(result.divesInScope, "dive") + " would be renumbered."
+      + NumberText.count(result.divesInScope, "dive") + " would be renumbered."
   }
 
   /// `#12 → #10`.
   public static func move(_ change: DiveRenumberChange) -> String {
     "#\(change.diveNumber) → #\(change.newDiveNumber)"
-  }
-
-  private static func countNoun(_ count: Int, _ singular: String, plural: String? = nil)
-    -> String
-  {
-    DiveDetailText.countNoun(count, singular, plural: plural)
   }
 }

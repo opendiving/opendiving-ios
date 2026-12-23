@@ -6,11 +6,10 @@ import Foundation
 ///
 /// Both are SBEM streams, read by ``SBEMRecords``. A descriptor is a record of id 0: a two-byte
 /// little-endian descriptor id, then lines `<PTH>path`, `<FRM>format`, `<MOD>x/1000` scaling the
-/// raw value, or `<GRP>a,b,c` listing the fields of a group. A summary record's id names a group, and its value is the group's
-/// fields in order.
+/// raw value, or `<GRP>a,b,c` listing the fields of a group. A summary record's id names a group,
+/// and its value is the group's fields in order.
 public struct NauticDescriptors: Sendable {
   public static func path(_ entry: UInt32) -> String { "/Logbook/byId/\(entry)/Descriptors" }
-  public static func summaryPath(_ entry: UInt32) -> String { "/Logbook/byId/\(entry)/Summary" }
 
   private struct Field: Sendable {
     let path: String?
@@ -76,18 +75,12 @@ public struct NauticDescriptors: Sendable {
       maxDepth: positive("Header.Depth.Max"))
   }
 
-  /// The offset of `Header.DateTime`, a `local64`: seven little-endian bytes of the wall clock
-  /// in milliseconds, then a signed byte of the offset in quarter hours. Nil where its clock
-  /// less its offset is not `instant`, which is what stands behind the sign.
+  /// The offset of `Header.DateTime`, a `local64`, where it holds `instant`.
   private func loggedOffset(inSummary summary: Data, at instant: Date) -> Int? {
     guard let (field, bytes) = self.field(at: "Header.DateTime", inSummary: summary),
-      field.format.hasPrefix("local64"), bytes.count == 8
+      field.format.hasPrefix("local64")
     else { return nil }
-    let value = [UInt8](bytes)
-    let wallClock = value.prefix(7).reversed().reduce(UInt64(0)) { $0 << 8 | UInt64($1) }
-    let offset = Int(Int8(bitPattern: value[7])) * 15 * 60
-    let logged = Double(wallClock) / 1000 - Double(offset)
-    return abs(logged - instant.timeIntervalSince1970) < 60 ? offset : nil
+    return NauticLoggedZone.offset(local64: bytes, at: instant)
   }
 
   /// The number at the first field whose path is `path` or ends `.` and `path`, scaled by its

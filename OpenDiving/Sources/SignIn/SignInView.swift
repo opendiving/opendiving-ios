@@ -2,9 +2,9 @@ import OpenDivingKit
 import SwiftUI
 
 /// Choosing a server, signing in with an email code or link — or a passkey, where the build is
-/// associated with the server — and signing up: everything the app shows signed out. Reads the session, the sign-in flow, the outbox and the inbox the root
-/// injects. A sign-in link is redeemed over whichever of these screens shows, and a refusal is
-/// said over it.
+/// associated with the server — and signing up: everything the app shows signed out. Reads the
+/// session, the sign-in flow, the outbox and the inbox the root injects. A sign-in link is redeemed
+/// over whichever of these screens shows, and a refusal is said over it.
 struct SignInView: View {
   @Environment(Session.self) private var session
   @Environment(SignInFlow.self) private var flow
@@ -27,15 +27,11 @@ struct SignInView: View {
         .background(.regularMaterial, in: Capsule())
       }
     }
-    .alert(
+    .failureAlert(
       SignInFlow.linkFailedTitle,
-      isPresented: Binding(
-        get: { flow.linkError != nil }, set: { if !$0 { flow.dismissLinkError() } })
-    ) {
-      Button("OK", role: .cancel) {}
-    } message: {
-      Text(flow.linkError ?? "")
-    }
+      Binding(
+        get: { flow.linkError }, set: { if $0 == nil { flow.dismissLinkError() } })
+    )
     // A server chosen or forgotten on a pushed servers screen starts the stack over at the new
     // server's first screen, rather than leaving the list on top of it.
     .id(flow.origin)

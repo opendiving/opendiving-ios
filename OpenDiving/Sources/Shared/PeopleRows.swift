@@ -1,8 +1,8 @@
 import OpenDivingKit
 import SwiftUI
 
-/// Who a dive, a trip or a course names, each a row of the form that drags to a new place and swipes
-/// away with their role beside the name, then the row that opens `picker`.
+/// Who a dive, a trip or a course names, each a row of the form that drags to a new place and
+/// swipes away with their role beside the name, then the row that opens `picker`.
 struct PeopleRows<PickerSheetView: View>: View {
   @Binding var people: [PersonReference]
   let row: (RecordRef) -> FormPickerRow

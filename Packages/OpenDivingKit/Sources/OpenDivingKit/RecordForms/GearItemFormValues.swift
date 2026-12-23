@@ -62,7 +62,7 @@ public struct GearItemFormValues: Codable, Hashable, Sendable {
   public func toCreate() throws(FormInvalid) -> GearItemCreate {
     if !issues.isEmpty { throw FormInvalid(issues: issues) }
     return GearItemCreate(
-      name: name.trimmedOfWhitespace, brand: FormText.trimmedOrNil(brand), type: type,
+      name: name.trimmedOfWhitespace, brand: brand.nonBlank, type: type,
       notes: notes, links: WebLinkRow.sent(links), rented: rented,
       volume: isCylinder ? volume : nil,
       workingPressure: isCylinder ? workingPressure : nil, material: isCylinder ? material : nil)
@@ -88,7 +88,7 @@ extension GearItemFormValues {
     if now.notes != baseline.notes { update.notes = now.notes }
     if now.rented != baseline.rented { update.rented = now.rented }
     if now.links != WebLinkRow.sent(baseline.links) { update.links = now.links ?? [] }
-    update.brand = .change(from: FormText.trimmedOrNil(baseline.brand), to: now.brand)
+    update.brand = .change(from: baseline.brand.nonBlank, to: now.brand)
     update.type = .change(from: baseline.type, to: now.type)
     update.volume = .change(from: baseline.volume, to: now.volume)
     update.workingPressure = .change(from: baseline.workingPressure, to: now.workingPressure)

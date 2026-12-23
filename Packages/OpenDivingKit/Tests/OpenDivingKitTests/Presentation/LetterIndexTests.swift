@@ -15,6 +15,7 @@ struct LetterIndexTests {
     #expect(LetterIndex.letter(of: "@home") == "#")
     #expect(LetterIndex.letter(of: "") == "#")
     #expect(LetterIndex.letter(of: "   ") == "#")
+    #expect(LetterIndex.letter(of: "🐢 Turtle") == "#")
   }
 
   @Test func sectionsKeepTheListsOrderAndPutOtherLast() {

@@ -4,8 +4,9 @@ import Foundation
   import FoundationNetworking
 #endif
 
-// What the dive form and the record forms read: the pickers' lookups and the searches. `until` is the start of the dive being edited, so the records a dive of its time
-// used rank first; nil ranks as of now.
+// What the dive form and the record forms read: the pickers' lookups and the searches. `until` is
+// the start of the dive being edited, so the records a dive of its time used rank first; nil ranks
+// as of now.
 extension APIClient {
   // MARK: - Lookups
 

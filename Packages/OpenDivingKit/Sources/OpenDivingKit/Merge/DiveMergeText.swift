@@ -14,14 +14,9 @@ public enum DiveMergeText {
   /// The name a computer goes by where its files named none.
   public static let unnamedDevice = "Unnamed computer"
 
-  /// `6 dives`, `1 dive`.
-  public static func diveCount(_ count: Int) -> String {
-    count == 1 ? "1 dive" : "\(count) dives"
-  }
-
   /// `6 dives become dive #210`.
   public static func headline(count: Int, survivor: Int) -> String {
-    "\(diveCount(count)) become dive #\(survivor)"
+    "\(NumberText.count(count, "dive")) become dive #\(survivor)"
   }
 
   /// `4min at the surface`, or `Less than a minute at the surface`.
@@ -33,12 +28,12 @@ public enum DiveMergeText {
   /// `This dive and 5 others look like one dive`, `likely` counting this dive.
   public static func suggestionHeading(likely: Int) -> String {
     let others = likely - 1
-    return "This dive and \(others) \(others == 1 ? "other" : "others") look like one dive"
+    return "This dive and \(NumberText.count(others, "other")) look like one dive"
   }
 
   /// `6 dives between 10:41 and 11:31.`
   public static func suggestionSpan(count: Int, from start: String, to end: String) -> String {
-    "\(diveCount(count)) between \(start) and \(end)."
+    "\(NumberText.count(count, "dive")) between \(start) and \(end)."
   }
 
   /// What a merge into dive `#number` moves and deletes, with `count` dives in it.
@@ -54,6 +49,6 @@ public enum DiveMergeText {
 
   /// `6 dives merged. They are now dive #210.`
   public static func merged(count: Int, survivor: Int) -> String {
-    "\(diveCount(count)) merged. They are now dive #\(survivor)."
+    "\(NumberText.count(count, "dive")) merged. They are now dive #\(survivor)."
   }
 }

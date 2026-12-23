@@ -97,18 +97,18 @@ public enum DiveComputerText {
 
   /// *12 dives on this computer are not in your logbook.*
   public static func notInLogbook(_ dives: Int) -> String {
-    "\(count(dives)) on this computer \(dives == 1 ? "is" : "are") not in your logbook."
+    "\(NumberText.count(dives, "dive")) on this computer \(dives == 1 ? "is" : "are") not in your logbook."
   }
 
   /// *3 dives in your logbook can be updated with data from this computer.*: those the logbook
   /// holds without the computer's original download.
   public static func canBeUpdated(_ dives: Int) -> String {
-    "\(count(dives)) in your logbook can be updated with data from this computer."
+    "\(NumberText.count(dives, "dive")) in your logbook can be updated with data from this computer."
   }
 
   /// *12 dives on this computer.*, where the server did not say which the logbook holds.
   public static func onComputerUnchecked(_ dives: Int) -> String {
-    "\(count(dives)) on this computer."
+    "\(NumberText.count(dives, "dive")) on this computer."
   }
 
   /// Beneath the question or the list, where the server did not say which dives the logbook
@@ -136,7 +136,7 @@ public enum DiveComputerText {
 
   /// *3 of 12 dives chosen*.
   public static func chosen(_ chosen: Int, of dives: Int) -> String {
-    "\(chosen) of \(count(dives)) chosen"
+    "\(chosen) of \(NumberText.count(dives, "dive")) chosen"
   }
 
   /// *About 9 minutes to download*.
@@ -147,7 +147,7 @@ public enum DiveComputerText {
 
   /// *Download 3 dives*: the list's confirmation.
   public static func downloadChosen(_ dives: Int) -> String {
-    dives == 0 ? "Download" : "Download \(count(dives))"
+    dives == 0 ? "Download" : "Download \(NumberText.count(dives, "dive"))"
   }
 
   /// The outcome where the logbook holds every dive the computer lists, each with the computer's
@@ -193,12 +193,12 @@ public enum DiveComputerText {
 
   /// *3 dives waiting to upload*.
   public static func waitingToUpload(_ dives: Int) -> String {
-    "\(count(dives)) waiting to upload"
+    "\(NumberText.count(dives, "dive")) waiting to upload"
   }
 
   /// *3 dives from Shearwater Perdix 3*: a download's row on *Sync*.
   public static func fromComputer(_ dives: Int, _ computer: String) -> String {
-    "\(count(dives)) from \(computer)"
+    "\(NumberText.count(dives, "dive")) from \(computer)"
   }
 
   /// A download's stage on *Sync* while it waits to go up.
@@ -221,7 +221,7 @@ public enum DiveComputerText {
 
   /// *Choose a time zone to import 3 dives*.
   public static func chooseTimeZone(_ dives: Int) -> String {
-    "Choose a time zone to import \(count(dives))"
+    "Choose a time zone to import \(NumberText.count(dives, "dive"))"
   }
 
   // MARK: - Downloading
@@ -247,10 +247,10 @@ public enum DiveComputerText {
   static func about(_ seconds: TimeInterval) -> String {
     guard seconds >= 60 else { return "less than a minute" }
     let minutes = Int((seconds / 60).rounded())
-    func units(_ n: Int, _ unit: String) -> String { "\(n) \(unit)" + (n == 1 ? "" : "s") }
-    guard minutes >= 60 else { return "about \(units(minutes, "minute"))" }
+    guard minutes >= 60 else { return "about \(NumberText.count(minutes, "minute"))" }
     let rest = minutes % 60
-    return "about \(units(minutes / 60, "hour"))" + (rest == 0 ? "" : " \(units(rest, "minute"))")
+    return "about \(NumberText.count(minutes / 60, "hour"))"
+      + (rest == 0 ? "" : " \(NumberText.count(rest, "minute"))")
   }
 
   /// *No new dives since 12 October.*
@@ -260,19 +260,19 @@ public enum DiveComputerText {
 
   /// *11 dives on this computer*: the count, where the download sets no fingerprint.
   public static func onComputer(_ dives: Int) -> String {
-    "\(count(dives)) on this computer"
+    "\(NumberText.count(dives, "dive")) on this computer"
   }
 
   /// *3 new dives out of 11 on this computer*: the count, where the download took up from a
   /// fingerprint.
   public static func newOnComputer(_ new: Int, of dives: Int) -> String {
-    (new == 1 ? "1 new dive" : "\(new) new dives") + " out of \(dives) on this computer"
+    NumberText.count(new, "new dive") + " out of \(dives) on this computer"
   }
 
   /// *41 dives to download out of 55 on this computer*: the count, where the download takes dives
   /// the logbook holds.
   public static func toDownloadOnComputer(_ taken: Int, of dives: Int) -> String {
-    "\(count(taken)) to download out of \(dives) on this computer"
+    "\(NumberText.count(taken, "dive")) to download out of \(dives) on this computer"
   }
 
   /// While the computer says it is busy with another app, which the phone cannot see, before any
@@ -301,7 +301,7 @@ public enum DiveComputerText {
 
   /// *1 dive could not be downloaded.*: entries whose download failed the same way each time.
   public static func couldNotDownload(_ dives: Int) -> String {
-    "\(count(dives)) could not be downloaded."
+    "\(NumberText.count(dives, "dive")) could not be downloaded."
   }
 
   /// A found or remembered computer's line beneath its name:
@@ -317,14 +317,14 @@ public enum DiveComputerText {
 
   /// *3 dives downloaded.*, with the dives the parser could not read after it.
   public static func downloaded(_ dives: Int, refused: Int) -> String {
-    var text = "\(count(dives)) downloaded."
+    var text = "\(NumberText.count(dives, "dive")) downloaded."
     if refused > 0 { text += " " + couldNotRead(refused) }
     return text
   }
 
   /// *1 dive could not be read.*
   public static func couldNotRead(_ refused: Int) -> String {
-    refused == 1 ? "1 dive could not be read." : "\(refused) dives could not be read."
+    NumberText.count(refused, "dive") + " could not be read."
   }
 
   /// A download that stopped on a failure, naming libdivecomputer's status.
@@ -365,7 +365,4 @@ public enum DiveComputerText {
     return "\(clock.date.day) \(months[clock.date.month - 1])"
   }
 
-  private static func count(_ dives: Int) -> String {
-    dives == 1 ? "1 dive" : "\(dives) dives"
-  }
 }

@@ -113,11 +113,10 @@ public enum DiveSiteProposalSummary {
   /// `timeZone` is the day the proposal is printed on; the phone's own unless a test says.
   public static func row(_ proposal: DiveSiteProposalRead, in timeZone: TimeZone = .current) -> Row
   {
-    let date = proposal.createdAt.instant.map { DateText.date($0, in: timeZone) }
-    return Row(
+    Row(
       siteUUID: proposal.site.uuid, siteName: proposal.site.name,
       kind: kindLabel(proposal.kind),
-      date: date ?? DateText.diveDate(proposal.createdAt),
+      date: DateText.date(proposal.createdAt, in: timeZone),
       outcome: outcomeLabel(proposal.status), reason: reason(proposal.reason),
       withdrawable: proposal.status == DiveSiteProposalStatus.waiting ? proposal.uuid : nil,
       proposal: proposal.uuid,
