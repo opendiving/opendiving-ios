@@ -115,7 +115,7 @@ extension DiveDetailContent {
       NumberText.grouped(info.depthSampleCount) + " depth samples recorded by the dive computer"
     ]
     if let events = info.eventCount, events > 0 {
-      parts.append(DiveDetailText.countNoun(events, "marker"))
+      parts.append(NumberText.count(events, "marker"))
     }
     if let ceiling = info.maxCeiling {
       parts.append("a deco ceiling to " + UnitFormat.depth(ceiling, units, decimals: 1))

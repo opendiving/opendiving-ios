@@ -29,11 +29,3 @@ extension Array where Element: RewritesLocalRefs {
     }
   }
 }
-
-extension Optional where Wrapped: RewritesLocalRefs {
-  mutating func rewriteWrapped(_ rewrite: (RecordRef) -> RecordRef?) {
-    guard var value = self else { return }
-    value.rewriteRefs(rewrite)
-    self = value
-  }
-}

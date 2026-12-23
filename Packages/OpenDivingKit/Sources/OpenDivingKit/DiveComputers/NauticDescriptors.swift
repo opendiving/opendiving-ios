@@ -10,7 +10,6 @@ import Foundation
 /// fields in order.
 public struct NauticDescriptors: Sendable {
   public static func path(_ entry: UInt32) -> String { "/Logbook/byId/\(entry)/Descriptors" }
-  public static func summaryPath(_ entry: UInt32) -> String { "/Logbook/byId/\(entry)/Summary" }
 
   private struct Field: Sendable {
     let path: String?

@@ -106,10 +106,8 @@ public final class SignedInDevicesModel {
   nonisolated public static func details(
     _ device: UserSessionRead, in timeZone: TimeZone = .current
   ) -> String {
-    let used =
-      device.lastUsedAt.instant.map { DateText.dateTime($0, in: timeZone) }
-      ?? DateText.diveDateTime(device.lastUsedAt)
-    return device.ip + " · Last used " + DateText.inSentence(used)
+    device.ip + " · Last used "
+      + DateText.inSentence(DateText.dateTime(device.lastUsedAt, in: timeZone))
   }
 
   public static func signOutMessage(_ device: UserSessionRead) -> String {
@@ -118,6 +116,6 @@ public final class SignedInDevicesModel {
   }
 
   nonisolated public static func signedOut(_ count: Int) -> String {
-    count == 1 ? "1 other device was signed out." : "\(count) other devices were signed out."
+    NumberText.count(count, "other device was", plural: "other devices were") + " signed out."
   }
 }

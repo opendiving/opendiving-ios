@@ -35,7 +35,9 @@ public final class PeopleListModel {
   }
 
   /// The people shown, filed under their letters.
-  public var sections: [PeopleLetterSection] { PeopleLetterSection.sections(people.items) }
+  public var sections: [LetterSection<PersonRead>] {
+    LetterIndex.sections(people.items) { $0.name }
+  }
 
   /// Queues a person's disconnect from their page; the reason it could not, where the outbox
   /// refused it.

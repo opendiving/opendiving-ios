@@ -22,7 +22,7 @@ extension PlainCardContent {
     return PlainCardContent(
       title: item.name, badges: badges, facts: facts.map { Fact(text: $0) },
       secondLine: [
-        Fact(text: DiveDetailText.countNoun(item.diveCount, "dive")),
+        Fact(text: NumberText.count(item.diveCount, "dive")),
         Fact(text: diveTime, accessibilityLabel: "Dive time: \(diveTime)"),
       ])
   }

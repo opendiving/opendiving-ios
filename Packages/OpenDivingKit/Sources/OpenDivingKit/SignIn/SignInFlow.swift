@@ -728,7 +728,7 @@ public final class SignInFlow {
     let origin = session.state.origin
     let deletion = try await session.deleteAccount()
     if let origin { try? session.store.setDiverSignedOut(true, for: origin) }
-    restart(at: .accountDeleted(purgeAfter: Self.day(deletion.purgeAfter)))
+    restart(at: .accountDeleted(purgeAfter: DateText.date(deletion.purgeAfter, relativeTo: nil)))
   }
 
   // MARK: - A passkey
@@ -837,7 +837,9 @@ public final class SignInFlow {
       onboardingOffer = offer
       signUpName = name ?? ""
     case .deletionPending(let email, let purgeAfter, let offer):
-      restart(at: .deletionPending(email: email, purgeAfter: purgeAfter.map(Self.day)))
+      restart(
+        at: .deletionPending(
+          email: email, purgeAfter: purgeAfter.map { DateText.date($0, relativeTo: nil) }))
       restoreOffer = offer
     }
   }
@@ -868,11 +870,5 @@ public final class SignInFlow {
     // Not "that code is wrong": the code may be fine, and saying otherwise sends the diver
     // off to request another email for nothing.
     error.message(orElse: "Couldn't check that code. Please try again.")
-  }
-
-  /// Always the date: it is printed after *on*, where `today` would not read.
-  private static func day(_ timestamp: DiveTimestamp) -> String {
-    timestamp.instant.map { DateText.date($0, relativeTo: nil) }
-      ?? DateText.diveDate(timestamp, relativeTo: nil)
   }
 }

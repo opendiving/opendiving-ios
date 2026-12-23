@@ -20,12 +20,6 @@ struct DiveDetailTextTests {
     #expect(DiveDetailText.fileSize(1024 * 1024 * 1024 - 1).hasSuffix("MB"))
   }
 
-  @Test func countNoun() {
-    #expect(DiveDetailText.countNoun(1, "marker") == "1 marker")
-    #expect(DiveDetailText.countNoun(0, "marker") == "0 markers")
-    #expect(DiveDetailText.countNoun(3, "address", plural: "addresses") == "3 addresses")
-  }
-
   @Test func gearItemLabel() {
     #expect(
       DiveDetailText.gearItemLabel(name: "MK25 EVO", brand: "Scubapro") == "Scubapro MK25 EVO")

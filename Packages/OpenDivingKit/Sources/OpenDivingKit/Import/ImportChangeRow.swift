@@ -290,7 +290,7 @@ public enum ImportChangeRow: Hashable, Sendable {
     return [
       DateText.minutes(seconds: duration / 1000),
       value["max_depth"].number.map { UnitFormat.depth($0, units) },
-      DiveDetailText.countNoun(samples, "sample"),
+      NumberText.count(samples, "sample"),
     ].compactMap { $0 }.joined(separator: " · ")
   }
 

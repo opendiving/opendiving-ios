@@ -74,7 +74,7 @@ private struct PeopleListContent: View {
     .task { await addedYou.show() }
   }
 
-  @ViewBuilder private func people(_ sections: [PeopleLetterSection]) -> some View {
+  @ViewBuilder private func people(_ sections: [LetterSection<PersonRead>]) -> some View {
     let list = model.people
     switch list.phase {
     case .idle, .loading:
@@ -104,7 +104,7 @@ private struct PeopleListContent: View {
           if index > 0 { ListRowDivider(leading: 12, trailing: 12) }
           ListSectionHeader(title: section.letter)
             .id(section.letter)
-          ForEach(Array(section.people.enumerated()), id: \.element.id) { index, person in
+          ForEach(Array(section.items.enumerated()), id: \.element.id) { index, person in
             if index > 0 {
               ListRowDivider(leading: ListRowIcon.textInset, trailing: 12)
             }

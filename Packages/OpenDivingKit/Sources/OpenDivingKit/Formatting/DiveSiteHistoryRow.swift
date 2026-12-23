@@ -33,10 +33,7 @@ public struct DiveSiteHistoryRow: Hashable, Sendable, Identifiable {
       default: entry.kind
       }
     title = entry.madeBy.flatMap { $0.isEmpty ? nil : verb + " by " + $0 } ?? verb
-    date =
-      entry.createdAt.instant.map { DateText.date($0, in: timeZone, relativeTo: now) }
-      ?? DateText.diveDate(
-        entry.createdAt, relativeTo: now.map { CalendarDate.today(in: timeZone, now: $0) })
+    date = DateText.date(entry.createdAt, in: timeZone, relativeTo: now)
     details = Self.details(entry.details, units: units)
   }
 

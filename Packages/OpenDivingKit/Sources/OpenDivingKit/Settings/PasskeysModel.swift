@@ -129,16 +129,9 @@ public final class PasskeysModel {
     -> String
   {
     let used =
-      passkey.lastUsedAt.map { "Last used " + DateText.inSentence(day($0, timeZone)) }
+      passkey.lastUsedAt.map { "Last used " + DateText.inSentence(DateText.date($0, in: timeZone)) }
       ?? "Never used"
-    return "Added " + DateText.inSentence(day(passkey.createdAt, timeZone)) + " · " + used
-  }
-
-  nonisolated static func day(
-    _ timestamp: DiveTimestamp, _ timeZone: TimeZone, relativeTo now: Date? = Date()
-  ) -> String {
-    timestamp.instant.map { DateText.date($0, in: timeZone, relativeTo: now) }
-      ?? DateText.diveDate(
-        timestamp, relativeTo: now.map { CalendarDate.today(in: timeZone, now: $0) })
+    return "Added " + DateText.inSentence(DateText.date(passkey.createdAt, in: timeZone)) + " · "
+      + used
   }
 }

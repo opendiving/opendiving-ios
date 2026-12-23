@@ -40,7 +40,7 @@ public enum ImportText {
     guard let format = member.format else { return ("Not read", false) }
     let label = VocabularyLabels.importSource(format)
     if format == "zip" {
-      return ("\(label) · opened into \(countNoun(member.opened ?? 0, "file"))", false)
+      return ("\(label) · opened into \(NumberText.count(member.opened ?? 0, "file"))", false)
     }
     if member.kept { return ("\(label) · kept on its dive", false) }
     return (member.notKept.map { "\(label) · \(notKept($0))" } ?? label, false)
@@ -102,19 +102,14 @@ public enum ImportText {
   /// Under a pending import's heading.
   public static func reviewLine(expiresAt: DiveTimestamp?) -> String {
     let finish = "Your logbook changes when you import. You can finish this on any device"
-    return expiresAt.map { finish + " until " + DateText.inSentence(when($0)) + "." } ?? finish
+    return expiresAt.map { finish + " until " + DateText.inSentence(DateText.dateTime($0)) + "." }
+      ?? finish
       + "."
   }
 
   /// Under an applied import's heading: always the date, which follows *on*.
   public static func appliedLine(_ appliedAt: DiveTimestamp?) -> String? {
-    appliedAt.map { "Written to your logbook on " + when($0, relativeTo: nil) + "." }
-  }
-
-  /// A server's timestamp on the phone's clock; `relativeTo` as ``DateText`` takes it.
-  public static func when(_ timestamp: DiveTimestamp, relativeTo now: Date? = Date()) -> String {
-    timestamp.instant.map { DateText.dateTime($0, relativeTo: now) }
-      ?? DateText.diveDateTime(timestamp, relativeTo: now.map { CalendarDate.today(now: $0) })
+    appliedAt.map { "Written to your logbook on " + DateText.dateTime($0, relativeTo: nil) + "." }
   }
 
   /// Each file the import could not read, by name, with why.
@@ -126,7 +121,7 @@ public enum ImportText {
   /// say, since a check-in detail or a tag can be written where no dive is.
   public static func buttonLabel(_ dives: [LogbookImportDive]) -> String {
     let written = dives.filter { $0.outcome == "new" || $0.outcome == "modified" }.count
-    return written > 0 ? "Import \(countNoun(written, "dive"))" : "Import"
+    return written > 0 ? "Import \(NumberText.count(written, "dive"))" : "Import"
   }
 
   /// A dive's start as the file gives it: its wall clock, then the offset that clock was on
@@ -143,7 +138,7 @@ public enum ImportText {
   /// The sentence under a dive's notes when the API cut its list.
   public static func truncatedDiveNotes(_ truncated: Int) -> String? {
     guard truncated > 0 else { return nil }
-    return countNoun(
+    return NumberText.count(
       truncated, "further note about this dive is", plural: "further notes about this dive are")
       + " listed with the import's notes below."
   }
@@ -182,13 +177,13 @@ public enum ImportText {
     if group.wheres.isEmpty { return group.count > 1 ? "\(group.count) times" : nil }
     let more = group.count - group.wheres.count
     let listed = group.wheres.joined(separator: ", ") + (more > 0 ? " and \(more) more" : "")
-    return countNoun(group.count, "place") + " — " + listed
+    return NumberText.count(group.count, "place") + " — " + listed
   }
 
   /// The sentence that says the note list is not all of them.
   public static func truncatedNotes(_ truncated: Int) -> String? {
     guard truncated > 0 else { return nil }
-    return countNoun(truncated, "further note is", plural: "further notes are")
+    return NumberText.count(truncated, "further note is", plural: "further notes are")
       + " not shown."
   }
 
@@ -271,10 +266,6 @@ public enum ImportText {
   }
 
   // MARK: - Helpers
-
-  static func countNoun(_ count: Int, _ singular: String, plural: String? = nil) -> String {
-    DiveDetailText.countNoun(count, singular, plural: plural)
-  }
 
   private static func joined(_ parts: [String?]) -> String {
     parts.compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")

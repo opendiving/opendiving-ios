@@ -161,8 +161,6 @@ public actor APIClient {
   /// One of the calls that can start a session, sent with no bearer: on `authenticated` the
   /// access token is kept in memory and the refresh token in the ``SecretStore``.
   private func signIn(_ call: Call) async throws -> AuthOutcome {
-    var call = call
-    call.mintsSession = true
     let (data, response) = try await perform(call, bearer: nil)
     let outcome = try decode(AuthOutcome.self, data, response)
     if outcome.status == "authenticated", let token = outcome.accessToken {
@@ -477,8 +475,6 @@ public actor APIClient {
     var headers: [String: String] = [:]
     /// `/auth/refresh` and `/auth/logout`, the two routes that read the refresh cookie.
     var sendsRefreshCookie = false
-    /// A 401 here is the answer, not an expired session.
-    var mintsSession = false
     var etag: String?
     /// Seconds before the request gives up; nil keeps the configuration's.
     var timeout: TimeInterval?
@@ -563,7 +559,7 @@ public actor APIClient {
   func authorized(_ call: Call) async throws -> (Data, HTTPURLResponse) {
     let token = try await currentAccessToken()
     let first = try await perform(call, bearer: token)
-    guard first.1.statusCode == 401, !call.mintsSession else { return first }
+    guard first.1.statusCode == 401 else { return first }
     let renewed = try await renewedAccessToken(replacing: token)
     let second = try await perform(call, bearer: renewed)
     if second.1.statusCode == 401 {
@@ -721,7 +717,7 @@ public actor APIClient {
     let presented = try readRefreshToken()
     let (data, response) = try await perform(
       Call(
-        method: "POST", path: "auth/refresh", sendsRefreshCookie: true, mintsSession: true,
+        method: "POST", path: "auth/refresh", sendsRefreshCookie: true,
         timeout: Self.refreshTimeout),
       bearer: nil)
     guard response.statusCode != 401 else { return nil }

@@ -80,7 +80,7 @@ public struct DiveComputerNotice: Hashable, Sendable {
     let others =
       updated.isEmpty
       ? nil
-      : updated.count == 1 ? "1 other dive updated." : "\(updated.count) other dives updated."
+      : NumberText.count(updated.count, "other dive") + " updated."
     if new.isEmpty, added.isEmpty {
       guard !updated.isEmpty else { return nil }
       let one = updated.count == 1
@@ -105,7 +105,7 @@ public struct DiveComputerNotice: Hashable, Sendable {
           ? "Recording added to 1 dive" : "Recordings added to \(added.count) dives",
         body: others.map { body + " " + $0 } ?? body, target: page, passive: true)
     }
-    let title = new.count == 1 ? "1 new dive imported" : "\(new.count) new dives imported"
+    let title = NumberText.count(new.count, "new dive") + " imported"
     let told = others.map { $0 + " " + downloaded } ?? downloaded
     let body: String
     if !added.isEmpty {
@@ -129,7 +129,7 @@ public struct DiveComputerNotice: Hashable, Sendable {
   public static func noInternet(dives: Int, from computer: String, id: UUID) -> DiveComputerNotice {
     DiveComputerNotice(
       id: "waiting-" + id.uuidString.lowercased(),
-      title: dives == 1 ? "1 dive downloaded" : "\(dives) dives downloaded",
+      title: NumberText.count(dives, "dive") + " downloaded",
       body: "No internet. The " + (dives == 1 ? "dive" : "dives")
         + " from \(computer) will be imported when the phone is online again.",
       target: .diveComputers)
@@ -139,7 +139,7 @@ public struct DiveComputerNotice: Hashable, Sendable {
   public static func signedOut(dives: Int, from computer: String, id: UUID) -> DiveComputerNotice {
     DiveComputerNotice(
       id: "waiting-" + id.uuidString.lowercased(),
-      title: dives == 1 ? "Sign in to import 1 dive" : "Sign in to import \(dives) dives",
+      title: "Sign in to import " + NumberText.count(dives, "dive"),
       body: "Downloaded from \(computer). "
         + (dives == 1 ? "The dive stays" : "The dives stay") + " on this phone until you sign in.",
       target: .diveComputers)

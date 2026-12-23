@@ -82,13 +82,8 @@ public struct TankValues: Codable, Hashable, Sendable {
       usage: usage, gearItem: cylinder)
   }
 
-  /// The value a column holds when it is empty: nil, except helium, whose empty value is the
-  /// `0` hiding the column claims — a diver who hides He dives air and nitrox.
-  static func emptyValue(of column: DiveFormField) -> Double? {
-    column == .mixtureHelium ? 0 : nil
-  }
-
-  /// Empties one `mixture.` column of this tank.
+  /// Empties one `mixture.` column of this tank. Helium's empty value is `0`: a diver who hides
+  /// He dives air and nitrox.
   mutating func clear(_ column: DiveFormField) {
     switch column {
     case .mixtureCylinder:

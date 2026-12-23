@@ -45,12 +45,8 @@ public final class TagsModel: ReloadingListObserver {
 
   /// "3 dives", or "3 dives, 1 site" where sites carry it.
   nonisolated public static func usage(_ tag: TagRead) -> String {
-    let dives = count(tag.diveCount, "dive")
-    return tag.siteCount > 0 ? dives + ", " + count(tag.siteCount, "site") : dives
-  }
-
-  nonisolated private static func count(_ n: Int, _ noun: String) -> String {
-    "\(n) \(n == 1 ? noun : noun + "s")"
+    let dives = NumberText.count(tag.diveCount, "dive")
+    return tag.siteCount > 0 ? dives + ", " + NumberText.count(tag.siteCount, "site") : dives
   }
 
   public static let deleteTitle = "Delete tag"

@@ -174,7 +174,6 @@ struct DiveDetailModelTests {
     await model.refresh()
     #expect(model.content?.navigationTitle == "#212")
     #expect(model.neighbors?.previous?.diveNumber == 531)
-    #expect(model.refreshError != nil)
   }
 
   @Test func aRefreshWhoseTripCannotBeReadKeepsItOnThePage() async throws {

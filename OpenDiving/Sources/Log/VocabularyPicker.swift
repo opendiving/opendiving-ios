@@ -8,14 +8,13 @@ struct VocabularyPicker: View {
   let values: [String]
   let label: (String) -> String
   let selection: String?
-  var notRecorded = "Not recorded"
   var error: String?
   let onChange: (String?) -> Void
 
   var body: some View {
     VStack(alignment: .leading, spacing: 6) {
       Picker(title, selection: Binding(get: { selection }, set: { onChange($0) })) {
-        Text(notRecorded).tag(String?.none)
+        Text("Not recorded").tag(String?.none)
         ForEach(FormVocabulary.offered(values, including: selection), id: \.self) { value in
           Text(label(value)).tag(String?.some(value))
         }
