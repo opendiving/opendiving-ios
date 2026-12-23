@@ -368,8 +368,7 @@ public final class PagedList<Item: Codable & Sendable> {
       items = fetched
       return
     }
-    let gone = Set(OutboxHub.hub(for: stores.directory).deleted.keys).union(
-      stores.outbox.items().filter { !$0.isFailed }.compactMap(\.operation.deletedRecord))
+    let gone = stores.goneRecords
     items = gone.isEmpty ? fetched : fetched.filter { !gone.contains(record($0)) }
   }
 

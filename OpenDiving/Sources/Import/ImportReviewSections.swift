@@ -31,7 +31,7 @@ struct ImportReviewSections: View {
         if phase == .importing {
           HStack(spacing: 8) {
             BubbleSpinner()
-            Text("Importing...")
+            Text("Importing…")
           }
         } else {
           Text(ImportText.buttonLabel(pending.dives)).fontWeight(.semibold)

@@ -85,6 +85,7 @@ struct GearServiceCard: View {
           scheduleRow(schedule)
         }
       }
+      LoadMoreFooter(list: service.schedules)
     }
   }
 

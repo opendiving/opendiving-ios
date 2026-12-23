@@ -67,7 +67,7 @@ struct DiveComputerPage: View {
     .navigationBarTitleDisplayMode(.inline)
   }
 
-  private var downloadButtons: some View {
+  @ViewBuilder private var downloadButtons: some View {
     Section {
       Button(DiveComputerText.downloadNew) { model.download(record, choosing: false) }
         .accentRow()
@@ -78,11 +78,8 @@ struct DiveComputerPage: View {
       }
       .accentRow()
       .disabled(!model.canDownload(record))
-    } footer: {
-      if let blocker = model.blocker {
-        Text(blocker)
-      }
     }
+    DiveComputerBlockerSection(model: model)
   }
 }
 

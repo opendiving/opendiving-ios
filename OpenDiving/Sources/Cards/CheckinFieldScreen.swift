@@ -18,7 +18,7 @@ struct CheckinFieldScreen: View {
     self.model = model
     _text = State(initialValue: field.text.map { model.draft[keyPath: $0] } ?? "")
     _day = State(
-      initialValue: model.draft.dateOfBirth.flatMap(CalendarDateField.instant) ?? Date())
+      initialValue: model.draft.dateOfBirth.flatMap { $0.start() } ?? Date())
   }
 
   var body: some View {
@@ -74,7 +74,7 @@ struct CheckinFieldScreen: View {
     if let path = field.text {
       model.draft[keyPath: path] = text
     } else {
-      model.draft.dateOfBirth = CalendarDateField.calendarDate(day)
+      model.draft.dateOfBirth = CalendarDate(on: day)
     }
     dismiss()
   }

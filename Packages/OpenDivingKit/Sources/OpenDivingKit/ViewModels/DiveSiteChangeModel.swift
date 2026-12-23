@@ -18,6 +18,8 @@ public final class DiveSiteChangeModel: ReloadingListObserver {
   public private(set) var sendError: String?
   /// Set by the first *Send proposal*, after which the sentences follow the values.
   public private(set) var attempted = false
+  /// The boxes whose text is no number, by field, as ``RecordSheetModel/unreadable`` holds them.
+  public var unreadable: Set<String> = []
 
   @ObservationIgnored private let session: Session
   @ObservationIgnored private let siteUUID: UUID
@@ -39,6 +41,9 @@ public final class DiveSiteChangeModel: ReloadingListObserver {
     }
   }
 
+  /// Whether closing the form would lose something the diver put in it.
+  public var isChanged: Bool { values != baseline || !message.isEmpty || !unreadable.isEmpty }
+
   /// The sentence under one field, once a send has been tried.
   public func message(_ field: String) -> String? {
     guard attempted else { return nil }
@@ -51,7 +56,9 @@ public final class DiveSiteChangeModel: ReloadingListObserver {
     guard ticked, !isSending else { return false }
     attempted = true
     sendError = nil
-    guard let change = try? values.change(from: baseline) else { return false }
+    guard unreadable.isEmpty, let change = try? values.change(from: baseline) else {
+      return false
+    }
     if change.isEmpty {
       sendError = DiveSiteProposalSummary.changesNothing
       return false

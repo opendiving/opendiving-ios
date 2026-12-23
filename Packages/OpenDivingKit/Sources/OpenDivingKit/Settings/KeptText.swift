@@ -52,17 +52,20 @@ public enum KeptText {
   /// to there. Nil when nothing would be lost.
   public static func forgetMessage(_ summary: OutboxSummary) -> String? {
     var parts: [String] = []
+    var total = 0
     func count(_ n: Int, _ one: String, _ many: String) {
+      total += n
       if n > 0 { parts.append(n == 1 ? "1 \(one)" : "\(n) \(many)") }
     }
     count(summary.dives, "dive", "dives")
     count(summary.others, "other change", "other changes")
     count(summary.editDrafts, "unfinished dive edit", "unfinished dive edits")
+    count(summary.downloads, "downloaded dive", "downloaded dives")
+    count(summary.files, "file to import", "files to import")
     count(
       summary.unreadable, "item saved by another version of the app",
       "items saved by another version of the app")
     guard !parts.isEmpty else { return nil }
-    let total = summary.dives + summary.others + summary.editDrafts + summary.unreadable
     let have = total == 1 ? "has" : "have"
     return PendingText.list(parts) + " \(have) not been saved to the server and will be lost."
   }
@@ -152,6 +155,10 @@ public enum OfflineText {
   public static let speciesDiveSitesNotShown =
     "The dive sites this species was seen at have not been listed on this phone, so they show"
     + " once the server can be reached."
+  /// The species seen on a site's or a trip's dives, never shown.
+  public static let speciesSeenNotShown =
+    "These species have not been listed on this phone, so they show once the server can be"
+    + " reached."
   /// The Sites map's weather bar, where the weather could not be asked for.
   public static let noConnection = "No connection"
   /// The profile card of a dive shown from the phone's copy: profiles are not kept.

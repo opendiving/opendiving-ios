@@ -32,7 +32,7 @@ struct GearChecklistSheet: View {
             Button("Tick all") { model.tickAll() }
           }
           ToolbarItem(placement: .confirmationAction) {
-            Button("Use these") { model.closeChecklist() }
+            ToolbarConfirmButton(title: "Use these") { model.closeChecklist() }
           }
         }
       }

@@ -54,13 +54,13 @@ public struct ServiceRecordFormValues: Hashable, Sendable {
     return list.issues
   }
 
-  /// `POST /gear-service-record`'s body: the label trimmed, a blank *Serviced by* left out.
+  /// `POST /gear-service-record`'s body: text trimmed and a blank box left out.
   public func toCreate() throws(FormInvalid) -> GearServiceRecordCreate {
     guard issues.isEmpty, let servicedOn else { throw FormInvalid(issues: issues) }
     return GearServiceRecordCreate(
       gearItem: gearItem, schedule: schedule, contact: contact, kind: kind,
       servicedOn: servicedOn, label: FormText.trimmedOrNil(label),
-      performedBy: performedBy.isEmpty ? nil : performedBy, notes: notes)
+      performedBy: FormText.trimmedOrNil(performedBy), notes: notes)
   }
 
   /// `PATCH /gear-service-record/{uuid}`'s body: what differs from the values the form opened on.
@@ -74,7 +74,7 @@ public struct ServiceRecordFormValues: Hashable, Sendable {
     if now.notes != baseline.notes { update.notes = now.notes }
     update.label = .change(from: FormText.trimmedOrNil(baseline.label), to: now.label)
     update.performedBy = .change(
-      from: baseline.performedBy.isEmpty ? nil : baseline.performedBy, to: now.performedBy)
+      from: FormText.trimmedOrNil(baseline.performedBy), to: now.performedBy)
     update.contact = .change(from: baseline.contact, to: now.contact)
     return update
   }

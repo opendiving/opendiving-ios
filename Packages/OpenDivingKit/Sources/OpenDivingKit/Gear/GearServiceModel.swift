@@ -54,6 +54,11 @@ public final class GearServiceModel {
     AccountStores.current(session).map { OutboxHub.hub(for: $0.directory) }
   }
 
+  func showKept() {
+    schedules.showKept()
+    records.showKept()
+  }
+
   public func rereadIfStale() async {
     async let schedules: Void = schedules.rereadIfStale()
     async let records: Void = records.rereadIfStale()

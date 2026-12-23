@@ -37,6 +37,21 @@ public enum FormVocabulary {
     GearTypeGroup(title: nil, types: ["other"]),
   ]
   public static let gearTypes = gearTypeGroups.flatMap(\.types)
+
+  /// What a picker offers for a field holding `current`: its vocabulary, then a value a newer
+  /// server stored, which would otherwise show as nothing picked.
+  public static func offered(_ values: [String], including current: String?) -> [String] {
+    guard let current, !values.contains(current) else { return values }
+    return values + [current]
+  }
+
+  /// The Type picker's groups for an item of type `current`, one this build does not know in a
+  /// group of its own.
+  public static func gearTypeGroups(including current: String?) -> [GearTypeGroup] {
+    guard let current, !gearTypes.contains(current) else { return gearTypeGroups }
+    return gearTypeGroups + [GearTypeGroup(title: nil, types: [current])]
+  }
+
   public static let cylinderMaterials = ["steel", "aluminium", "carbon"]
   public static let contactRoles = [
     "dive_center", "school", "shop", "accommodation", "liveaboard", "club", "other",

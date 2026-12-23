@@ -356,11 +356,14 @@ struct MoreRecordCacheTests {
         try await client.dives(.gearItem(uuid), page: page, itemsPerPage: perPage)
       }.load()
     }
-    let dive = try #require(
-      world.cacheA.pages(keys[0].name, of: DiveListItem.self)?.value.items.first?.id)
+    let before = try #require(world.cacheA.pages(keys[0].name, of: DiveListItem.self)?.value)
+    let total = try #require(before.totalCount)
+    let dive = try #require(before.items.first?.id)
     world.cacheA.removeDive(dive)
     for key in keys {
-      #expect(world.cacheA.pages(key.name, of: DiveListItem.self)?.value.items.isEmpty == true)
+      let kept = world.cacheA.pages(key.name, of: DiveListItem.self)?.value
+      #expect(kept?.items.isEmpty == true)
+      #expect(kept?.totalCount == total - 1)
     }
   }
 
@@ -377,6 +380,9 @@ struct MoreRecordCacheTests {
     let version = "ab12"
     #expect(await SpeciesPhotos.photo(uuid, version: version, session: first.session) == bytes)
     #expect(first.cacheA.speciesPhoto(version: version) == bytes)
+    let dive = DiveDetailModel(session: first.session, diveUUID: UUID())
+    #expect(await dive.speciesPhoto(uuid, version: version) == bytes)
+    #expect(first.server.count("GET species/\(wire)/photo") == 1)
 
     let world = try first.relaunched(connectivity: RouteSwitch())
     let mark = world.server.mark

@@ -122,7 +122,9 @@ struct ConnectionsTests {
     let model = ConnectPersonModel(session: world.session, account: account)
     #expect(model.choice == .new)
     #expect(model.values.name == "Robin Diver")
+    #expect(!model.isChanged)
     model.values.name = " "
+    #expect(model.isChanged)
     #expect(!(await model.save()))
     #expect(model.message("name") == "Name is required")
 

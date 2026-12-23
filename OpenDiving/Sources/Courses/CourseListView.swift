@@ -60,7 +60,7 @@ private struct CourseListContent: View {
         .padding(.top, 32)
     case .failed(let error):
       EmptyOrErrorView(status: .failed(message: CourseListView.failure(error))) {
-        Task { await list.refresh() }
+        Task { await list.load() }
       }
     case .loaded where list.items.isEmpty:
       ContentUnavailableView {
@@ -87,7 +87,7 @@ private struct CourseListContent: View {
             CourseRow(content: .course(course))
           }
           .buttonStyle(.plain)
-          .task { await list.loadMore(after: course) }
+          .onAppear { Task { await list.loadMore(after: course) } }
         }
       }
       .background(Color.cardFill, in: .formSection)

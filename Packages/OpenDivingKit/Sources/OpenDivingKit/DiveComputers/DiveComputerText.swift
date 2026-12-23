@@ -299,9 +299,9 @@ public enum DiveComputerText {
     waitingToUpload(dives) + "."
   }
 
-  /// *1 dive couldn't be downloaded.*: entries whose download failed the same way each time.
+  /// *1 dive could not be downloaded.*: entries whose download failed the same way each time.
   public static func couldNotDownload(_ dives: Int) -> String {
-    "\(count(dives)) couldn't be downloaded."
+    "\(count(dives)) could not be downloaded."
   }
 
   /// A found or remembered computer's line beneath its name:
@@ -342,7 +342,7 @@ public enum DiveComputerText {
 
   /// The archive could not be written on this phone.
   public static func notWritten(_ error: any Error) -> String {
-    "The dives could not be kept on this phone: \(error)."
+    "The dives could not be kept on this phone. \(error.localizedDescription)"
   }
 
   // MARK: - Pieces

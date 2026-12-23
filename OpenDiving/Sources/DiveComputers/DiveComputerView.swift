@@ -54,19 +54,7 @@ struct DiveComputerScreen: View {
           Text(DiveComputerText.notificationsSentence)
         }
       }
-      if let blocker = model.blocker {
-        Section {
-          Text(blocker)
-          if model.availability == .refused {
-            Button(DiveComputerText.openSettings) {
-              if let url = URL(string: UIApplication.openSettingsURLString) {
-                UIApplication.shared.open(url)
-              }
-            }
-            .accentRow()
-          }
-        }
-      }
+      DiveComputerBlockerSection(model: model)
       DiveComputerWalkSections(model: model)
       if model.phase == .idle || model.phase == .scanning || model.phase == .finished {
         pairing

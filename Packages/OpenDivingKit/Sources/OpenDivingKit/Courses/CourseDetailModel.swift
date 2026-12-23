@@ -40,6 +40,10 @@ public final class CourseDetailModel {
   /// phone's copy, again.
   public func load() async {
     appearancesAtLoad = session.connectivity.routeAppearances
+    if !page.phase.isLoaded {
+      certifications.showKept()
+      dives.showKept()
+    }
     await page.load()
     if page.phase.isLoaded { await rereadLists() }
   }

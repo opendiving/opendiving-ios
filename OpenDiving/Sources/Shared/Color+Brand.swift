@@ -60,6 +60,10 @@ extension Color {
   /// A card on such a page, set off from it in both appearances.
   static let cardFill = Color(.secondarySystemBackground)
 
+  /// A card on a grouped background, the site finder's panel among them, where `cardFill` is the
+  /// background's own colour in the light.
+  static let groupedCardFill = Color(.secondarySystemGroupedBackground)
+
   /// The map's open water, in the colour the web names its sea: under a map, where it has no tile
   /// to draw — past the world's edge, or before the tiles arrive — and in place of one.
   static let mapWater = Color(

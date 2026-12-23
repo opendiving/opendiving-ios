@@ -70,6 +70,12 @@ public enum DiveDetailText {
     String(phone.filter { $0 == "+" || ("0"..."9").contains($0) })
   }
 
+  /// The link that dials `phone`; nil where it holds nothing to dial.
+  public static func phoneURL(_ phone: String) -> URL? {
+    let number = dialable(phone)
+    return number.isEmpty ? nil : URL(string: "tel:" + number)
+  }
+
   /// A stretch on one cylinder, `<1min` under half a minute, where whole minutes would
   /// print `0min` beside real litres.
   public static func timeOnGas(seconds: Int) -> String {

@@ -44,15 +44,15 @@ struct WaveProfileView: View {
       return water
     }
 
-    context.fill(water(strip.behind), with: .color(Color.brandTeal.opacity(0.12)))
+    context.fill(water(strip.behind), with: .color(Color.weather(.water).opacity(0.12)))
     let surface = line(strip.surface)
     context.fill(
       water(strip.surface),
       with: .linearGradient(
-        Gradient(colors: [Color.brandTeal.opacity(0.3), Color.brandTeal.opacity(0)]),
+        Gradient(colors: [Color.weather(.water).opacity(0.3), Color.weather(.water).opacity(0)]),
         startPoint: .zero, endPoint: CGPoint(x: 0, y: size.height)))
     context.stroke(
-      surface, with: .color(.brandTeal),
+      surface, with: .color(.weather(.water)),
       style: StrokeStyle(lineWidth: 1.5, lineCap: .round, lineJoin: .round))
   }
 }

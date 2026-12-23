@@ -46,19 +46,6 @@ struct CalendarDateField: View {
       ) { date = $0 }
     }
   }
-
-  /// The instant the phone's calendar starts `day` at.
-  static func instant(_ day: CalendarDate) -> Date? {
-    Calendar.current.date(
-      from: DateComponents(year: day.year, month: day.month, day: day.day))
-  }
-
-  /// The day the phone's calendar shows `instant` on.
-  static func calendarDate(_ instant: Date) -> CalendarDate? {
-    let parts = Calendar.current.dateComponents([.year, .month, .day], from: instant)
-    guard let year = parts.year, let month = parts.month, let day = parts.day else { return nil }
-    return CalendarDate(year: year, month: month, day: day)
-  }
 }
 
 /// The wheels, on the day they open on. *Done* sets the day and a swipe down leaves it as it was.
@@ -66,21 +53,21 @@ private struct CalendarDateSheet: View {
   let label: String
   let note: String?
   let earliest: Date
-  let onDone: (CalendarDate?) -> Void
+  let onDone: (CalendarDate) -> Void
 
   @State private var day: Date
 
-  init(label: String, wheels: CalendarDateWheels, onDone: @escaping (CalendarDate?) -> Void) {
+  init(label: String, wheels: CalendarDateWheels, onDone: @escaping (CalendarDate) -> Void) {
     self.label = label
     self.note = wheels.note
-    self.earliest = wheels.earliest.flatMap(CalendarDateField.instant) ?? .distantPast
+    self.earliest = wheels.earliest.flatMap { $0.start() } ?? .distantPast
     self.onDone = onDone
-    _day = State(initialValue: wheels.opensOn.flatMap(CalendarDateField.instant) ?? Date())
+    _day = State(initialValue: wheels.opensOn.flatMap { $0.start() } ?? Date())
   }
 
   var body: some View {
-    let picked = CalendarDateField.calendarDate(day)
-    WheelSheet(title: label, value: picked.map { DateText.date($0) } ?? "", note: note) {
+    let picked = CalendarDate(on: day)
+    WheelSheet(title: label, value: DateText.date(picked), note: note) {
       onDone(picked)
     } wheels: {
       DatePicker(label, selection: $day, in: earliest..., displayedComponents: .date)

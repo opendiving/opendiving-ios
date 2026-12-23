@@ -32,4 +32,16 @@ struct CalendarDateTests {
     #expect(
       String(decoding: try JSONEncoder().encode(decoded), as: UTF8.self) == #"["2024-06-01"]"#)
   }
+
+  @Test func anInstantFallsOnTheDayOfItsZoneAndTheDayStartsThere() throws {
+    let kiribati = try #require(TimeZone(identifier: "Pacific/Kiritimati"))
+    let utc = try #require(TimeZone(identifier: "UTC"))
+    // 2026-12-31T12:00:00Z.
+    let noon = Date(timeIntervalSince1970: 1_798_718_400)
+    #expect(CalendarDate(on: noon, in: utc) == CalendarDate(year: 2026, month: 12, day: 31))
+    let there = CalendarDate(on: noon, in: kiribati)
+    #expect(there == CalendarDate(year: 2027, month: 1, day: 1))
+    #expect(there.start(in: kiribati) == noon.addingTimeInterval(-2 * 3600))
+    #expect(there.start(in: kiribati).map { CalendarDate(on: $0, in: kiribati) } == there)
+  }
 }

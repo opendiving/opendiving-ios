@@ -107,6 +107,23 @@ struct DiveSiteChangeTests {
     #expect(transport.requests.isEmpty)
   }
 
+  @Test func theFormIsChangedByWhatTheDiverPutsInIt() throws {
+    let session = Session.stub(transport: StubTransport(routes: [:]))
+    func model() throws -> DiveSiteChangeModel {
+      DiveSiteChangeModel(session: session, site: try record())
+    }
+    #expect(try !model().isChanged)
+    let renamed = try model()
+    renamed.values.name = "Elsewhere"
+    #expect(renamed.isChanged)
+    let explained = try model()
+    explained.message = "It has another name."
+    #expect(explained.isChanged)
+    let unread = try model()
+    unread.unreadable = ["depth_from"]
+    #expect(unread.isChanged)
+  }
+
   @Test func nothingIsSentUntilTheTick() async throws {
     let transport = try transport()
     let model = DiveSiteChangeModel(

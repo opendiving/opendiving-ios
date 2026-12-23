@@ -62,6 +62,8 @@ public final class DiveDetailModel: AccountStoresObserver {
   @ObservationIgnored private var generation = 0
   /// The last read of the dive was skipped for want of a route.
   @ObservationIgnored private var skippedForRoute = false
+  /// The page went away before the dive, or what it names, was read.
+  @ObservationIgnored private var cutShort = false
   /// The dive as the server or the cache gave it, before any queued edit.
   @ObservationIgnored private var base: DiveReadWithMixtures?
   /// When the server answered `base`, so a newer copy in the cache replaces it.
@@ -88,6 +90,11 @@ public final class DiveDetailModel: AccountStoresObserver {
   /// Loads the dive this model was opened on, or retries it.
   public func load() async {
     await load(diveUUID)
+  }
+
+  /// The page on screen again: what leaving it left unread is read now.
+  public func returned() async {
+    if cutShort { await reload(diveUUID, notice: notice) }
   }
 
   /// Pull-to-refresh: the dive and what it names again. The dive on screen stays there, pager
@@ -134,8 +141,7 @@ public final class DiveDetailModel: AccountStoresObserver {
       notice = DiveMergeText.keptSeparate
     } catch {
       guard uuid == diveUUID else { return }
-      keepSeparateError = DiveMergeText.failure(
-        APIError(error), fallback: DiveMergeText.keepFailed)
+      keepSeparateError = APIError(error).message(orElse: DiveMergeText.keepFailed)
     }
   }
 
@@ -159,8 +165,7 @@ public final class DiveDetailModel: AccountStoresObserver {
 
   /// The species' photo, or nil when it cannot be had; the card then draws its backdrop.
   public func speciesPhoto(_ uuid: UUID, version: String) async -> Data? {
-    guard let client = try? session.routedClient() else { return nil }
-    return try? await client.speciesPhoto(uuid, version: version).data
+    await SpeciesPhotos.photo(uuid, version: version, session: session)
   }
 
   /// `refreshing` reads again the dive on screen, leaving it as it is meanwhile.
@@ -181,6 +186,7 @@ public final class DiveDetailModel: AccountStoresObserver {
       if generation == self.generation {
         isStepping = false
         copyOutlivedRead = true
+        cutShort = Task.isCancelled
       }
     }
 
@@ -194,10 +200,8 @@ public final class DiveDetailModel: AccountStoresObserver {
       guard generation == self.generation else { return }
       skippedForRoute = APIError(error) == .noRoute
       if case .http(status: 404, _) = APIError(error) {
-        if cacheForAnswer(fetchedUnder: stores, session: session) != nil {
-          AccountStores.current(session)?.forgetDive(uuid)
-        }
         gone(APIError(error))
+        storesForAnswer(fetchedUnder: stores, session: session)?.forgetDive(uuid)
       } else if onScreen {
         refreshError = APIError(error)
       } else {
@@ -220,9 +224,14 @@ public final class DiveDetailModel: AccountStoresObserver {
     async let candidates = Self.mergeCandidates(of: dive, client)
     let related = await (trip, course, contact, neighbors, candidates)
     guard generation == self.generation else { return }
-    (self.trip, self.course, self.contact) = (related.0 ?? nil, related.1 ?? nil, related.2 ?? nil)
-    self.neighbors = related.3
-    mergeCandidates = related.4
+    // A record that could not be read stays as shown, where the dive still names it.
+    self.trip = (related.0 ?? nil) ?? self.trip.flatMap { $0.uuid == dive.tripUuid ? $0 : nil }
+    self.course =
+      (related.1 ?? nil) ?? self.course.flatMap { $0.uuid == dive.courseUuid ? $0 : nil }
+    self.contact =
+      (related.2 ?? nil) ?? self.contact.flatMap { $0.uuid == dive.contactUuid ? $0 : nil }
+    self.neighbors = related.3 ?? self.neighbors
+    mergeCandidates = dive.recordings.isEmpty ? nil : related.4 ?? mergeCandidates
     // A landed edit read back while the cards loaded is newer than this answer, and stays.
     guard let cache = cacheForAnswer(fetchedUnder: stores, session: session),
       (cache.dive(uuid)?.fetchedAt ?? .distantPast) <= answeredAt
@@ -241,9 +250,9 @@ public final class DiveDetailModel: AccountStoresObserver {
     return try? await client.mergeCandidates(ofDive: dive.uuid)
   }
 
-  /// Reads the dive again while what is shown is the cache's copy or a failure to reach the
-  /// server — now, if a read was skipped for want of a route that has since appeared, and each
-  /// time one appears — until the calling task is cancelled.
+  /// Reads the dive again while what is shown is the cache's copy or a failure — now, if a read
+  /// was skipped for want of a route that has since appeared, and each time one appears — until
+  /// the calling task is cancelled.
   public func followRoute() async {
     if skippedForRoute, session.connectivity.isRouteAvailable { await reread() }
     await session.connectivity.eachRouteAppearance { await reread() }
@@ -252,8 +261,8 @@ public final class DiveDetailModel: AccountStoresObserver {
   func reread() async {
     switch phase {
     case .loaded: if fetchedAt != nil { await load(diveUUID) }
-    case .failed(.unreachable): await load(diveUUID)
-    case .loading, .failed: break
+    case .loading, .failed(.http(status: 404, _)): break
+    case .failed: await load(diveUUID)
     }
   }
 

@@ -27,6 +27,7 @@ public final class PersonDetailModel {
   /// The person, then their dives; on a return, whatever shows only the phone's copy, again.
   public func load() async {
     appearancesAtLoad = session.connectivity.routeAppearances
+    if !page.phase.isLoaded { dives.showKept() }
     await page.load()
     if page.phase.isLoaded { await dives.rereadIfStale() }
   }

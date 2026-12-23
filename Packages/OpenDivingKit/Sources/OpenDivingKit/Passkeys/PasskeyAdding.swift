@@ -12,7 +12,8 @@ public enum PasskeyAdding {
     /// The phone's passkey manager already holds one for the account, which a second would
     /// replace there and leave listed here with nothing that can use it.
     case alreadyOnThisPhone
-    /// The sentence to say: the API's where it gave one, the web's fallback where it did not.
+    /// The sentence to say: the API's where it gave one, why the server could not be reached, or
+    /// the web's fallback.
     case failed(String)
   }
 
@@ -41,8 +42,7 @@ public enum PasskeyAdding {
     } catch is CancellationError {
       return .dismissed
     } catch {
-      guard case .http(_, let message?) = APIError(error) else { return .failed(failed) }
-      return .failed(message)
+      return .failed(APIError(error).message(orElse: failed))
     }
   }
 }

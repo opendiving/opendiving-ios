@@ -1,4 +1,5 @@
 import Foundation
+import Synchronization
 import Testing
 
 @testable import OpenDivingKit
@@ -167,6 +168,23 @@ struct RecordEditQueueTests {
     await outbox.settled()
     #expect(outbox.items.count == 2)
     #expect(outbox.items.allSatisfy { !$0.isEditable && $0.isDiscardable })
+  }
+
+  @Test func anEditOfATripTheServerNoLongerHasForgetsTheTrip() async throws {
+    let world = try OutboxWorld()
+    try await world.load()
+    let read = try KitFixture.text("trip")
+    world.server.override { request, _ in
+      if request.route.hasPrefix("GET trip/") { return .json(read) }
+      return request.route.hasPrefix("PATCH trip/") ? .status(404, "Not found") : nil
+    }
+    await TripDetailModel(session: world.session, tripUUID: Self.tripUUID).load()
+    #expect(world.cacheA.trip(Self.tripUUID) != nil)
+
+    let outbox = world.outbox()
+    try outbox.queue(.updateTrip(trip, TripUpdate(name: "Gone")))
+    await outbox.settled()
+    #expect(world.cacheA.trip(Self.tripUUID) == nil)
   }
 
   @Test func theNewWritesSurviveARelaunch() async throws {
@@ -405,18 +423,26 @@ struct RecordEditQueueTests {
     #expect(trip.name == "Dahab again")
   }
 
-  @Test func aSitesPageReadsItsSiteOnceAnEditLands() async throws {
+  @Test func aSitesPageReadsItsSiteAndItsSpeciesOnceAnEditLands() async throws {
     let world = try OutboxWorld()
     try await world.load()
-    let read = try KitFixture.text("dive-site")
+    let read = try KitFixture.text("dive-site").replacingOccurrences(
+      of: #""species_count": 0"#, with: #""species_count": 2"#)
+    let species = try KitFixture.text("species-life-list")
     let site = try KitFixture.decode(DiveSiteRead.self, "dive-site")
+    let landed = Mutex(false)
     world.server.override { request, index in
+      if !request.route.hasPrefix("GET ") { landed.withLock { $0 = true } }
+      if request.route == "GET user/species" {
+        return landed.withLock { $0 } ? .emptyPage : .json(species)
+      }
       guard request.route.hasPrefix("GET dive-site/") else { return nil }
       return .json(
         read.replacingOccurrences(of: "Tiger Reef", with: index == 0 ? "Tiger Reef" : "Lighthouse"))
     }
     let model = DiveSiteDetailModel(session: world.session, siteUUID: site.uuid)
     await model.load()
+    #expect(model.species != .loaded([]))
 
     var update = DiveSiteUpdate()
     update.name = "Lighthouse"
@@ -429,6 +455,7 @@ struct RecordEditQueueTests {
       return
     }
     #expect(shown.name == "Lighthouse")
+    #expect(model.species == .loaded([]))
   }
 
   // MARK: - Words

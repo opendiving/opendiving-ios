@@ -190,12 +190,13 @@ public struct DownloadStore: Sendable {
     }
   }
 
-  /// The dives the phone holds unimported under one mark: in an archive, or kept by a walk.
-  /// Those kept under the other may yet move to another account.
-  func waitingDives(marked: Bool) -> Set<UUID> {
+  /// The dives the phone holds unimported, in an archive or kept by a walk: all of them, or those
+  /// under one mark, since those kept under the other may yet move to another account.
+  func waitingDives(marked: Bool? = nil) -> Set<UUID> {
+    func counts(_ mark: Bool) -> Bool { marked.map { $0 == mark } ?? true }
     var dives = Set(
-      archives().filter { $0.receivedBeforeAccountKnown == marked }.flatMap(\.dives))
-    for walk in walks() where walk.receivedBeforeAccountKnown == marked {
+      archives().filter { counts($0.receivedBeforeAccountKnown) }.flatMap(\.dives))
+    for walk in walks() where counts(walk.receivedBeforeAccountKnown) {
       for dive in walk.dives {
         if let fingerprint = Hex.data(dive.fingerprint) {
           dives.insert(DiveComputerArchive.diveUUID(dive.identity, fingerprint: fingerprint))

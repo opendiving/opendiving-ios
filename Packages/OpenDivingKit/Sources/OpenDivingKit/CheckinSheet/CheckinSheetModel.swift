@@ -81,8 +81,12 @@ public final class CheckinSheetModel {
       shownFrom = refreshed.store
       sheet = refreshed.sheet
       refreshError = nil
+    } catch is CancellationError {
+      // The app left this server; the kept sheet stands.
+    } catch let error as APIError {
+      refreshError = error.message
     } catch {
-      refreshError = (error as? APIError)?.message ?? String(describing: error)
+      refreshError = error.localizedDescription
     }
   }
 

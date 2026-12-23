@@ -127,6 +127,18 @@ struct DiveFormValidationTests {
       Row(
         source: "457", change: { $0.altitude = 9000 },
         issue: field("altitude", "Altitude must be between -450 and 6500 m (-1,476 and 21,325 ft)")),
+      // The bounds of the web form's two temperature boxes.
+      Row(source: "box", change: { $0.bottomTemperature = -50 }, issue: nil),
+      Row(source: "box", change: { $0.airTemperature = 60 }, issue: nil),
+      Row(
+        source: "box", change: { $0.bottomTemperature = 50.5 },
+        issue: field(
+          "bottom_temperature",
+          "Bottom temperature must be between -50 and 50 °C (-58 and 122 °F)")),
+      Row(
+        source: "box", change: { $0.airTemperature = -61 },
+        issue: field(
+          "air_temperature", "Air temperature must be between -60 and 60 °C (-76 and 140 °F)")),
       // diveMixtureSchema, over `validMixture` at :476-480.
       Row(source: "483", change: { $0.tanks = [Self.mixture] }, issue: nil),
       Row(source: "496", change: { $0.tanks = [TankValues(oxygen: 21, helium: 0)] }, issue: nil),

@@ -34,10 +34,7 @@ public enum PersonPageContent {
 
   /// The phone, as a `tel:` link of its digits and `+`, as the web dials it.
   public static func phone(_ person: PersonRead) -> Reach? {
-    shown(person.phone).map { phone in
-      let digits = DiveDetailText.dialable(phone)
-      return Reach(text: phone, url: digits.isEmpty ? nil : URL(string: "tel:" + digits))
-    }
+    shown(person.phone).map { Reach(text: $0, url: DiveDetailText.phoneURL($0)) }
   }
 
   /// Whether the page offers *Disconnect*: the person is connected to an account.

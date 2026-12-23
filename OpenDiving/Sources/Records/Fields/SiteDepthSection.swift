@@ -5,29 +5,32 @@ import SwiftUI
 struct SiteDepthSection: View {
   @Binding var values: DiveSiteFormValues
   let units: RecordEntryUnits
-  @Binding var invalid: Set<String>
+  @Binding var unreadable: Set<String>
   let message: (String) -> String?
 
   var body: some View {
     Section {
       RecordMeasuredField(
         label: "Depth from", key: "depth_from", measure: .depth, units: units.units(.depth),
-        example: 5, value: $values.depthFrom, invalid: $invalid,
+        example: 5, value: $values.depthFrom, unreadable: $unreadable,
         message: message("depth_from"), onToggle: { units.toggle(.depth) })
       RecordMeasuredField(
         label: "Depth to", key: "depth_to", measure: .depth, units: units.units(.depth),
-        example: 30, value: $values.depthTo, invalid: $invalid,
+        example: 30, value: $values.depthTo, unreadable: $unreadable,
         message: message("depth_to"), onToggle: { units.toggle(.depth) })
       Picker("Water type", selection: $values.waterType) {
         Text("Not recorded").tag(String?.none)
-        ForEach(FormVocabulary.waterTypes, id: \.self) { type in
+        ForEach(
+          FormVocabulary.offered(FormVocabulary.waterTypes, including: values.waterType),
+          id: \.self
+        ) { type in
           Text(VocabularyLabels.waterType(type)).tag(Optional(type))
         }
       }
       RecordMeasuredField(
         label: "Altitude", key: "altitude", measure: .altitude,
         units: units.units(.altitude), example: 372, value: $values.altitudeMeters,
-        invalid: $invalid,
+        unreadable: $unreadable,
         message: message("altitude"), onToggle: { units.toggle(.altitude) },
         allowsNegative: true)
     } header: {
@@ -38,11 +41,11 @@ struct SiteDepthSection: View {
 
 #Preview {
   @Previewable @State var values = DiveSiteFormValues()
-  @Previewable @State var invalid: Set<String> = []
+  @Previewable @State var unreadable: Set<String> = []
   Form {
     SiteDepthSection(
       values: $values,
       units: RecordEntryUnits(session: Session.stub(transport: StubTransport(routes: [:]))),
-      invalid: $invalid, message: { _ in nil })
+      unreadable: $unreadable, message: { _ in nil })
   }
 }

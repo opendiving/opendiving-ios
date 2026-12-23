@@ -62,6 +62,7 @@ struct PeopleContentTests {
     #expect(PersonPageContent.email(ana)?.url == URL(string: "mailto:ana@example.com"))
     #expect(PersonPageContent.phone(ana)?.text == "+1 555 0100")
     #expect(PersonPageContent.phone(ana)?.url == URL(string: "tel:+15550100"))
+    #expect(DiveDetailText.phoneURL("ask at reception") == nil)
     let ben = try people()[1]
     #expect(PersonPageContent.email(ben) == nil)
     #expect(PersonPageContent.phone(ben) == nil)

@@ -25,7 +25,7 @@ public enum SignedOutEntry: Hashable, Sendable, CaseIterable, Identifiable {
         + " It stays here after you sign out\(kept), and syncs when that account signs in again."
         + " Signing in to a different account won't send it."
     case .checkInSheet:
-      "Your certification cards, ready to show at a dive centre's counter, even with no signal."
+      "Your certification cards, ready to show at a dive center's counter, even with no signal."
         + " The sheet stays on this phone after you sign out\(kept)."
     }
   }

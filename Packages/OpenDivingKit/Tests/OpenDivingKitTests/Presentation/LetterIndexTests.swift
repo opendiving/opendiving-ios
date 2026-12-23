@@ -46,4 +46,9 @@ struct LetterIndexTests {
     #expect(LetterIndex.letter(at: 10, height: 0, letters: letters) == "A")
     #expect(LetterIndex.letter(at: 10, height: 60, letters: []) == nil)
   }
+
+  @Test func theLettersAreInOrderWhereTheListsSortPutsAnAccentLast() {
+    let sections = LetterIndex.sections(["Zed", "Élan", "Blue", "1 Fish"]) { $0 }
+    #expect(sections.map(\.letter) == ["B", "E", "Z", "#"])
+  }
 }

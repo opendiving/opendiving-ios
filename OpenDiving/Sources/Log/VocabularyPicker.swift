@@ -16,17 +16,12 @@ struct VocabularyPicker: View {
     VStack(alignment: .leading, spacing: 6) {
       Picker(title, selection: Binding(get: { selection }, set: { onChange($0) })) {
         Text(notRecorded).tag(String?.none)
-        ForEach(offered, id: \.self) { value in
+        ForEach(FormVocabulary.offered(values, including: selection), id: \.self) { value in
           Text(label(value)).tag(String?.some(value))
         }
       }
       if let error { FieldMessage(error) }
     }
-  }
-
-  private var offered: [String] {
-    guard let selection, !values.contains(selection) else { return values }
-    return values + [selection]
   }
 }
 

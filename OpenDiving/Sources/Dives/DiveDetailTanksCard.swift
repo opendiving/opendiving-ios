@@ -109,7 +109,11 @@ private struct VesselLink: View {
 
   var body: some View {
     if let uuid = vessel.uuid {
-      NavigationLink(vessel.title) { GearItemDetailView(gearItemUUID: uuid) }
+      NavigationLink {
+        GearItemDetailView(gearItemUUID: uuid)
+      } label: {
+        Text(vessel.title).accentRow()
+      }
     } else {
       Text(vessel.title)
     }

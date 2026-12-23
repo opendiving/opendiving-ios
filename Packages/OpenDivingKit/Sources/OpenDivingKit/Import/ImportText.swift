@@ -15,6 +15,19 @@ public enum ImportText {
   /// Beside *Upload* while an import is pending, on this device or another.
   public static let pendingBlocksUpload =
     "An import is waiting to be finished. Import or discard it before uploading these files."
+  /// A file handed to the app that the phone could not keep.
+  static func fileNotKept(_ error: (any Error)?) -> String {
+    guard let error else { return "No file was shared." }
+    return "The file could not be kept on this phone. \(error.localizedDescription)"
+  }
+
+  /// Files picked together, `failed` of which could not be kept.
+  public static func someNotKept(_ failed: Int, of picked: Int) -> String {
+    picked == 1
+      ? "The file could not be kept on this phone."
+      : "\(failed) of \(picked) files could not be kept on this phone."
+  }
+
   /// Said on the import screen when a file was shared to the app.
   public static let oneAtATime =
     "Shared files arrive one at a time; to import several, pick them with Import files."

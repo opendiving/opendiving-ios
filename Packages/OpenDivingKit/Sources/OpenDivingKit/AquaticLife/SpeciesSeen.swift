@@ -4,5 +4,9 @@ public enum SpeciesSeen: Hashable, Sendable {
   case none
   case loading
   case loaded([SpeciesLifeListEntry])
-  case failed
+  case failed(APIError)
+
+  var isFailed: Bool {
+    if case .failed = self { true } else { false }
+  }
 }

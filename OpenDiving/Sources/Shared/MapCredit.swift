@@ -6,9 +6,10 @@ struct MapCredit: View {
   let credit: String
 
   var body: some View {
-    AttributionLine(credits: [MapAttribution.display(credit)], underline: false)
-      .font(.system(size: 10))
-      .opacity(0.8)
+    AttributionLine(
+      credits: [MapAttribution.display(credit)], underline: false, font: .system(size: 10)
+    )
+    .opacity(0.8)
   }
 }
 

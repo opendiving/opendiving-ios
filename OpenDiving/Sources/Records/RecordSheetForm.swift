@@ -9,6 +9,9 @@ struct RecordSheetForm<Content: View>: View {
   let title: String
   /// The sheet reopened a refused item or a record: its button saves the change.
   var isReopened = false
+  /// The form holds something the diver put in it, which a sheet swiped down would lose without a
+  /// word: it closes by *Cancel* then.
+  let isChanged: Bool
   /// The name a pushed form's button creates under, the web's.
   var createLabel = "Create"
   var isPushed = false
@@ -31,6 +34,7 @@ struct RecordSheetForm<Content: View>: View {
         }
         .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
+        .interactiveDismissDisabled(isChanged)
     } else {
       NavigationStack {
         form(showsSaveError: true)
@@ -47,6 +51,7 @@ struct RecordSheetForm<Content: View>: View {
             }
           }
       }
+      .interactiveDismissDisabled(isChanged)
     }
   }
 
@@ -105,6 +110,6 @@ struct RecordDeletion {
 
 #Preview {
   RecordSheetForm(
-    title: "New Person", note: .warning("Name is required."),
+    title: "New Person", isChanged: false, note: .warning("Name is required."),
     save: { false }, content: { Text("Fields") })
 }

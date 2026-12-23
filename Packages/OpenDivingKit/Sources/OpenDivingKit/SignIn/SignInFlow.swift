@@ -740,8 +740,8 @@ public final class SignInFlow {
   public static let passkeyFailed = "Couldn't sign in with that passkey. Please try again."
 
   /// *Sign in with a passkey*: any passkey for the server, on the phone or on a device nearby.
-  /// A dismissed sheet says nothing; a refusal says the API's sentence where it gave one, and
-  /// ``passkeyFailed`` where it did not.
+  /// A dismissed sheet says nothing; a refusal says the API's sentence where it gave one, why the
+  /// server could not be reached, or ``passkeyFailed``.
   public func signInWithPasskey() async {
     dropPasskeyArrival()
     guard offersPasskey, !isSigningInWithPasskey, !isRequestingCode,
@@ -820,10 +820,7 @@ public final class SignInFlow {
     } catch is CancellationError {
       return nil
     } catch {
-      guard case .http(_, let message?) = APIError(error) else {
-        return .refused(Self.passkeyFailed)
-      }
-      return .refused(message)
+      return .refused(APIError(error).message(orElse: Self.passkeyFailed))
     }
   }
 
@@ -868,16 +865,9 @@ public final class SignInFlow {
   }
 
   private static func codeErrorMessage(_ error: APIError) -> String {
-    switch error {
-    case .http(_, let message?):
-      return message
-    case .unreachable:
-      return error.message
-    default:
-      // Not "that code is wrong": the code may be fine, and saying otherwise sends the diver
-      // off to request another email for nothing.
-      return "Couldn't check that code. Please try again."
-    }
+    // Not "that code is wrong": the code may be fine, and saying otherwise sends the diver
+    // off to request another email for nothing.
+    error.message(orElse: "Couldn't check that code. Please try again.")
   }
 
   /// Always the date: it is printed after *on*, where `today` would not read.

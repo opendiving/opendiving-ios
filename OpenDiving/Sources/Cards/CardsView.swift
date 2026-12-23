@@ -34,7 +34,7 @@ private struct CardsScreen: View {
       }
     }
     .background(Color.pageBackground)
-    .navigationTitle("Cards")
+    .navigationTitle(CheckinSheetScreen.title)
     .toolbar {
       ToolbarItem(placement: .confirmationAction) {
         Button("Done") { dismiss() }

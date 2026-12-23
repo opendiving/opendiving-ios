@@ -37,7 +37,7 @@ struct ImportView: View {
       }
     }
     .alert(
-      "The files could not be picked",
+      "Files not kept",
       isPresented: Binding(get: { pickFailure != nil }, set: { if !$0 { pickFailure = nil } })
     ) {
       Button("OK", role: .cancel) {}
@@ -114,7 +114,7 @@ struct ImportView: View {
         if inbox.phase == .uploading {
           HStack(spacing: 8) {
             BubbleSpinner()
-            Text("Uploading the files...").foregroundStyle(.secondary)
+            Text("Uploading the files…").foregroundStyle(.secondary)
           }
         } else {
           Button("Upload") { inbox.upload() }
@@ -136,10 +136,18 @@ struct ImportView: View {
   /// staging copy; the selection then lands in the inbox as one arrival.
   private func pick(_ urls: [URL]) {
     let staged = urls.compactMap(SharedFileStaging.stage)
-    guard !staged.isEmpty else { return }
-    if case .notKept(let reason) = inbox.receive(staged, moving: true) {
-      pickFailure = reason
+    var failed = urls.count - staged.count
+    if !staged.isEmpty {
+      switch inbox.receive(staged, moving: true) {
+      case .kept(_, _, let notKept):
+        failed += notKept
+      case .notKept(let reason):
+        for file in staged { try? FileManager.default.removeItem(at: file) }
+        pickFailure = reason
+        return
+      }
     }
+    if failed > 0 { pickFailure = ImportText.someNotKept(failed, of: urls.count) }
   }
 }
 

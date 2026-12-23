@@ -108,9 +108,7 @@ public struct CheckinDetailsDraft: Hashable, Sendable {
     switch group {
     case .about:
       tooLong(email, Self.emailMax, "Email", .email)
-      if found[.email] == nil, !Self.trimmed(email).isEmpty, !Self.looksLikeEmail(email) {
-        found[.email] = "Please enter a valid email address"
-      }
+      if found[.email] == nil { found[.email] = RecordFormRules.optionalEmail(email) }
       tooLong(phone, Self.phoneMax, "Phone number", .phone)
       if let dateOfBirth, dateOfBirth > today {
         found[.dateOfBirth] = "Date of birth cannot be in the future"
@@ -155,10 +153,5 @@ public struct CheckinDetailsDraft: Hashable, Sendable {
 
   private static func patch(_ text: String) -> Patch<String> {
     orNil(text).map(Patch.value) ?? .null
-  }
-
-  /// A shape check only, catching a slip before the request; the API's check is the real one.
-  private static func looksLikeEmail(_ text: String) -> Bool {
-    trimmed(text).wholeMatch(of: /[^\s@]+@[^\s@]+\.[^\s@]+/) != nil
   }
 }

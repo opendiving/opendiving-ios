@@ -28,7 +28,7 @@ struct ProfileDives: View {
           .padding(.top, 32)
       case .failed(let error):
         EmptyOrErrorView(status: .failed(message: Self.failure(error))) {
-          Task { await list.refresh() }
+          Task { await list.load() }
         }
       case .loaded where Self.showsEmpty(dives: list.items.count, rows: rows.count):
         EmptyOrErrorView(
@@ -53,7 +53,7 @@ struct ProfileDives: View {
             DiveCardView(content: .dive(item, units: units))
           }
           .buttonStyle(.plain)
-          .task { await list.loadMore(after: item) }
+          .onAppear { Task { await list.loadMore(after: item) } }
         }
         LoadMoreFooter(list: list)
       }
@@ -78,7 +78,7 @@ extension ProfileDives {
 
   /// What a failed first page says: offline, that the logbook shows once it can be read.
   static func failure(_ error: APIError) -> String {
-    error.isUnreachable ? OfflineText.logbookNotShown : error.message
+    error.isUnreachable ? OfflineText.logbookNotShown : RecordDivesContent.failed
   }
 }
 

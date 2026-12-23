@@ -28,3 +28,13 @@ extension Array where Element == PersonReference {
     }
   }
 }
+
+extension [PersonReference] {
+  /// A course's instructor, the first person on it in that role, and everyone else
+  /// (`splitCourseInstructor`): the form and the page give the instructor a line of their own.
+  func splittingInstructor() -> (instructor: PersonReference?, others: [PersonReference]) {
+    var others = self
+    let index = others.firstIndex { $0.role == "instructor" }
+    return (index.map { others.remove(at: $0) }, others)
+  }
+}

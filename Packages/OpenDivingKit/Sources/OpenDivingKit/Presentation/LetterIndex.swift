@@ -25,21 +25,17 @@ public enum LetterIndex {
     return folded.first.map(String.init) ?? other
   }
 
-  /// The items under their letters, the letters in the order the list first reaches them and
-  /// `other` last. An already sorted list keeps each item in its place; an item the sort put away
-  /// from its letter joins it there.
+  /// The items under their letters, the letters in order and `other` last, each letter's items in
+  /// the list's order. The list's sort need not agree with the letters: a server that puts an
+  /// accented name after *Z* still finds it under its letter here.
   public static func sections<Item>(_ items: [Item], name: (Item) -> String)
     -> [LetterSection<Item>]
   {
-    var letters: [String] = []
-    var grouped: [String: [Item]] = [:]
-    for item in items {
-      let letter = letter(of: name(item))
-      if grouped[letter] == nil { letters.append(letter) }
-      grouped[letter, default: []].append(item)
+    let grouped = Dictionary(grouping: items) { letter(of: name($0)) }
+    let letters = grouped.keys.filter { $0 != other }.sorted() + [other]
+    return letters.compactMap { letter in
+      grouped[letter].map { LetterSection(letter: letter, items: $0) }
     }
-    if let index = letters.firstIndex(of: other) { letters.append(letters.remove(at: index)) }
-    return letters.map { LetterSection(letter: $0, items: grouped[$0] ?? []) }
   }
 
   /// The letter a touch at `offset` down an index of `height` points falls on, the letters

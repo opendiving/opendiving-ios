@@ -89,14 +89,17 @@ private struct CertificationSheetForm: View {
   var body: some View {
     RecordSheetForm(
       title: model.isEditing ? "Edit Certification" : "New Certification",
-      isReopened: model.isReopened, createLabel: "Create certification", isPushed: true,
+      isReopened: model.isReopened,
+      isChanged: model.isChanged || edits != CertificationCardEdits(reopening: reopenedCard),
+      createLabel: "Create certification", isPushed: true,
       note: model.note ?? reopenedCard?.note, saveError: model.saveError,
       deletion: deletion, save: save
     ) {
       Section {
         RecordPicker(
-          label: "Course", placeholder: "Select a course...", searchPrompt: "Search courses...",
-          addLabel: "Add course...", rows: lookups.courses, selection: course
+          picker: .course, label: "Course",
+          placeholder: FormPicker.course.placeholder(holdsSome: false),
+          addLabel: FormPicker.course.addLabel, rows: lookups.courses, selection: course
         ) { made in
           NewCourseSheet(onCreated: made)
         }

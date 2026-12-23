@@ -26,7 +26,7 @@ struct ProfileCards: View {
           .padding(.top, 32)
       case .failed(let error):
         EmptyOrErrorView(status: .failed(message: Self.failure(error))) {
-          Task { await list.refresh() }
+          Task { await list.load() }
         }
       case .loaded where list.items.isEmpty:
         EmptyOrErrorView(

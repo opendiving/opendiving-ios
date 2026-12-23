@@ -101,7 +101,8 @@ struct DiveFormSection: View {
     if model.shows(.bottomTemperature) {
       MeasuredField(
         model: model, title: DiveFormField.bottomTemperature.label, measure: .temperature,
-        example: 22.5, min: -50, max: 50, value: values.bottomTemperature,
+        example: 22.5, min: DiveFormBounds.bottomTemperatureRange.lowerBound,
+        max: DiveFormBounds.bottomTemperatureRange.upperBound, value: values.bottomTemperature,
         error: message(.bottomTemperature)
       ) { celsius in model.change { $0.bottomTemperature = celsius } }
     }
@@ -121,7 +122,9 @@ struct DiveFormSection: View {
     if model.shows(.altitude) {
       MeasuredField(
         model: model, title: DiveFormField.altitude.label, measure: .altitude, example: 372,
-        min: -450, max: 6500, value: values.altitude.map(Double.init), error: message(.altitude)
+        min: Double(DiveFormBounds.altitudeRange.lowerBound),
+        max: Double(DiveFormBounds.altitudeRange.upperBound),
+        value: values.altitude.map(Double.init), error: message(.altitude)
       ) { meters in model.change { $0.altitude = meters.map { Int($0) } } }
     }
     if model.shows(.waves) {
@@ -145,7 +148,8 @@ struct DiveFormSection: View {
     if model.shows(.airTemperature) {
       MeasuredField(
         model: model, title: DiveFormField.airTemperature.label, measure: .temperature,
-        example: 28, min: -60, max: 60, value: values.airTemperature,
+        example: 28, min: DiveFormBounds.airTemperatureRange.lowerBound,
+        max: DiveFormBounds.airTemperatureRange.upperBound, value: values.airTemperature,
         error: message(.airTemperature)
       ) { celsius in model.change { $0.airTemperature = celsius } }
     }

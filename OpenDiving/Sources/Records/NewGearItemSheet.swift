@@ -44,12 +44,10 @@ struct GearItemSheetForm: View {
   let onCreated: (RecordRef) -> Void
   var onDeleted: () -> Void = {}
 
-  @State private var invalid: Set<String> = []
-
   var body: some View {
     RecordSheetForm(
       title: model.isEditing ? "Edit Gear" : "New Gear", isReopened: model.isReopened,
-      createLabel: "Create gear", isPushed: isPushed, note: model.note,
+      isChanged: model.isChanged, createLabel: "Create gear", isPushed: isPushed, note: model.note,
       saveError: model.saveError, deletion: deletion, save: save
     ) {
       Section {
@@ -61,7 +59,9 @@ struct GearItemSheetForm: View {
           message: model.message("brand"))
         Picker("Type", selection: type) {
           Text("No type").tag(String?.none)
-          ForEach(FormVocabulary.gearTypeGroups, id: \.self) { group in
+          ForEach(
+            FormVocabulary.gearTypeGroups(including: model.values.type), id: \.self
+          ) { group in
             Section {
               ForEach(group.types, id: \.self) { type in
                 Text(VocabularyLabels.gearType(type) ?? type).tag(Optional(type))
@@ -79,7 +79,8 @@ struct GearItemSheetForm: View {
           HStack {
             DecimalBox(
               label: "Volume", key: "volume", placeholder: "e.g. 11.1", unit: "L",
-              value: $model.values.volume, invalid: $invalid, message: model.message("volume"))
+              value: $model.values.volume, unreadable: $model.unreadable,
+              message: model.message("volume"))
             VolumePresetsMenu(
               groups: VolumePresets.groups(
                 for: units.account.volume, recent: lookups.recentVolumes),
@@ -89,11 +90,15 @@ struct GearItemSheetForm: View {
           RecordMeasuredField(
             label: "Working pressure", key: "working_pressure", measure: .pressure,
             units: units.units(.pressure), example: 232, value: $model.values.workingPressure,
-            invalid: $invalid, message: model.message("working_pressure"),
+            unreadable: $model.unreadable, message: model.message("working_pressure"),
             onToggle: { units.toggle(.pressure) })
           Picker("Material", selection: $model.values.material) {
             Text("Not recorded").tag(String?.none)
-            ForEach(FormVocabulary.cylinderMaterials, id: \.self) { material in
+            ForEach(
+              FormVocabulary.offered(
+                FormVocabulary.cylinderMaterials, including: model.values.material),
+              id: \.self
+            ) { material in
               Text(RecordSheetText.cylinderMaterial(material)).tag(Optional(material))
             }
           }
@@ -116,7 +121,7 @@ struct GearItemSheetForm: View {
       get: { model.values.type },
       set: { type in
         model.values.setType(type)
-        if !model.values.isCylinder { invalid.subtract(["volume", "working_pressure"]) }
+        if !model.values.isCylinder { model.unreadable.subtract(["volume", "working_pressure"]) }
       })
   }
 
@@ -134,7 +139,7 @@ struct GearItemSheetForm: View {
   }
 
   private func save() -> Bool {
-    guard invalid.isEmpty, let ref = model.save() else { return false }
+    guard let ref = model.save() else { return false }
     onCreated(ref)
     return true
   }

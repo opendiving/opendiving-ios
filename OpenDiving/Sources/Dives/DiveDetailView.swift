@@ -22,7 +22,9 @@ struct DiveDetailView: View {
       }
     }
     .task {
-      if model == nil {
+      if let model {
+        await model.returned()
+      } else {
         let model = DiveDetailModel(session: session, diveUUID: diveUUID)
         self.model = model
         await model.load()

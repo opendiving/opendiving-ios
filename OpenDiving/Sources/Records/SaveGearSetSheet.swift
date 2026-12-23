@@ -39,11 +39,9 @@ private struct GearSetSheetForm: View {
   @State var units: RecordEntryUnits
   let onSaved: (RecordRef) -> Void
 
-  @State private var invalid: Set<String> = []
-
   var body: some View {
     RecordSheetForm(
-      title: "Save as Set", isReopened: model.isReopened,
+      title: "Save as Set", isReopened: model.isReopened, isChanged: model.isChanged,
       note: model.note, saveError: model.saveError, save: save
     ) {
       Section {
@@ -74,7 +72,7 @@ private struct GearSetSheetForm: View {
       Section {
         RecordMeasuredField(
           label: "Weight", key: "weight", measure: .weight, units: units.units(.weight),
-          example: 6, value: $model.values.form.weight, invalid: $invalid,
+          example: 6, value: $model.values.form.weight, unreadable: $model.unreadable,
           message: model.message("weight"), onToggle: { units.toggle(.weight) })
         Text("Optional. Loading this set into a dive fills in this weight.")
           .font(.footnote)
@@ -90,7 +88,7 @@ private struct GearSetSheetForm: View {
   }
 
   private func save() -> Bool {
-    guard invalid.isEmpty, let ref = model.save() else { return false }
+    guard let ref = model.save() else { return false }
     onSaved(ref)
     return true
   }

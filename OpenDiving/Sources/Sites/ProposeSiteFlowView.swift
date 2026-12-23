@@ -56,7 +56,7 @@ struct ProposeSiteFlowView: View {
       }
     }
     .disabled(isBusy)
-    .interactiveDismissDisabled(isBusy)
+    .interactiveDismissDisabled(isBusy || !model.message.isEmpty)
     .task { await model.load() }
     .replaceWithCommonsConfirmation(siteName: model.site.name, target: $replacing, replace: replace)
     .replaceWithCommonsAlert(model.replacement)
@@ -166,7 +166,7 @@ private struct MatchCard: View {
     }
     .padding(12)
     .frame(maxWidth: .infinity, alignment: .leading)
-    .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 12))
+    .background(Color.groupedCardFill, in: .formSection)
   }
 }
 
@@ -221,7 +221,7 @@ private struct ReviewStep: View {
     .background(TapEndsTyping())
     .pinnedToBottom {
       FormSaveBar(
-        label: model.isSending ? "Sending..." : "Send proposal", error: model.sendError
+        label: model.isSending ? "Sending…" : "Send proposal", error: model.sendError
       ) {
         Task {
           if await model.send() { onSent() }

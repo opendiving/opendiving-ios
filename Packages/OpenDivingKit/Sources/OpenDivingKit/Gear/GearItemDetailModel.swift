@@ -30,6 +30,10 @@ public final class GearItemDetailModel {
   /// copy, again.
   public func load() async {
     appearancesAtLoad = session.connectivity.routeAppearances
+    if !page.phase.isLoaded {
+      service.showKept()
+      dives.showKept()
+    }
     await page.load()
     if page.phase.isLoaded { await rereadLists() }
   }

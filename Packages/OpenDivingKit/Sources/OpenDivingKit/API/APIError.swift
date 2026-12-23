@@ -43,6 +43,16 @@ public enum APIError: Error, Hashable, Sendable {
     if case .unreachable = self { true } else { false }
   }
 
+  /// The server's sentence where it gave one, otherwise why it could not be reached, or
+  /// `fallback`, which says what the diver was doing.
+  public func message(orElse fallback: String) -> String {
+    switch self {
+    case .http(_, let message?): message
+    case .unreachable(let failure): failure.message
+    default: fallback
+    }
+  }
+
   /// Any error a call threw, as an `APIError`.
   public init(_ error: any Error) {
     if let error = error as? APIError {

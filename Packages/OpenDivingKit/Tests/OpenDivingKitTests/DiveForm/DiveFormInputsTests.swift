@@ -137,18 +137,41 @@ struct DiveFormInputsTests {
       let expected = try #require(rating(name), "\(name) has no rating rule")
       #expect(preset.material == expected.material, "\(name)")
       #expect(FormVocabulary.cylinderMaterials.contains(expected.material))
-      let typed = try RecordEntryUnits.value(
-        NumberText.plain(expected.psi), .pressure, .imperial
-      ).get()
+      let typed = try Measure.pressure.entered(NumberText.plain(expected.psi), .imperial).get()
       #expect(preset.workingPressure == typed, "\(name)")
       #expect(
-        RecordEntryUnits.filledText(preset.workingPressure, .pressure, .imperial)
+        Measure.pressure.entryText(preset.workingPressure, .imperial)
           == NumberText.plain(expected.psi), "\(name)")
     }
     let al80 = try #require(presets.first { $0.imperialName == "AL80" })
     #expect(al80.workingPressure == 206.84)
-    #expect(RecordEntryUnits.filledText(al80.workingPressure, .pressure, .metric) == "206.84")
-    #expect(RecordEntryUnits.filledText(nil, .pressure, .imperial) == "")
+    #expect(Measure.pressure.entryText(al80.workingPressure, .metric) == "206.84")
+    #expect(Measure.pressure.entryText(nil, .imperial) == "")
+  }
+
+  @Test func aWholeMetreBoxDropsWhatWasTypedAfterThePointInEitherSystem() throws {
+    #expect(try Measure.altitude.entered("372.9", .metric).get() == 372)
+    #expect(
+      try Measure.altitude.entered("1220.9", .imperial).get()
+        == Measure.altitude.entered("1220", .imperial).get())
+    #expect(try Measure.pressure.entered("  ", .metric).get() == nil)
+    #expect(throws: EntryText.self) { try Measure.pressure.entered("ab", .metric).get() }
+  }
+
+  @Test func aPickerKeepsAValueThisBuildDoesNotKnow() {
+    let known = FormVocabulary.waterTypes
+    #expect(FormVocabulary.offered(known, including: nil) == known)
+    #expect(FormVocabulary.offered(known, including: "salt") == known)
+    #expect(FormVocabulary.offered(known, including: "alkaline") == known + ["alkaline"])
+    #expect(FormVocabulary.gearTypeGroups(including: "fins") == FormVocabulary.gearTypeGroups)
+    #expect(FormVocabulary.gearTypeGroups(including: "jetpack").last?.types == ["jetpack"])
+  }
+
+  @Test func anEmptyPickerSaysWhetherTheDiverHasAny() {
+    #expect(FormPicker.people.emptySentence(hasRecords: true) == "Nobody matches.")
+    #expect(FormPicker.people.emptySentence(hasRecords: false) == "No people yet.")
+    #expect(
+      FormPicker.cylinder.emptySentence(hasRecords: false) == "No cylinders in your gear yet.")
   }
 
   /// The rating and material a US cylinder's name says.

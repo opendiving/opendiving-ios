@@ -16,7 +16,8 @@ struct CommonsSiteForm: View {
   var body: some View {
     ScrollViewReader { proxy in
       RecordSheetForm(
-        title: "Edit Dive Site", isReopened: true, isPushed: true, note: model.note,
+        title: "Edit Dive Site", isReopened: true, isChanged: model.isChanged, isPushed: true,
+        note: model.note,
         saveError: model.saveError, deletion: deletion, save: { model.save() != nil }
       ) {
         Section {
@@ -24,7 +25,7 @@ struct CommonsSiteForm: View {
             LabeledContent(member.label, value: member.value)
           }
         } header: {
-          BadgeView(DiveSiteSummary.commonsLabel, style: .outline) { CommonsMark() }
+          DiveSiteMarkBadge(mark: .commons)
             .textCase(nil)
         } footer: {
           if let attribution = site.attribution {

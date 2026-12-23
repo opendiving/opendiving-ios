@@ -11,16 +11,6 @@ public enum DiveMergeText {
 
   public static let mergeFailed = "These dives could not be merged. Please try again."
 
-  /// The server's sentence where it gave one — a merge it refused says which dive and why — and
-  /// otherwise why it could not be reached, or `fallback`.
-  public static func failure(_ error: APIError, fallback: String) -> String {
-    switch error {
-    case .http(_, let message?): message
-    case .unreachable(let failure): failure.message
-    default: fallback
-    }
-  }
-
   /// The name a computer goes by where its files named none.
   public static let unnamedDevice = "Unnamed computer"
 

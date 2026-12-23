@@ -352,7 +352,7 @@ extension DiveDetailContent {
         contact.address?.city, contact.address?.region, contact.address?.country,
       ]),
       phone: phone,
-      phoneURL: phone.flatMap { URL(string: "tel:" + DiveDetailText.dialable($0)) },
+      phoneURL: phone.flatMap(DiveDetailText.phoneURL),
       links: ShownLink.list(contact.links))
   }
 

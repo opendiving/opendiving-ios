@@ -137,7 +137,7 @@ private struct SitePanelContent: View {
           .padding(.horizontal, 16)
           .padding(.vertical, 11)
           .frame(maxWidth: .infinity, alignment: .leading)
-          .background(Color.cardFill, in: .formSection)
+          .background(Color.groupedCardFill, in: .formSection)
       }
     }
     if !model.history.isEmpty {
@@ -165,31 +165,6 @@ private struct PanelSpinner: View {
   }
 }
 
-/// What a part of the panel says in its place: why it is missing, with *Try again* where `retry`
-/// can mend it.
-private struct PanelMessage: View {
-  let text: String
-  var retry: (() -> Void)?
-
-  init(_ text: String, retry: (() -> Void)? = nil) {
-    self.text = text
-    self.retry = retry
-  }
-
-  var body: some View {
-    VStack(alignment: .leading, spacing: 8) {
-      Text(text)
-        .font(.subheadline)
-        .foregroundStyle(.secondary)
-      if let retry {
-        Button("Try again", action: retry)
-          .brandBorderedButton()
-      }
-    }
-    .frame(maxWidth: .infinity, alignment: .leading)
-  }
-}
-
 /// Where the diver's proposal on the site stands: waiting, with the way to take it back, or
 /// declined, with the reason until they propose again.
 private struct ProposalNotice: View {
@@ -214,7 +189,7 @@ private struct ProposalNotice: View {
     }
     .padding(12)
     .frame(maxWidth: .infinity, alignment: .leading)
-    .background(Color.cardFill, in: .formSection)
+    .background(Color.groupedCardFill, in: .formSection)
   }
 }
 
@@ -238,7 +213,7 @@ private struct CommonsMatchNotice: View {
     }
     .padding(12)
     .frame(maxWidth: .infinity, alignment: .leading)
-    .background(Color.cardFill, in: .formSection)
+    .background(Color.groupedCardFill, in: .formSection)
   }
 }
 
@@ -259,7 +234,7 @@ private struct SiteHistoryCard: View {
         }
       }
       .frame(maxWidth: .infinity, alignment: .leading)
-      .background(Color.cardFill, in: .formSection)
+      .background(Color.groupedCardFill, in: .formSection)
     }
   }
 }
@@ -302,7 +277,7 @@ private struct SiteDives: View {
       PanelSpinner()
     case .failed(let error):
       PanelMessage(
-        error.isUnreachable ? OfflineText.divesNotShown : "This site's dives could not be loaded."
+        error.isUnreachable ? OfflineText.divesNotShown : RecordDivesContent.failed
       ) {
         Task { await list.load() }
       }
@@ -337,7 +312,7 @@ private struct SiteInformationCard: View {
         }
       }
       .frame(maxWidth: .infinity, alignment: .leading)
-      .background(Color.cardFill, in: .formSection)
+      .background(Color.groupedCardFill, in: .formSection)
     }
   }
 
@@ -394,15 +369,16 @@ private struct CopyingLine: View {
 }
 
 /// One row of the information card: its label, and the value across from it in the secondary
-/// colour, or under it where `isWide`.
+/// colour, or under it where `isWide` and at an accessibility text size.
 private struct InfoLine<Value: View>: View {
   let label: String
   var isWide = false
   @ViewBuilder let value: () -> Value
+  @Environment(\.dynamicTypeSize) private var typeSize
 
   var body: some View {
     Group {
-      if isWide {
+      if isWide || typeSize.isAccessibilitySize {
         VStack(alignment: .leading, spacing: 4) {
           Text(label)
           value().foregroundStyle(.secondary)
@@ -470,8 +446,12 @@ private struct SiteSpecies: View {
       .centredInPanel(below: below)
     case .loading:
       PanelSpinner()
-    case .failed:
-      PanelMessage("The species could not be loaded.")
+    case .failed(let error):
+      PanelMessage(
+        error.isUnreachable ? OfflineText.speciesSeenNotShown : "The species could not be loaded."
+      ) {
+        Task { await model.retrySpecies() }
+      }
     case .loaded(let entries):
       // In the panel's lazy stack, so each card asks for its photo as it scrolls into reach
       // rather than every one of the site's species at once.

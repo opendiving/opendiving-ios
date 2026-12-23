@@ -100,22 +100,18 @@ extension DiveFormModel {
     let all = table(picker)
     let none = text.trimmedOfWhitespace.isEmpty
     switch picker {
-    case .course: return all.isEmpty ? "No courses yet." : "No courses match."
-    case .trip: return all.isEmpty ? "No trips yet." : "No trips match."
-    case .contact: return all.isEmpty ? "No contacts yet." : "No contacts match."
-    case .diveSites: return all.isEmpty ? "No dive sites yet." : "No dive sites match."
+    // Return in this picker adds the person typed.
     case .people:
       return all.isEmpty && none
-        ? "No people yet. Type a name and press Enter to add one."
-        : "Nobody matches. Press Enter to add a person of that name."
-    case .gear: return all.isEmpty ? "No gear yet." : "No gear matches."
-    case .cylinder:
-      if all.isEmpty { return "No cylinders in your gear yet." }
+        ? "\(picker.emptySentence(hasRecords: false)) Type a name and press Enter to add one."
+        : "\(picker.emptySentence(hasRecords: true)) Press Enter to add a person of that name."
+    case .cylinder where none && !all.isEmpty:
       let excluded = self.excluded(picker, tank: tank)
-      if none, all.allSatisfy({ excluded.contains($0.ref) }) {
-        return "Every cylinder in your gear is already on another tank."
-      }
-      return "No cylinders match."
+      return all.allSatisfy { excluded.contains($0.ref) }
+        ? "Every cylinder in your gear is already on another tank."
+        : picker.emptySentence(hasRecords: true)
+    default:
+      return picker.emptySentence(hasRecords: !all.isEmpty)
     }
   }
 

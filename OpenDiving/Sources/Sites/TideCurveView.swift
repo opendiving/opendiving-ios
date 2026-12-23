@@ -50,12 +50,13 @@ struct TideCurveView: View {
     context.fill(
       area,
       with: .linearGradient(
-        Gradient(colors: [Color.brandTeal.opacity(0.3), Color.brandTeal.opacity(0)]),
+        Gradient(colors: [Color.weather(.water).opacity(0.3), Color.weather(.water).opacity(0)]),
         startPoint: .zero, endPoint: CGPoint(x: 0, y: size.height)))
 
     let stroke = StrokeStyle(lineWidth: 1.5, lineCap: .round, lineJoin: .round)
     for (points, opacity) in [(curve.before, 0.35), (curve.between, 1), (curve.after, 0.35)] {
-      context.stroke(line(points), with: .color(Color.brandTeal.opacity(opacity)), style: stroke)
+      context.stroke(
+        line(points), with: .color(Color.weather(.water).opacity(opacity)), style: stroke)
     }
 
     if let now = curve.now {

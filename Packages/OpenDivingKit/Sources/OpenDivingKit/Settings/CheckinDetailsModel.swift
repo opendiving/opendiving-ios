@@ -46,6 +46,8 @@ public final class CheckinDetailsModel {
       let answer = try await session.routedClient().checkinDetails()
       details = answer
       draft = CheckinDetailsDraft(answer)
+    } catch is CancellationError {
+      // The app left this server.
     } catch {
       loadFailure = APIError(error).message
     }

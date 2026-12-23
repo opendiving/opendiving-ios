@@ -26,8 +26,9 @@ public final class InboxModel {
 
   /// Where a file handed to the app went.
   public enum Intake: Hashable, Sendable {
-    /// Into the inbox of `account`; `signedIn` says whether the session can upload it now.
-    case kept(account: UUID, signedIn: Bool)
+    /// Into the inbox of `account`, all but `failed` of them; `signedIn` says whether the session
+    /// can upload them now.
+    case kept(account: UUID, signedIn: Bool, failed: Int)
     /// Nowhere, and why, in a sentence for the diver.
     case notKept(String)
   }
@@ -152,23 +153,20 @@ public final class InboxModel {
         failure = error
       }
     }
-    guard !added.isEmpty else {
-      return .notKept(
-        "The file could not be kept on this phone: \(failure.map(String.init(describing:)) ?? "nothing was shared")."
-      )
-    }
+    guard !added.isEmpty else { return .notKept(ImportText.fileNotKept(failure)) }
     contents.files += added
     do {
       try store.save(contents)
     } catch {
       store.discard(added)
-      return .notKept("The file could not be kept on this phone: \(error).")
+      return .notKept(ImportText.fileNotKept(error))
     }
     arrivals.formUnion(added.map(\.id))
     reload()
     uploadArrivals()
     let signedIn = if case .signedIn = session.state { true } else { false }
-    return .kept(account: store.account, signedIn: signedIn)
+    return .kept(
+      account: store.account, signedIn: signedIn, failed: urls.count - added.count)
   }
 
   /// Where a file in that inbox keeps its bytes.
@@ -179,9 +177,7 @@ public final class InboxModel {
     guard phase == .idle, file.uploadedInto == nil, let store = destination?.store else { return }
     var contents = store.load()
     contents.files.removeAll { $0.id == file.id }
-    try? store.save(contents)
-    store.discard([file])
-    reload()
+    drop([file], leaving: contents, in: store)
   }
 
   /// Removes every waiting file.
@@ -190,9 +186,19 @@ public final class InboxModel {
     var contents = store.load()
     let removed = contents.files.filter { $0.uploadedInto == nil }
     contents.files.removeAll { $0.uploadedInto == nil }
-    try? store.save(contents)
-    store.discard(removed)
+    drop(removed, leaving: contents, in: store)
+  }
+
+  /// Files leave the inbox: their bytes once the record without them is saved, so no record is
+  /// left naming a file that is not there. False when it could not be saved, and they stay.
+  @discardableResult
+  private func drop(
+    _ files: [InboxFile], leaving contents: InboxStore.Contents, in store: InboxStore
+  ) -> Bool {
+    guard (try? store.save(contents)) != nil else { return false }
+    store.discard(files)
     reload()
+    return true
   }
 
   /// The session changed — signed in or out, or the account loaded. A load moves the files
@@ -379,11 +385,14 @@ public final class InboxModel {
     var contents = store.load()
     let sent = contents.files.filter { $0.uploadedInto == read.uuid }
     contents.files.removeAll { $0.uploadedInto == read.uuid }
-    guard (try? store.save(contents)) != nil else { return }
-    store.discard(sent)
-    reload()
+    drop(sent, leaving: contents, in: store)
     if let stores = AccountStores.current(session) {
       OutboxHub.hub(for: stores.directory).listsChanged()
+    }
+    // An import brings people, sites, trips and gear with its dives.
+    Task {
+      await LookupsModel.refresh(session)
+      await session.refreshPeople()
     }
   }
 

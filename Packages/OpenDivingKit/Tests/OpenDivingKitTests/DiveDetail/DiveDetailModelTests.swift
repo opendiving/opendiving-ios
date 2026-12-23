@@ -177,6 +177,31 @@ struct DiveDetailModelTests {
     #expect(model.refreshError != nil)
   }
 
+  @Test func aRefreshWhoseTripCannotBeReadKeepsItOnThePage() async throws {
+    let (dive, trip) = (try linkedDive(), try KitFixture.text("trip"))
+    let (diveRoute, tripRoute) = (
+      "GET dive/\(diveID.uuidString.lowercased())", "GET trip/\(tripID)"
+    )
+    let fails = Mutex(false)
+    let model = DiveDetailModel(
+      session: Session.stub(
+        transport: StubTransport { request in
+          switch request.route {
+          case diveRoute: return .json(dive)
+          case tripRoute:
+            if fails.withLock({ $0 }) { throw URLError(.timedOut) }
+            return .json(trip)
+          default: return .json(#"{"detail":"Not Found"}"#, status: 404)
+          }
+        }), diveUUID: diveID)
+    await model.load()
+    #expect(model.content?.location?.trip?.name == "Dahab 2026 (September)")
+
+    fails.withLock { $0 = true }
+    await model.refresh()
+    #expect(model.content?.location?.trip?.name == "Dahab 2026 (September)")
+  }
+
   @Test func aRefreshTheServerAnswers404FailsThePage() async throws {
     let dive = try KitFixture.text("dive-two-recordings")
     let gone = Mutex(false)

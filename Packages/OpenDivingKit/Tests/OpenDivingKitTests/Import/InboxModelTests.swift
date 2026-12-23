@@ -303,6 +303,23 @@ struct InboxModelTests {
     #expect(model.members(of: model.files[1]).own?.refusal == refusal)
   }
 
+  @Test(.enabled(if: NSUserName() != "root", "Permissions do not stop root"))
+  func aFileWhoseRemovalCannotBeRecordedKeepsItsBytes() async throws {
+    let server = try ImportServer()
+    let model = try await loaded(server, connectivity: offline())
+    try arrive(model, "a.fit")
+    let bytes = try #require(url(of: model.files[0], model))
+    let inbox = bytes.deletingLastPathComponent().deletingLastPathComponent()
+    try FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: inbox.path)
+    defer {
+      try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: inbox.path)
+    }
+
+    model.remove(model.files[0])
+    #expect(model.files.map(\.filename) == ["a.fit"])
+    #expect(FileManager.default.fileExists(atPath: bytes.path))
+  }
+
   @Test func aConflictKeepsTheFilesWaitingShowsTheSentenceAndReadsThePendingImport() async throws {
     let server = try ImportServer()
     // No route at the arrival, which would read the pending import first: the tap meets it.
@@ -527,6 +544,10 @@ struct InboxModelTests {
     #expect(model.files.isEmpty)
     #expect(!FileManager.default.fileExists(atPath: sent.path))
     #expect(imports(server).last == "GET imports/pending")
+    // What the import brought with its dives.
+    while !(server.routes.contains("GET people") && server.routes.contains("GET trips/lookup")) {
+      await Task.yield()
+    }
 
     model.dismissResult()
     #expect(model.result == nil)

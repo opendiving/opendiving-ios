@@ -32,10 +32,7 @@ struct EmailScreen: View {
         InvitationGoneSection()
       }
       if let notice = flow.notice {
-        Section {
-          Label(notice, systemImage: "exclamationmark.triangle")
-            .foregroundStyle(Color.danger)
-        }
+        Section { NoticeRow(notice: notice) }
       }
       Section {
         TextField("Email", text: Binding(get: { flow.email }, set: { flow.setEmail($0) }))

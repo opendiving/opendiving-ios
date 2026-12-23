@@ -45,6 +45,8 @@ public final class TripDetailModel: AccountStoresObserver, AccountListsObserver 
   @ObservationIgnored private let session: Session
   /// The last read of the trip was skipped for want of a route.
   @ObservationIgnored private var skippedForRoute = false
+  /// The page went away before its contacts and species were read.
+  @ObservationIgnored private var cutShort = false
   /// The read a queued edit landing started.
   @ObservationIgnored var reloading: Task<Void, Never>?
 
@@ -60,16 +62,16 @@ public final class TripDetailModel: AccountStoresObserver, AccountListsObserver 
     }
   }
 
-  /// The trip, then its dives, its contacts and its species; nothing once the trip is on screen.
+  /// The trip, then its dives, its contacts and its species; on a return, what leaving the page
+  /// left unread.
   public func load() async {
-    if case .loaded = phase { return }
+    if phase.isLoaded { return await reread() }
     showCached()
     await readTrip()
     guard case .loaded(let trip) = phase else { return }
-    async let list: Void = dives.load()
-    async let names: Void = readContacts(trip)
-    async let seen: Void = readSpecies(trip)
-    _ = await (list, names, seen)
+    async let list: Void = dives.rereadIfStale()
+    await readBeside(trip)
+    await list
   }
 
   /// Pull-to-refresh: the trip, its dives from the first page, its contacts and its species
@@ -78,9 +80,16 @@ public final class TripDetailModel: AccountStoresObserver, AccountListsObserver 
     await readTrip()
     guard case .loaded(let trip) = phase else { return }
     async let list: Void = dives.refresh()
+    await readBeside(trip)
+    await list
+  }
+
+  /// What the page shows of the trip beside its dives.
+  private func readBeside(_ trip: TripRead) async {
     async let names: Void = readContacts(trip)
     async let seen: Void = readSpecies(trip)
-    _ = await (list, names, seen)
+    _ = await (names, seen)
+    cutShort = Task.isCancelled
   }
 
   /// Reads again what a route can mend — now, if a read was skipped for want of one that has
@@ -100,8 +109,11 @@ public final class TripDetailModel: AccountStoresObserver, AccountListsObserver 
     if stale { await readTrip() }
     guard case .loaded(let trip) = phase else { return }
     async let list: Void = dives.rereadIfStale()
-    if stale { await readContacts(trip) }
-    if stale || species == .failed { await readSpecies(trip) }
+    if stale || cutShort {
+      await readBeside(trip)
+    } else if species.isFailed {
+      await readSpecies(trip)
+    }
     await list
   }
 
@@ -113,9 +125,10 @@ public final class TripDetailModel: AccountStoresObserver, AccountListsObserver 
     copyOutlivedRead = false
     phase = .loaded(entry.value.trip)
     contacts = Dictionary(entry.value.contacts.map { ($0.uuid, $0) }) { _, last in last }
-    if entry.value.trip.speciesCount > 0, let entries = entry.value.species {
-      species = .loaded(entries)
+    if entry.value.trip.speciesCount > 0 {
+      species = entry.value.species.map(SpeciesSeen.loaded) ?? .loading
     }
+    dives.showKept()
     watchStores()
   }
 
@@ -135,12 +148,13 @@ public final class TripDetailModel: AccountStoresObserver, AccountListsObserver 
     } catch {
       skippedForRoute = APIError(error) == .noRoute
       let next = DetailPhase<TripRead>.failure(error)
+      if !wasLoaded || next == .notFound { phase = next }
       if next == .notFound {
-        cacheForAnswer(fetchedUnder: stores, session: session)?.removeTrip(tripUUID)
         fetchedAt = nil
         readAt = nil
+        // After the phase, so the lists' signal does not send this page reading again.
+        storesForAnswer(fetchedUnder: stores, session: session)?.forgetTrip(tripUUID)
       }
-      if !wasLoaded || next == .notFound { phase = next }
     }
   }
 
@@ -179,10 +193,7 @@ public final class TripDetailModel: AccountStoresObserver, AccountListsObserver 
     guard phase.isLoaded else { return }
     reloading = Task {
       await readTrip()
-      guard case .loaded(let trip) = phase else { return }
-      async let names: Void = readContacts(trip)
-      async let seen: Void = readSpecies(trip)
-      _ = await (names, seen)
+      if case .loaded(let trip) = phase { await readBeside(trip) }
     }
   }
 
@@ -223,7 +234,12 @@ public final class TripDetailModel: AccountStoresObserver, AccountListsObserver 
       if case .loaded(let shown) = phase, fetchedAt == nil { keep(shown, fetchedUnder: stores) }
     } catch {
       if case .loaded = species { return }
-      species = .failed
+      // Still loading, so the next return has to ask again.
+      guard !Task.isCancelled else {
+        cutShort = true
+        return
+      }
+      species = .failed(APIError(error))
     }
   }
 }

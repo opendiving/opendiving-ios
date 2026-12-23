@@ -197,16 +197,12 @@ public final class DiveFormModel: AccountStoresObserver {
 
   /// A stored metric value as its box shows it in the entry units.
   public func entryText(_ metric: Double?, _ measure: Measure) -> String {
-    guard let metric else { return "" }
-    return UnitFormat.number(metric, measure, UnitPreferences(all: entryUnits(measure)))
+    measure.entryText(metric, entryUnits(measure))
   }
 
-  /// What a typed number stores: metric, rounded as the web commits it, whole for the integer
-  /// dimensions; nil for an empty box or one that is not a number.
+  /// What a typed number stores, metric; nil for an empty box or one that is not a number.
   public func metric(fromEntry text: String, _ measure: Measure) -> Double? {
-    guard var typed = DecimalEntry.parse(text) else { return nil }
-    if measure.metricDecimals == 0 { typed.round(.towardZero) }
-    return measure.fromDisplay(typed, entryUnits(measure))
+    (try? measure.entered(text, entryUnits(measure)).get()) ?? nil
   }
 
   /// `e.g. 100` for a metric example shown in feet.
