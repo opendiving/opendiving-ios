@@ -41,6 +41,9 @@ public final class DiveSiteChangeModel: ReloadingListObserver {
     }
   }
 
+  /// Whether closing the form would lose something the diver put in it.
+  public var isChanged: Bool { values != baseline || !message.isEmpty || !unreadable.isEmpty }
+
   /// The sentence under one field, once a send has been tried.
   public func message(_ field: String) -> String? {
     guard attempted else { return nil }

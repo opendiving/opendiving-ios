@@ -29,6 +29,7 @@ struct ProposeChangeView: View {
       .navigationTitle(Self.title)
       .navigationBarTitleDisplayMode(.inline)
       .navigationBarBackButtonHidden(model.isSending)
+      .interactiveDismissDisabled(model.isChanged || model.isSending)
   }
 }
 

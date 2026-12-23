@@ -740,8 +740,8 @@ public final class SignInFlow {
   public static let passkeyFailed = "Couldn't sign in with that passkey. Please try again."
 
   /// *Sign in with a passkey*: any passkey for the server, on the phone or on a device nearby.
-  /// A dismissed sheet says nothing; a refusal says the API's sentence where it gave one, and
-  /// ``passkeyFailed`` where it did not.
+  /// A dismissed sheet says nothing; a refusal says the API's sentence where it gave one, why the
+  /// server could not be reached, or ``passkeyFailed``.
   public func signInWithPasskey() async {
     dropPasskeyArrival()
     guard offersPasskey, !isSigningInWithPasskey, !isRequestingCode,

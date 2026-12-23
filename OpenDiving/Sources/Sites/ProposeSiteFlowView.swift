@@ -56,7 +56,7 @@ struct ProposeSiteFlowView: View {
       }
     }
     .disabled(isBusy)
-    .interactiveDismissDisabled(isBusy)
+    .interactiveDismissDisabled(isBusy || !model.message.isEmpty)
     .task { await model.load() }
     .replaceWithCommonsConfirmation(siteName: model.site.name, target: $replacing, replace: replace)
     .replaceWithCommonsAlert(model.replacement)
