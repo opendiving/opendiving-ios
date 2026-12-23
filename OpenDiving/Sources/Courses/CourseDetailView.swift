@@ -88,7 +88,7 @@ private struct CourseDetailContent: View {
                 CourseCertificationsSection(course: course, list: model.certifications)
               case .dives:
                 RecordDivesSection(
-                  list: model.dives, content: .course, units: session.units, isCarded: false
+                  list: model.dives, content: .course, units: session.units
                 ) {
                   CourseAddLink(kind: .dives, course: course)
                 }

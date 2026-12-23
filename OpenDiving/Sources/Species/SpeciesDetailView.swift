@@ -74,8 +74,7 @@ private struct SpeciesDetailContent: View {
               switch section {
               case .dives:
                 RecordDivesSection(
-                  list: model.dives, content: content.dives, units: session.units,
-                  logDive: .create, isCarded: false)
+                  list: model.dives, content: .species, units: session.units, logDive: .create)
               case .diveSites:
                 SpeciesDiveSites(list: model.sites, units: session.units)
               case .taxonomy:
