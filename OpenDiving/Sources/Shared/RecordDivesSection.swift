@@ -52,6 +52,7 @@ struct RecordDivesSection<EmptyAction: View>: View {
         rows()
       }
     }
+    .frame(maxWidth: .infinity, alignment: .leading)
   }
 }
 
