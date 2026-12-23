@@ -41,8 +41,7 @@ public enum PasskeyAdding {
     } catch is CancellationError {
       return .dismissed
     } catch {
-      guard case .http(_, let message?) = APIError(error) else { return .failed(failed) }
-      return .failed(message)
+      return .failed(APIError(error).message(orElse: failed))
     }
   }
 }

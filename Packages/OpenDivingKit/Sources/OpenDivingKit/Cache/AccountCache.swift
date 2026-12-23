@@ -81,6 +81,27 @@ public struct AccountCache: Sendable {
     }
   }
 
+  /// Takes the row of a record the server no longer has out of the kept pages of `list`, and of
+  /// every kept list whose name starts with one of `prefixes`, and out of the count they carry.
+  func dropRow<Item>(
+    _ uuid: UUID, from list: PageCacheKey<Item>, andThoseNamed prefixes: [String] = []
+  ) {
+    guard let record = list.record else { return }
+    let folder = root.appendingPathComponent("pages", isDirectory: true)
+    let kept = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
+    let names = kept.filter { $0.hasSuffix(".json") }.map { String($0.dropLast(5)) }
+      .filter { name in name == list.name || prefixes.contains { name.hasPrefix($0) } }
+    for name in names {
+      guard var entry = pages(name, of: Item.self) else { continue }
+      let before = entry.value.items.count
+      entry.value.items.removeAll { record($0) == uuid }
+      let dropped = before - entry.value.items.count
+      guard dropped > 0 else { continue }
+      entry.value.totalCount = entry.value.totalCount.map { $0 - dropped }
+      write(entry, "pages/\(name).json")
+    }
+  }
+
   // MARK: - Dives
 
   /// The dive as last loaded, or nil when the phone has not shown it.
@@ -97,20 +118,8 @@ public struct AccountCache: Sendable {
   /// dives — the profile's and each record's page.
   func removeDive(_ uuid: UUID) {
     remove(Self.divePath(uuid))
-    let folder = root.appendingPathComponent("pages", isDirectory: true)
-    let names = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
-    let keys = names.filter { $0.hasSuffix(".json") }.map { String($0.dropLast(5)) }.filter {
-      key in
-      key == PageCacheKey<DiveListItem>.dives.name
-        || PageCacheKey<DiveListItem>.recordDivesPrefixes.contains { key.hasPrefix($0) }
-    }
-    for key in keys {
-      guard var entry = pages(key, of: DiveListItem.self),
-        entry.value.items.contains(where: { $0.id == uuid })
-      else { continue }
-      entry.value.items.removeAll { $0.id == uuid }
-      write(entry, "pages/\(key).json")
-    }
+    dropRow(
+      uuid, from: .dives, andThoseNamed: PageCacheKey<DiveListItem>.recordDivesPrefixes)
   }
 
   /// Counts a dive opened from the cache as opened, for the bound.
@@ -130,10 +139,15 @@ public struct AccountCache: Sendable {
     prune("sites") { [PageCacheKey<DiveListItem>.siteDives($0).name] }
   }
 
-  /// Drops a site the server no longer has, with the dives its panel listed.
+  /// Drops a site the server no longer has, with the dives its panel listed and its row on every
+  /// kept list of sites.
   func removeSite(_ uuid: UUID) {
     remove(Self.detailPath("sites", uuid))
     remove("pages/\(PageCacheKey<DiveListItem>.siteDives(uuid).name).json")
+    dropRow(uuid, from: .siteFinder(yours: true))
+    dropRow(
+      uuid, from: .siteFinder(yours: false),
+      andThoseNamed: [PageCacheKey<DiveSiteSearchRow>.speciesDiveSitesPrefix])
   }
 
   func touchSite(_ uuid: UUID) { touch(Self.detailPath("sites", uuid)) }
@@ -148,10 +162,12 @@ public struct AccountCache: Sendable {
     prune("trips") { [PageCacheKey<DiveListItem>.tripDives($0).name] }
   }
 
-  /// Drops a trip the server no longer has, with the dives its page listed.
+  /// Drops a trip the server no longer has, with the dives its page listed and its row on the
+  /// kept list of trips.
   func removeTrip(_ uuid: UUID) {
     remove(Self.detailPath("trips", uuid))
     remove("pages/\(PageCacheKey<DiveListItem>.tripDives(uuid).name).json")
+    dropRow(uuid, from: .trips)
   }
 
   func touchTrip(_ uuid: UUID) { touch(Self.detailPath("trips", uuid)) }
@@ -172,11 +188,12 @@ public struct AccountCache: Sendable {
     }
   }
 
-  /// Drops a record the server no longer has, with the lists its page showed, and a card's
-  /// images with the card.
+  /// Drops a record the server no longer has, with the lists its page showed, its row on every
+  /// kept list of its kind, and a card's images with the card.
   func removeRecord<Record>(_ kind: KeptRecordKind<Record>, _ uuid: UUID) {
     remove(Self.detailPath(kind.folder, uuid))
     for list in kind.lists(uuid) { remove("pages/\(list).json") }
+    kind.dropRow(self, uuid)
     if kind.folder == KeptRecordKind<CertificationRead>.certification.folder {
       remove(Self.cardImagesPath(uuid))
     }

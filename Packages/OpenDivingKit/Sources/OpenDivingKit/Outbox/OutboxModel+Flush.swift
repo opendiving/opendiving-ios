@@ -272,8 +272,13 @@ private struct Flush {
         // The dive is gone from the server; the edit fails below, with *Discard* alone.
         if let uuid = ref.serverUUID { stores.cache.removeDive(uuid) }
         outcome.changedLists = true
-      case .updateDiveSite, .updateTrip, .updateContact, .updateGearSet, .updateServiceSchedule,
-        .updateServiceRecord:
+      case .updateDiveSite(let ref, _):
+        if let uuid = ref.serverUUID { stores.cache.removeSite(uuid) }
+        outcome.changedLists = true
+      case .updateTrip(let ref, _):
+        if let uuid = ref.serverUUID { stores.cache.removeTrip(uuid) }
+        outcome.changedLists = true
+      case .updateContact, .updateGearSet, .updateServiceSchedule, .updateServiceRecord:
         outcome.changedLists = true
       case .updatePerson(let ref, _):
         // The edit fails below, with *Discard* alone, and its kept copy goes now.
@@ -368,6 +373,12 @@ private struct Flush {
     case (.deleteCourse(let ref), _): forget(ref, .course)
     case (.deleteGearItem(let ref), _): forget(ref, .gearItem)
     case (.deleteCertification(let ref), _): forget(ref, .certification)
+    case (.deleteContact(let ref), _): dropRow(ref, from: .contacts)
+    case (.deleteGearSet(let ref), _): dropRow(ref, from: .gearSets)
+    case (.deleteServiceSchedule(let ref, let item), _):
+      if let item = item.serverUUID { dropRow(ref, from: .gearServiceSchedules(item)) }
+    case (.deleteServiceRecord(let ref, let item), _):
+      if let item = item.serverUUID { dropRow(ref, from: .gearServiceRecords(item)) }
     case (.createDiveDraft, .draft(let draft)):
       cache.replaceDiveDraft(draft)
       await readBack(draft: draft.uuid)
@@ -442,6 +453,11 @@ private struct Flush {
   /// Drops the kept copy of a record the server no longer has, with its page's lists.
   private func forget<Record>(_ ref: RecordRef, _ kind: KeptRecordKind<Record>) {
     if let uuid = ref.serverUUID { stores.cache.removeRecord(kind, uuid) }
+  }
+
+  /// Takes a deleted record the phone keeps no copy of out of the kept list that names it.
+  private func dropRow<Item>(_ ref: RecordRef, from list: PageCacheKey<Item>) {
+    if let uuid = ref.serverUUID { stores.cache.dropRow(uuid, from: list) }
   }
 
   // MARK: - Reading back

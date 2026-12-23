@@ -439,11 +439,12 @@ private struct TripSpecies<Empty: View>: View {
       BubbleSpinner()
         .frame(maxWidth: .infinity)
         .padding(.vertical, 24)
-    case .failed:
+    case .failed(let error):
       empty(
         .empty(
           icon: .fish, title: "The species could not be loaded",
-          message: "Pull down to try again."))
+          message: error.isUnreachable
+            ? OfflineText.speciesSeenNotShown : "Pull down to try again."))
     case .loaded(let entries):
       ForEach(entries) { entry in
         CreditedSpeciesCard(

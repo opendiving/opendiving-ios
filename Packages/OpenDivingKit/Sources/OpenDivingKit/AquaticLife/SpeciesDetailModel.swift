@@ -44,6 +44,10 @@ public final class SpeciesDetailModel {
   /// the phone's copy, again.
   public func load() async {
     appearancesAtLoad = session.connectivity.routeAppearances
+    if !page.phase.isLoaded {
+      dives.showKept()
+      sites.showKept()
+    }
     await page.load()
     await readBeside { await rereadListsIfStale() }
   }

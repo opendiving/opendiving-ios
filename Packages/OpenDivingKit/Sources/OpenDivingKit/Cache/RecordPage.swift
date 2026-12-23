@@ -53,10 +53,11 @@ public final class RecordPage<Record: Codable & Hashable & Sendable> {
     self.fetch = fetch
   }
 
-  /// The kept copy at once, then the server's; nothing once the record is on screen.
+  /// The kept copy at once, then the server's; nothing once the server's is on screen.
   public func load() async {
     watchStores()
-    if phase.isLoaded { return }
+    // Back on a page left before its read landed, the copy is still the phone's.
+    if phase.isLoaded { return await reread() }
     showCached()
     await read()
   }

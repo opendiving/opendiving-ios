@@ -62,14 +62,18 @@ public final class LookupsModel: AccountStoresObserver {
     }
     OutboxHub.hub(for: stores.directory).observe(self)
     let tables = LookupTables(cache: stores.cache, items: stores.outbox.items())
-    diveSites = tables.diveSites
+    let gone = stores.goneRecords
+    func offered<Row>(_ rows: [Row], _ ref: (Row) -> RecordRef) -> [Row] {
+      rows.filter { row in ref(row).serverUUID.map { !gone.contains($0) } ?? true }
+    }
+    diveSites = offered(tables.diveSites, \.ref)
     namedSites = tables.namedSites
-    trips = tables.trips
-    contacts = tables.contacts
-    people = tables.people
-    courses = tables.courses
-    gearItems = tables.gearItems
-    gearSets = tables.gearSets
+    trips = offered(tables.trips, \.ref)
+    contacts = offered(tables.contacts, \.ref)
+    people = offered(tables.people, \.ref)
+    courses = offered(tables.courses, \.ref)
+    gearItems = offered(tables.gearItems, \.ref)
+    gearSets = offered(tables.gearSets, \.ref)
     lifeList = tables.lifeList
     recentVolumes = tables.recentVolumes
     fetchedAt = tables.fetchedAt
@@ -111,8 +115,12 @@ public final class LookupsModel: AccountStoresObserver {
     func store<Row: Codable & Sendable>(
       _ table: LookupTable, _ fetch: @escaping @Sendable () async throws -> [Row]
     ) async {
+      let began = Date()
       guard let rows = try? await fetch() else { return }
       cacheForAnswer(fetchedUnder: stores, session: session)?.writeLookup(rows, table: table)
+      // A record named again is back, imported under its uuid.
+      let named = rows.compactMap { ($0 as? any LookupRow)?.ref.serverUUID }
+      OutboxHub.hub(for: stores.directory).named(named, fetchedSince: began)
     }
     await store(.diveSites) {
       try await APIClient.allPages { try await client.lookupDiveSites(page: $0, itemsPerPage: $1) }

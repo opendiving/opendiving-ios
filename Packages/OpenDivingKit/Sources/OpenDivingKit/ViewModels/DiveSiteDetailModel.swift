@@ -46,6 +46,8 @@ public final class DiveSiteDetailModel: AccountStoresObserver, ReloadingListObse
   @ObservationIgnored private let session: Session
   /// The last read of the site was skipped for want of a route.
   @ObservationIgnored private var skippedForRoute = false
+  /// The panel went away before its species and history were read.
+  @ObservationIgnored private var cutShort = false
   /// The read a queued edit landing started.
   @ObservationIgnored var reloading: Task<Void, Never>?
 
@@ -63,16 +65,29 @@ public final class DiveSiteDetailModel: AccountStoresObserver, ReloadingListObse
     }
   }
 
-  /// The site, then its dives and its species; nothing once the site is on screen.
+  /// The site, then its dives, its species and its history; on a return, what leaving the panel
+  /// left unread.
   public func load() async {
-    if phase.isLoaded { return }
+    if phase.isLoaded { return await reread() }
     showCached()
     await readSite()
     guard case .loaded(let site) = phase else { return }
-    async let list: Void = dives.load()
+    async let list: Void = dives.rereadIfStale()
+    await readBeside(site)
+    await list
+  }
+
+  /// The species again, after a read of them failed.
+  public func retrySpecies() async {
+    if case .loaded(let site) = phase { await readSpecies(site) }
+  }
+
+  /// What the panel shows of the site beside its dives.
+  private func readBeside(_ site: DiveSiteRead) async {
     async let seen: Void = readSpecies(site)
     async let changes: Void = readHistory(site)
-    _ = await (list, seen, changes)
+    _ = await (seen, changes)
+    cutShort = Task.isCancelled
   }
 
   /// Takes back the diver's proposal on the site and reads the site again.
@@ -102,10 +117,12 @@ public final class DiveSiteDetailModel: AccountStoresObserver, ReloadingListObse
       }
     if stale { await readSite() }
     guard case .loaded(let site) = phase else { return }
-    let speciesStale = stale || species == .failed
     async let list: Void = dives.rereadIfStale()
-    if speciesStale { await readSpecies(site) }
-    if stale { await readHistory(site) }
+    if stale || cutShort {
+      await readBeside(site)
+    } else if species.isFailed {
+      await readSpecies(site)
+    }
     await list
   }
 
@@ -116,9 +133,10 @@ public final class DiveSiteDetailModel: AccountStoresObserver, ReloadingListObse
     fetchedAt = entry.fetchedAt
     copyOutlivedRead = false
     phase = .loaded(entry.value.site)
-    if entry.value.site.speciesCount > 0, let entries = entry.value.species {
-      species = .loaded(entries)
+    if entry.value.site.speciesCount > 0 {
+      species = entry.value.species.map(SpeciesSeen.loaded) ?? .loading
     }
+    dives.showKept()
     watchStores()
   }
 
@@ -138,12 +156,13 @@ public final class DiveSiteDetailModel: AccountStoresObserver, ReloadingListObse
     } catch {
       skippedForRoute = APIError(error) == .noRoute
       let next = DetailPhase<DiveSiteRead>.failure(error)
+      if !wasLoaded || next == .notFound { phase = next }
       if next == .notFound {
-        cacheForAnswer(fetchedUnder: stores, session: session)?.removeSite(siteUUID)
         fetchedAt = nil
         readAt = nil
+        // After the phase, so the lists' signal does not send this panel reading again.
+        storesForAnswer(fetchedUnder: stores, session: session)?.forgetSite(siteUUID)
       }
-      if !wasLoaded || next == .notFound { phase = next }
     }
   }
 
@@ -173,11 +192,14 @@ public final class DiveSiteDetailModel: AccountStoresObserver, ReloadingListObse
       } ?? false
   }
 
-  /// A write landed, perhaps this site's edit: the panel reads the site again. Its dives are a
-  /// list, which reads itself.
+  /// A write landed, perhaps this site's edit or a sighting on one of its dives: the panel reads
+  /// the site and its species again. Its dives are a list, which reads itself.
   func accountListsChanged() {
     guard phase.isLoaded else { return }
-    reloading = Task { await readSite() }
+    reloading = Task {
+      await readSite()
+      if case .loaded(let site) = phase { await readSpecies(site) }
+    }
   }
 
   /// Read whole, as the web reads it, once the server has said it edits the Commons.
@@ -217,7 +239,8 @@ public final class DiveSiteDetailModel: AccountStoresObserver, ReloadingListObse
       }
     } catch {
       if case .loaded = species { return }
-      species = .failed
+      guard !Task.isCancelled else { return }
+      species = .failed(APIError(error))
     }
   }
 }

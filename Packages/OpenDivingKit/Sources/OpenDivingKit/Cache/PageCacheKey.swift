@@ -123,8 +123,10 @@ extension PageCacheKey where Item == CertificationRead {
 
   /// The certifications on one course's page, kept and dropped with the course's own copy.
   public static func courseCertifications(_ course: UUID) -> Self {
-    Self("course-certifications-" + course.uuidString.lowercased(), record: \.uuid)
+    Self(courseCertificationsPrefix + course.uuidString.lowercased(), record: \.uuid)
   }
+
+  static var courseCertificationsPrefix: String { "course-certifications-" }
 }
 
 extension PageCacheKey where Item == PersonRead {
@@ -158,8 +160,10 @@ extension PageCacheKey where Item == DiveSiteSearchRow {
 
   /// The dive sites on one species' page, kept and dropped with the species' own copy.
   public static func speciesDiveSites(_ species: UUID) -> Self {
-    Self("species-dive-sites-" + species.uuidString.lowercased(), record: { siteRecord($0) })
+    Self(speciesDiveSitesPrefix + species.uuidString.lowercased(), record: { siteRecord($0) })
   }
+
+  static var speciesDiveSitesPrefix: String { "species-dive-sites-" }
 
   private static func siteRecord(_ row: DiveSiteSearchRow) -> UUID {
     guard case .site(let item) = row, let uuid = item.ref.serverUUID else {

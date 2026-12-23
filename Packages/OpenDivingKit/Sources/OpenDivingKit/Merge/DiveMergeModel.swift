@@ -73,7 +73,7 @@ public final class DiveMergeModel: Identifiable {
       storesForAnswer(fetchedUnder: before, session: session)?.forgetMerged(result)
       return result
     } catch {
-      mergeError = DiveMergeText.failure(APIError(error), fallback: DiveMergeText.mergeFailed)
+      mergeError = APIError(error).message(orElse: DiveMergeText.mergeFailed)
       return nil
     }
   }

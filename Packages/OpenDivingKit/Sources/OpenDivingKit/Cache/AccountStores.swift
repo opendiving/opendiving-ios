@@ -44,17 +44,38 @@ struct AccountStores: Sendable {
   /// The cache, when it may be written.
   var writableCache: AccountCache? { loaded ? cache : nil }
 
-  /// The server answered 404 for the dive, so it no longer has it: the cache drops it and
-  /// every list fetches again.
+  /// The records no list or picker offers: those the server said are gone, and those whose delete
+  /// waits to be sent.
+  @MainActor
+  var goneRecords: Set<UUID> {
+    Set(OutboxHub.hub(for: directory).deleted.keys).union(
+      outbox.items().filter { !$0.isFailed }.compactMap(\.operation.deletedRecord))
+  }
+
+  /// The server answered 404 for the dive, so it no longer has it: the cache and every list on
+  /// screen drop it.
   @MainActor
   func forgetDive(_ uuid: UUID) {
     cache.removeDive(uuid)
-    OutboxHub.hub(for: directory).listsChanged()
+    leaveLists([uuid])
   }
 
-  /// A merge absorbed dives into the one that survived: the cache drops each absorbed dive, every
-  /// list on screen leaves their rows out at once and fetches again for the survivor's new
-  /// figures, and a copy the phone keeps of the survivor becomes the merge's.
+  /// As ``forgetDive(_:)``, for a dive site.
+  @MainActor
+  func forgetSite(_ uuid: UUID) {
+    cache.removeSite(uuid)
+    leaveLists([uuid])
+  }
+
+  /// As ``forgetDive(_:)``, for a trip.
+  @MainActor
+  func forgetTrip(_ uuid: UUID) {
+    cache.removeTrip(uuid)
+    leaveLists([uuid])
+  }
+
+  /// A merge absorbed dives into the one that survived: the cache and every list on screen drop
+  /// each absorbed dive, and a copy the phone keeps of the survivor becomes the merge's.
   @MainActor
   func forgetMerged(_ result: DiveMergeResult) {
     let cache = cache
@@ -63,20 +84,22 @@ struct AccountStores: Sendable {
       kept.replace(result.dive)
       cache.writeDive(kept)
     }
-    let hub = OutboxHub.hub(for: directory)
-    for uuid in result.removedDiveUuids { hub.gone(uuid) }
-    hub.changed()
-    hub.listsChanged()
+    leaveLists(result.removedDiveUuids)
   }
 
-  /// The server answered 404 for one of More's records, so it no longer has it: the cache drops
-  /// it with its page's lists, every list on screen leaves its row out at once, as after a landed
-  /// delete, and every list fetches again.
+  /// As ``forgetDive(_:)``, for one of More's records, with its page's lists.
   @MainActor
   func forgetRecord<Record>(_ kind: KeptRecordKind<Record>, _ uuid: UUID) {
     cache.removeRecord(kind, uuid)
+    leaveLists([uuid])
+  }
+
+  /// Every list on screen leaves these rows out at once, as after a landed delete, and fetches
+  /// again for what their going changed.
+  @MainActor
+  private func leaveLists(_ uuids: [UUID]) {
     let hub = OutboxHub.hub(for: directory)
-    hub.gone(uuid)
+    for uuid in uuids { hub.gone(uuid) }
     hub.changed()
     hub.listsChanged()
   }
