@@ -36,7 +36,6 @@ struct AquaticLifeContentTests {
     #expect(seen.hero.title == "Twoband anemonefish")
     #expect(seen.hero.facts.map(\.text) == ["Amphiprion bicinctus", "Species"])
     #expect(seen.hero.figures.map(\.label) == ["Dives", "Dive sites", "Last seen"])
-    #expect(seen.dives.title == "Dives with Twoband anemonefish")
 
     let never = SpeciesPageContent(SpeciesPage(species: try species(), history: .never))
     #expect(

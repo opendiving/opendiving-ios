@@ -87,8 +87,7 @@ private struct GearItemDetailContent: View {
                 GearServiceCard(gearItem: item, service: model.service, route: $serviceRoute)
               case .dives:
                 RecordDivesSection(
-                  list: model.dives, content: .gearItem, units: session.units, logDive: .create,
-                  isCarded: false)
+                  list: model.dives, content: .gearItem, units: session.units, logDive: .create)
               }
             }
             .padding(.horizontal)
