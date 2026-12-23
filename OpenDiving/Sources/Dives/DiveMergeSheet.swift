@@ -154,7 +154,7 @@ private struct DiveMergeRowView: View {
     .padding(.horizontal, Self.inset)
     .padding(.vertical, 8)
     .frame(minHeight: 44)
-    .background(Color(.secondarySystemGroupedBackground), in: .formSection)
+    .background(Color.groupedCardFill, in: .formSection)
     .contentShape(.rect)
   }
 
@@ -256,7 +256,7 @@ extension View {
     padding(.horizontal, 16)
       .padding(.vertical, 15)
       .frame(maxWidth: .infinity, alignment: .leading)
-      .background(Color(.secondarySystemGroupedBackground), in: .formSection)
+      .background(Color.groupedCardFill, in: .formSection)
   }
 }
 

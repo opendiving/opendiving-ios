@@ -495,7 +495,7 @@ struct SiteFinderView<Site: View, SiteAction: View, Bar: ToolbarContent>: View {
               .onAppear { Task { await model.loadMore(after: row) } }
           }
         }
-        .background(Color(.secondarySystemGroupedBackground), in: .formSection)
+        .background(Color.groupedCardFill, in: .formSection)
         let credits = SiteFinderRowContent.placeCredits(model.rows)
         if !credits.isEmpty {
           AttributionLine(credits: credits)
@@ -559,7 +559,7 @@ struct SiteFinderView<Site: View, SiteAction: View, Bar: ToolbarContent>: View {
       } label: {
         PickerRowLabel(row: row, showsCredit: true)
           .padding(12)
-          .background(Color(.secondarySystemGroupedBackground), in: .formSection)
+          .background(Color.groupedCardFill, in: .formSection)
       }
       .buttonStyle(.plain)
     }
@@ -738,13 +738,13 @@ private struct SearchFieldFill: ViewModifier {
     let glass = isOn && drag.target == .collapsed
     if #available(iOS 26, *) {
       content
-        .background(Color(.secondarySystemGroupedBackground).opacity(glass ? 0 : 1), in: Capsule())
+        .background(Color.groupedCardFill.opacity(glass ? 0 : 1), in: Capsule())
         .glassEffect(glass ? .regular.interactive() : .identity, in: Capsule())
     } else {
       content.background(
         glass
           ? AnyShapeStyle(.regularMaterial)
-          : AnyShapeStyle(Color(.secondarySystemGroupedBackground)),
+          : AnyShapeStyle(Color.groupedCardFill),
         in: Capsule())
     }
   }

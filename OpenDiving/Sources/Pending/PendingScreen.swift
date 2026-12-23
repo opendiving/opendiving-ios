@@ -515,7 +515,7 @@ extension View {
     frame(maxWidth: .infinity, alignment: .leading)
       .padding(.horizontal, 16)
       .padding(.vertical, 12)
-      .background(Color(.secondarySystemGroupedBackground))
+      .background(Color.groupedCardFill)
       .contextMenu {
         if let leading {
           Button(action: leading.action) {

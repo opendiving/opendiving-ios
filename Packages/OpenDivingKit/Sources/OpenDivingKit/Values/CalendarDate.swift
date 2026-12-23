@@ -25,11 +25,24 @@ public struct CalendarDate: Hashable, Comparable, Sendable {
     self = date
   }
 
+  /// The day `instant` falls on in `timeZone`. Gregorian whatever calendar the phone shows, whose
+  /// years may count from elsewhere.
+  public init(on instant: Date, in timeZone: TimeZone = .current) {
+    let parts = Calendar(identifier: .gregorian).dateComponents(in: timeZone, from: instant)
+    // Every component is present for a Gregorian calendar asked for them.
+    self = CalendarDate(year: parts.year!, month: parts.month!, day: parts.day!)!
+  }
+
   /// The phone's own calendar day.
   public static func today(in timeZone: TimeZone = .current, now: Date = Date()) -> CalendarDate {
-    let parts = Calendar(identifier: .gregorian).dateComponents(in: timeZone, from: now)
-    // Every component is present for a Gregorian calendar asked for them.
-    return CalendarDate(year: parts.year!, month: parts.month!, day: parts.day!)!
+    CalendarDate(on: now, in: timeZone)
+  }
+
+  /// The instant the day starts at in `timeZone`.
+  public func start(in timeZone: TimeZone = .current) -> Date? {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = timeZone
+    return calendar.date(from: DateComponents(year: year, month: month, day: day))
   }
 
   /// `YYYY-MM-DD`, the API's spelling.

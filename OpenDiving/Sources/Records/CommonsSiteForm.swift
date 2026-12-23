@@ -24,7 +24,7 @@ struct CommonsSiteForm: View {
             LabeledContent(member.label, value: member.value)
           }
         } header: {
-          BadgeView(DiveSiteSummary.commonsLabel, style: .outline) { CommonsMark() }
+          DiveSiteMarkBadge(mark: .commons)
             .textCase(nil)
         } footer: {
           if let attribution = site.attribution {

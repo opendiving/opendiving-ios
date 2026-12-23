@@ -140,7 +140,7 @@ struct SignedInDevicesSection: View {
     .padding(.horizontal, 16)
     .padding(.vertical, 15)
     // A swipe slides the row on the cell's own fill.
-    .background(Color(.secondarySystemGroupedBackground))
+    .background(Color.groupedCardFill)
   }
 
   private func signOut(_ device: UserSessionRead) {

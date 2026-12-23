@@ -20,7 +20,7 @@ struct ProposeChangeView: View {
     )
     .pinnedToBottom {
       FormSaveBar(
-        label: model.isSending ? "Sending..." : "Send proposal", error: model.sendError
+        label: model.isSending ? "Sending…" : "Send proposal", error: model.sendError
       ) {
         guard invalid.isEmpty else { return }
         Task {

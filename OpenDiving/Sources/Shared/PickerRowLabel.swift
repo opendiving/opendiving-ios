@@ -16,9 +16,7 @@ struct PickerRowLabel: View {
         HStack(spacing: 6) {
           Text(row.title).foregroundStyle(Color.primary)
           if row.isPending { PendingMark() }
-          if showsCommons, row.isCommons {
-            BadgeView(DiveSiteSummary.commonsLabel, style: .outline) { CommonsMark() }
-          }
+          if showsCommons, row.isCommons { DiveSiteMarkBadge(mark: .commons) }
         }
         if let subtitle = row.subtitle {
           Text(subtitle).font(.subheadline).foregroundStyle(Color.secondary)

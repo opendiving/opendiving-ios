@@ -5,7 +5,7 @@ extension View {
   /// finger's width, on the search field's fill.
   func panelRoundButton() -> some View {
     frame(width: 44, height: 44)
-      .background(Color(.secondarySystemGroupedBackground), in: Circle())
+      .background(Color.groupedCardFill, in: Circle())
       .contentShape(Circle())
   }
 }

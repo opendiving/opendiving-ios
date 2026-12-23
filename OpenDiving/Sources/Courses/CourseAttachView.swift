@@ -80,7 +80,7 @@ where Item.ID == UUID {
             }
             .buttonStyle(.plain)
             .listRowBackground(
-              isPicked ? Color.pickedRow : Color(.secondarySystemGroupedBackground)
+              isPicked ? Color.pickedRow : Color.groupedCardFill
             )
             .accessibilityAddTraits(isPicked ? .isSelected : [])
             // The course's own rows are left out, so the last row shown need not be the list's.

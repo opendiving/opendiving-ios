@@ -100,7 +100,7 @@ private struct TagsSection: View {
     .padding(.horizontal, 16)
     .padding(.vertical, 15)
     // A swipe slides the row on the cell's own fill.
-    .background(Color(.secondarySystemGroupedBackground))
+    .background(Color.groupedCardFill)
     .contextMenu {
       Button("Rename", systemImage: "pencil") { rename(tag) }
         .actionEnabled(isEnabled)

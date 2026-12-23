@@ -43,7 +43,7 @@ struct DiveDraftChooser: View {
     }
     .buttonStyle(PlainRowButtonStyle())
     // A swipe slides the row on the cell's own fill.
-    .background(Color(.secondarySystemGroupedBackground))
+    .background(Color.groupedCardFill)
     .contextMenu {
       Button("Discard", systemImage: "trash", role: .destructive) { discarding = row }
     }

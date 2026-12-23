@@ -273,7 +273,7 @@ private struct ProposalCard: View {
     }
     .padding(12)
     .frame(maxWidth: .infinity, alignment: .leading)
-    .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 12))
+    .background(Color.groupedCardFill, in: .formSection)
   }
 }
 
